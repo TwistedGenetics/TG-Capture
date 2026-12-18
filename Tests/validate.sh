@@ -1,5 +1,7 @@
 #!/bin/bash
 set -eu
+[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || exit 1
+
 dir="$HOME/Library/Audio/Plug-Ins/Components"
 mkdir -p "$dir"
 ditto 'package/TG Capture.component' "$dir/TG Capture.component"
