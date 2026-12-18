@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main, juce-j01]
-    paths: ['Source/**', 'Tests/**', 'CMakeLists.txt', '.github/workflows/mac.yml']
 permissions:
   contents: read
 jobs:
