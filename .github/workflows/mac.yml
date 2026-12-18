@@ -1,9 +1,6 @@
 name: TG Capture Mac
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [".github/build-J02"]
 concurrency:
   group: tg-capture-au
   cancel-in-progress: false
