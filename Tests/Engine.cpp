@@ -1,0 +1,41 @@
+#include "../Source/Engine.h"
+#include <iostream>
+#include <cstdlib>
+#define CHECK(x) do{if(!(x)){std::cerr<<"FAIL line "<<__LINE__<<" "<<#x<<"\n";std::exit(1);}}while(false)
+int main(){
+ for(double rate:{44100.,48000.,96000.}){
+    tg::Engine e;e.sr=rate;e.wave.rate=48000;
+    for(int n=0;n<48000;n++)e.wave.left.push_back(.5f*std::sin(n*.03425));
+    e.wave.right=e.wave.left;e.wave.analyse();auto original=e.wave.left;
+    auto tick=[&](int n){float l,r;while(n--){e.frame(l,r);CHECK(std::isfinite(l)&&l==r);}};
+    tick(2000);CHECK(e.reads==0);
+    auto& v=e.voices[0];
+    e.on(60,1);tick(int(rate/4));CHECK(std::abs(v.pos-12000)<.01);
+    e.off(60);tick(int(rate*.021));CHECK(v.note<0);
+    e.on(72,1);tick(int(rate/4));CHECK(std::abs(v.pos-24000)<.01);e.reset();
+    for(int mode:{1,2}){
+        e.p.mode=mode;e.p.through=true;e.on(60,1);tick(int(rate*.6));
+        CHECK(std::abs(v.pos-(mode==1?16800:19198))<3);
+        CHECK(v.dir==(mode==1?1:-1));
+        for(int i=0;i<rate*3;i++){tick(1);CHECK(v.pos>=12000&&v.pos<24000);}
+        e.off(60);tick(int(rate*.4));CHECK(v.pos>24000);tick(int(rate));CHECK(v.note<0);
+        e.p.through=false;e.p.release=1000;e.on(60,1);tick(int(rate));e.off(60);
+        tick(int(rate/2));CHECK(v.pos>=12000&&v.pos<24000&&std::abs(v.amp-.5)<.002);
+        tick(int(rate*.51));CHECK(v.note<0);
+    }
+    e.p.one=true;e.on(60,1);e.off(60);tick(int(.7*rate));CHECK(v.pos>24000);tick(int(rate));CHECK(v.note<0);
+    e.p.one=false;e.on(60,1,0,true);tick(int(rate)+5);CHECK(v.note<0);
+    e.p.filter=true;e.p.depth=1;e.p.release=20;
+    for(int i=0;i<128;i++){e.on(60,1);e.p.cutoff=i%2?40:18000;tick(100);e.off(60);}
+    tick(int(rate*.1));for(auto x:e.voices)CHECK(x.note<0);
+    for(int i=0;i<8;i++)e.on(i+48,1);tick(20);for(auto x:e.voices)CHECK(x.note>=0);
+    CHECK(e.wave.left==original);
+    tg::Recorder rec;rec.setup(rate);
+    for(int i=0;i<rate;i++)rec.frame(0,0,.1,.01);
+    rec.mode=tg::Recorder::armed;rec.frame(.2,.3,.1,.01);
+    for(int i=0;i<rate/2;i++)rec.frame(0,0,.1,.01);
+    CHECK(rec.mode==tg::Recorder::ready&&rec.length==rec.pre+1+rec.hold);
+    CHECK(rec.l[rec.first+rec.pre]==.2f);
+    std::cout<<rate<<" Hz PASS\n";
+ }
+}
