@@ -18,27 +18,24 @@ jobs:
           cmake -S . -B unit -DENGINE_ONLY=ON -DCMAKE_BUILD_TYPE=Release
           cmake --build unit --parallel 3
           ctest --test-dir unit --output-on-failure
-      - name: Build JUCE standalone, VST3 and AU
+      - name: Build JUCE AU
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
-          cmake --build build --config Release --target TGCapture_Standalone TGCapture_VST3 TGCapture_AU --parallel 3
+          cmake --build build --config Release --target TGCapture_AU --parallel 3
       - name: Verify and package Apple Silicon bundles
         run: |
-          mkdir -p package/Examples
-          for item in "Standalone/TG Capture.app" "VST3/TG Capture.vst3" "AU/TG Capture.component"; do
+          mkdir -p package
+          for item in "AU/TG Capture.component"; do
             bundle="build/TGCapture_artefacts/Release/$item"
             lipo "$bundle/Contents/MacOS/TG Capture" -verify_arch arm64
             codesign --force --sign - "$bundle"
             codesign --verify --strict "$bundle"
             ditto "$bundle" "package/${item#*/}"
           done
-          c++ -std=c++17 -O2 Tests/Render.cpp -o render
-          (cd package/Examples && ../../render)
-          cp README.txt J01_Checklist.html package/
-          ditto -c -k --keepParent package TG-Capture-J01-arm64.zip
+          ditto -c -k --keepParent package TG-Capture-J01-AU-arm64.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: TG-Capture-J01-macOS
-          path: TG-Capture-J01-arm64.zip
+          name: TG-Capture-J01-AU-macOS
+          path: TG-Capture-J01-AU-arm64.zip
           if-no-files-found: error
           retention-days: 7

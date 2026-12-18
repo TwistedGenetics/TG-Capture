@@ -4,7 +4,7 @@
 <p>Tick one box per test. Unticked rows count as Not tested.</p><main></main>
 <h2>Live CPU average (%)</h2><div id=cpu></div><h2>Comments</h2><textarea id=notes></textarea><textarea hidden id=result readonly></textarea>
 <script>
-const groups={Mac:['Build completes','Standalone opens','Source WAV loads'],Playback:['Forward repeats middle notes','Ping-pong reverses','Play through plays ending','Release in loop fades','One-shot plays to E','Play once ignores loop'],Capture:['Input meter responds','Manual recording','Threshold recording','Last 5 s'],Live:['Plug-in loads','MIDI chords and rapid notes','Gate release','Host input available','Undo restores sample','Set reopen restores sample']};
+const groups={Mac:['Build completes','AU opens','Source WAV loads'],Playback:['Forward repeats middle notes','Ping-pong reverses','Play through plays ending','Release in loop fades','One-shot plays to E','Play once ignores loop'],Capture:['Input meter responds','Manual recording','Threshold recording','Last 5 s'],Live:['AU loads','MIDI chords and rapid notes','Gate release','Host input available','Undo restores sample','Set reopen restores sample']};
 let rows=[],fields=[],state={};try{state=JSON.parse(localStorage.TGJ01checks||'{}')}catch{}
 for(let [g,tests] of Object.entries(groups)){
 document.querySelector('main').insertAdjacentHTML('beforeend','<h2>'+g+'</h2>');

@@ -14,7 +14,7 @@ FetchContent_MakeAvailable(JUCE)
 juce_add_plugin(TGCapture
  COMPANY_NAME "Twisted Genetics" BUNDLE_ID com.twistedgenetics.tgcapture
  PLUGIN_MANUFACTURER_CODE TwGe PLUGIN_CODE TgCj
- FORMATS Standalone AU VST3 PRODUCT_NAME "TG Capture"
+ FORMATS AU PRODUCT_NAME "TG Capture"
  IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE EDITOR_WANTS_KEYBOARD_FOCUS FALSE
  MICROPHONE_PERMISSION_ENABLED TRUE MICROPHONE_PERMISSION_TEXT "Record a synth or other audio input in TG Capture.")
 target_sources(TGCapture PRIVATE Source/Plugin.cpp)
