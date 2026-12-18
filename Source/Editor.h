@@ -1,0 +1,98 @@
+struct AlloyEditor: AudioProcessorEditor, private Timer {
+ Instrument& p;
+ struct View:WebBrowserComponent {
+  using WebBrowserComponent::WebBrowserComponent;
+  bool pageAboutToLoad(const String& url)override{return url.startsWith(getResourceProviderRoot())||url=="about:blank";}
+ };
+ std::unique_ptr<FileChooser> chooser;
+ bool ready=false;
+ View browser;
+ using Web=WebBrowserComponent;
+ AlloyEditor(Instrument& i):AudioProcessorEditor(i),p(i),browser(Web::Options{}.withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden()
+ .withEventListener("tg",[this](var v){handle(v);})
+ .withResourceProvider([](const String& path)->std::optional<Web::Resource>{
+   if(path!="/")return {};
+   auto* data=reinterpret_cast<const std::byte*>(BinaryData::Alloy_html);
+   return Web::Resource{std::vector<std::byte>(data,data+BinaryData::Alloy_htmlSize),"text/html"};
+ })){
+  setResizable(true,true);setResizeLimits(1060,760,2700,1800);setSize(1220,850);
+  addAndMakeVisible(browser);browser.goToURL(Web::getResourceProviderRoot());startTimerHz(24);
+ }
+ void resized()override{browser.setBounds(getLocalBounds());}
+ MemoryOutputStream drop;
+ int last=-1,clock=0;
+ ~AlloyEditor()override{stopTimer();p.action("uikeyclear",{});}
+ static var strings(StringArray a){Array<var> v;for(auto& s:a)v.add(s);return v;}
+ void handle(var v){
+  if(!v.isArray())return;
+  String k=v[0].toString();var a=v[1];String name=a.toString();
+  if(k=="init"||k=="routingrefresh"){
+   ready=true;p.hw.scan();if(p.hw.channels.isEmpty())p.hw.choose(0,0,p.engine.sr);p.changed=p.redraw=true;return;
+  }
+  if(k=="inputtype"||k=="inputchannel"){
+   int idx=k=="inputtype"?int(a):p.hwIndex,j=k=="inputchannel"?int(a):0;
+   {const ScopedLock lock(p.getCallbackLock());p.hwIndex=-1;p.rec.filled=0;}
+   p.hw.choose(idx,j,p.engine.sr);
+   {const ScopedLock lock(p.getCallbackLock());p.hwIndex=idx;p.hwChannel=j;p.changed=true;}
+   return;
+  }
+  if(k=="uiimport"||k=="uibrowse"){
+   bool dir=k=="uibrowse";
+   chooser=std::make_unique<FileChooser>(dir?"WAV destination":"Import audio",p.folder,dir?"":"*.wav;*.aif;*.aiff;*.flac");
+   chooser->launchAsync(FileBrowserComponent::openMode|(dir?FileBrowserComponent::canSelectDirectories:FileBrowserComponent::canSelectFiles),[this,dir](const FileChooser& c){
+    auto f=c.getResult();if(f==File())return;
+    if(dir){p.folder=f;p.set("folder",f.getFullPathName());p.changed=true;}
+    else if(p.load(f))p.remember(f);
+   });return;
+  }
+  if(k=="openfolder"){p.folder.createDirectory();p.folder.startAsProcess();return;}
+  if(k=="defaultfolder"||k=="favselect"){
+   p.folder=k=="defaultfolder"||int(a)<1?p.home:File(p.model["favourites"][int(a)-1].toString());p.set("folder",p.folder.getFullPathName());p.changed=true;return;
+  }
+  if(k=="dropcandidate"){File f=name.startsWith("file:")?URL(name).getLocalFile():File(name);if(p.load(f))p.remember(f);p.changed=true;return;}
+  if(k=="dropbegin"){drop.reset();return;}
+  if(k=="dropchunk"){if(drop.getDataSize()<67108864)Base64::convertFromBase64(drop,v[3].toString());return;}
+  if(k=="dropend"){
+   auto dir=p.home.getChildFile("Imports");dir.createDirectory();auto f=dir.getChildFile(Uuid().toString()+".wav");
+   if(f.replaceWithData(drop.getData(),drop.getDataSize())&&p.load(f))p.remember(f);else f.deleteFile();
+   p.changed=true;drop.reset();return;
+  }
+  if(k=="uidrag"){
+   auto [lo,hi]=p.selection();auto f=name=="full"?p.source:name=="processed"?p.processed:p.render(lo,hi,false,false);
+   if(f.existsAsFile())DragAndDropContainer::performExternalDragDropOfFiles({f.getFullPathName()},false,&browser);
+   return;
+  }
+  p.action(k,v);
+ }
+ void emit(String k,var value){browser.emitEventIfBrowserIsVisible(Identifier(k),value);}
+ void timerCallback()override{
+  if(!ready||!browser.isShowing())return;
+  int mode=p.state;int n=p.engine.wave.size();auto& m=p.model;
+  Array<var> notes;int held=0,voices=0;
+  {const ScopedLock lock(p.getCallbackLock());for(auto& v:p.engine.voices)if(v.note>=0){++voices;if(v.held&&!v.preview){notes.add(v.note);++held;}}}
+  Array<var> meter{Decibels::gainToDecibels(p.meter.load(),-90.f),mode==2||mode==3?double(p.elapsed)/p.engine.sr:double(m["duration"])*.001,var(notes),held,voices,p.midiOn.load(),p.midiOff.load(),p.cursor.load()};
+  emit("meter",meter);
+  if(p.rolling&&++clock%6==0){
+   Array<var> peaks;peaks.ensureStorageAllocated(512);double seconds=0;
+   {const ScopedLock lock(p.getCallbackLock());auto& rec=p.rec;int length=jmin(rec.filled,int(double(m["rollLimit"])*p.engine.sr));seconds=length/p.engine.sr;
+    for(int j=0;j<256&&length;j++){float x=0,y=0;for(int k=0;k<32;k++){int h=(rec.head+int(rec.l.size())-length+int((j+k/32.)*length/256))%int(rec.l.size());x=jmax(x,std::abs(rec.l[h]));y=jmax(y,std::abs(rec.r[h]));}peaks.add(x);peaks.add(y);}}
+   emit("rolling",Array<var>{seconds,var(peaks)});
+  }
+  if(p.redraw.exchange(false)&&n>3){
+   auto& w=p.engine.wave;Array<var> bins;bins.ensureStorageAllocated(2048);
+   int a=jlimit(0,n-1,int(double(m["viewA"])*w.rate*.001)),b=jlimit(a+1,n,int(double(m["viewB"])*w.rate*.001));
+   for(int i=0;i<512;i++)for(auto* ch:{&w.left,&w.right}){
+    int start=a+int((b-a)*(i/512.)),end=a+int((b-a)*((i+1)/512.));float l=0,h=0;
+    for(int j=start;j<jmax(start+1,end);j+=jmax(1,(end-start)/512)){float x=(*ch)[j]*(p.engine.p.norm?w.gain:1);l=jmin(l,x);h=jmax(h,x);}
+    bins.add(l);bins.add(h);
+   }
+   emit("wave",bins);
+  }
+  if(!p.changed.exchange(false)&&mode==last)return;
+  last=mode;
+  auto info=JSON::parse("{}");auto* d=info.getDynamicObject();d->setProperty("types",strings(p.hw.names));d->setProperty("channels",strings(p.hw.channels));d->setProperty("type",p.hwIndex);d->setProperty("channel",p.hwChannel);d->setProperty("error",p.hwIndex==0&&!p.getTotalNumInputChannels()?"AU input unavailable. Choose hardware":p.hw.error);
+  p.set("routingInfo",info);p.set("state",mode==1?"ARMED":mode==2||mode==3?"RECORDING":n?"READY":"IDLE");p.set("status",p.status);p.set("dropStatus",p.status);
+  StringArray presets;for(auto f:p.home.getChildFile("Presets").findChildFiles(File::findFiles,false,"*.json"))presets.add(f.getFileNameWithoutExtension());
+  p.set("presetNames",strings(presets));emit("snapshot",JSON::toString(m,true));
+ }
+};

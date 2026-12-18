@@ -14,3 +14,4 @@ notes.value=state.notes||'';notes.oninput=()=>{state.notes=notes.value;save()};
 function save(){count.textContent=rows.filter(t=>['PASS','FAIL'].includes(state[t])).length+' / '+rows.length+' tested';copy.textContent='Copy results';result.hidden=true;try{localStorage.TGJ01checks=JSON.stringify(state)}catch{}}
 save();copy.onclick=async()=>{result.value=['TG CAPTURE JUCE J01 acceptance results',...rows.map(t=>t+': '+(state[t]||'NOT TESTED')),...fields.map(t=>t+': '+(state[t]?state[t]+'%':'NOT TESTED')),'Comments: '+notes.value].join('\n');try{await navigator.clipboard.writeText(result.value);copy.textContent='Copied ✓'}catch{result.hidden=false;result.select();copy.textContent='Press ⌘C'}}
 </script>
+

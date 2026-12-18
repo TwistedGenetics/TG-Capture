@@ -39,3 +39,4 @@ int main(){
     std::cout<<rate<<" Hz PASS\n";
  }
 }
+

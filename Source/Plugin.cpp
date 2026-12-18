@@ -1,4 +1,8 @@
 #include <juce_audio_utils/juce_audio_utils.h>
+#include <juce_gui_extra/juce_gui_extra.h>
+#include "BinaryData.h"
+#include "Input.h"
+
 #include "Engine.h"
 using namespace juce;
 struct Instrument : AudioProcessor, private Timer {
@@ -13,9 +17,20 @@ struct Instrument : AudioProcessor, private Timer {
     std::atomic<int> command{0},state{0},revision{0};
     float threshold=-24, floorDb=-48;
     bool monitor=false;
+    Hardware hw;
+    var model=JSON::parse(R"tg({"scope":"selection","editorTab":"capture","rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
+    File home=File::getSpecialLocation(File::userMusicDirectory).getChildFile("TG Capture");
+    File folder=home,processed;
+    int midiChannel=0,hwIndex=0,hwChannel=0;
+    bool resample=false,rolling=false;float gainIn=1,monitorGain=.25;
+    std::atomic<int> midiOn{0},midiOff{0},elapsed{0};
+    std::atomic<bool> changed{true},redraw{true};
+    var defaults(){return JSON::parse(String::fromUTF8(BinaryData::defaults_json,BinaryData::defaults_jsonSize));}
+    void set(Identifier k,var v){model.getDynamicObject()->setProperty(k,v);}
+    #include "Setup.h"
     Instrument():AudioProcessor(BusesProperties().withInput("Capture",AudioChannelSet::stereo(),true)
                                   .withOutput("Main",AudioChannelSet::stereo(),true)){
-        formats.registerBasicFormats();startTimerHz(10);
+        formats.registerBasicFormats();set("synth",defaults());set("folder",home.getFullPathName());configure();startTimerHz(10);
     }
     ~Instrument() override{stopTimer();}
     const String getName()const override{return "TG Capture";}
@@ -34,7 +49,7 @@ struct Instrument : AudioProcessor, private Timer {
         return b.getMainOutputChannelSet()==AudioChannelSet::stereo()&&b.getMainInputChannelSet().size()<=2;
     }
     void prepareToPlay(double sr,int)override{
-        engine.sr=sr;engine.reset();rec.setup(sr);state=0;command=0;
+        engine.sr=sr;engine.reset();rec.setup(sr);configure();state=0;command=0;
     }
     void releaseResources()override{engine.reset();}
     bool load(File path,bool keep=false){
@@ -52,13 +67,22 @@ struct Instrument : AudioProcessor, private Timer {
         s.analyse();
         const ScopedLock lock(getCallbackLock());
         engine.reset();std::swap(engine.wave,s);source=path;
-        if(!keep){engine.p.start=0;engine.p.lo=.25;engine.p.hi=.5;engine.p.end=1;}
+        double dur=1000.*n/rd->sampleRate;
+        if(!keep){
+          int i=0;while(i<n-4&&std::max(std::abs(engine.wave.left[i]),std::abs(engine.wave.right[i]))<.001f)i++;
+          set("start",i>=n-4?0.:1000.*i/rd->sampleRate);set("end",dur);set("viewA",0);set("viewB",dur);set("original",false);set("norm",true);set("slices",var(Array<var>()));set("sliceOn",false);
+          auto q=model["synth"].getDynamicObject();q->setProperty("loopStart",0);q->setProperty("loopEnd",100);
+          undo.clear();redo.clear();set("undoCount",0);set("redoCount",0);set("edits",var(Array<var>()));
+        }
+        set("path",path.getFullPathName());set("file",path.getFileName());set("duration",dur);set("rate",rd->sampleRate);set("bits",int(rd->bitsPerSample));set("channels",int(rd->numChannels));set("ready",true);
+        set("peakBefore",.966051/engine.wave.gain);set("peakAfter",.966051);
+        set("processedReady",false);configure();changed=redraw=true;
         status=path.getFileName()+"    /    "+String(n/rd->sampleRate,3)+" s";++revision;return true;
     }
     void processBlock(AudioBuffer<float>& b,MidiBuffer& midi)override{
         ScopedNoDenormals quiet;
         auto out=getBusBuffer(b,false,0);
-        const int inputs=getTotalNumInputChannels();
+        const int inputs=resample?2:hwIndex>0?(hw.active?2:0):getTotalNumInputChannels();
         auto* L=out.getWritePointer(0);auto* R=out.getWritePointer(1);
         const int cmd=command.exchange(0);
         if(cmd==4){engine.reset();audition=false;}
@@ -84,18 +108,32 @@ struct Instrument : AudioProcessor, private Timer {
         const auto high=Decibels::decibelsToGain(threshold),low=Decibels::decibelsToGain(std::min(threshold-1,floorDb));
         for(int i=0;i<b.getNumSamples();++i){
             while(it!=midi.end()&&(*it).samplePosition<=i){
-                auto ev=*it++;if(ev.numBytes<3)continue;
+                auto ev=*it++;if(ev.numBytes==2&&(ev.data[0]&240)==208)engine.pressure=ev.data[1]/127.;if(ev.numBytes<3)continue;
                 auto d=ev.data;int type=d[0]&240,ch=1+(d[0]&15);
-                if(type==144&&d[2])engine.on(d[1],d[2]/127.f,ch);
-                else if(type==128||type==144)engine.off(d[1],ch);
+                if(midiChannel>0&&midiChannel!=ch)continue;
+                if(type==224)engine.bend=((d[1]+128*d[2])-8192)/4096.;
+                if(type==176&&d[1]==1)engine.wheel=d[2]/127.;
+                if(type==144&&d[2]){++midiOn;engine.on(d[1],d[2]/127.f,ch);}
+                else if(type==128||type==144){++midiOff;engine.off(d[1],ch);}
                 else if(type==176&&(d[1]==123||d[1]==120))engine.reset();
             }
             float x=inputs?L[i]:0,y=inputs>1?R[i]:x;
-            peak=std::max(peak,std::max(std::abs(x),std::abs(y)));
-            rec.frame(x,y,high,low);
+            if(hwIndex!=0){x=y=0;if(hwIndex>0&&hw.active)hw.get(x,y);}
+            else if(hwChannel==1)y=x;else if(hwChannel==2)x=y;
+            x*=gainIn;y*=gainIn;
             engine.frame(L[i],R[i]);
-            if(monitor){L[i]+=x*.25f;R[i]+=y*.25f;}
+            if(monitor&&!resample){L[i]+=x*monitorGain;R[i]+=y*monitorGain;}
+            if(!engine.p.dry){
+             auto& e=engine;auto& p=e.p;
+             double tracking=p.key*e.lastKey+p.velocity*e.lastV+p.wheel*e.wheel+p.pressure*e.pressure;
+             e.fx.tick(L[i],R[i],e.sr,tracking+4*e.m[2],tracking+4*e.m[5],e.m[6],e.m[7]);
+            }
+            L[i]=jlimit(-1.f,1.f,L[i]);R[i]=jlimit(-1.f,1.f,R[i]);
+            if(resample){x=L[i];y=R[i];}
+            peak=std::max(peak,std::max(std::abs(x),std::abs(y)));
+            if(inputs&&(rolling||rec.mode!=tg::Recorder::idle||rec.pre>0))rec.frame(x,y,high,low);
         }
+        elapsed=rec.length;
         for(auto& v:engine.voices)if(v.note>=0)head=float(v.pos/engine.wave.size());
         cursor=head;state=int(rec.mode);meter=std::max(peak,meter.load()*.91f);midi.clear();
     }
@@ -113,8 +151,9 @@ struct Instrument : AudioProcessor, private Timer {
              if(a<n)data.copyFrom(c,a,from.data(),n-a);
          }
          rec.mode=tg::Recorder::idle;state=0;}
-        auto dir=File::getSpecialLocation(File::userMusicDirectory).getChildFile("TG Capture JUCE");
-        auto dest=dir.getChildFile("TG_"+Uuid().toString()+".wav");
+        if(n<sr*double(model["minMs"])*.001){status="Short take discarded";changed=true;if(bool(model["autoEnabled"]))command=1;return;}
+        auto dir=folder;
+        auto dest=nextFile();
         bool ok=false;
         if(dir.createDirectory().wasOk()){
             std::unique_ptr<OutputStream> stream=dest.createOutputStream();
@@ -124,177 +163,23 @@ struct Instrument : AudioProcessor, private Timer {
                 if(writer)ok=writer->writeFromAudioSampleBuffer(data,0,n);
             }
         }
-        if(ok)load(dest);else{const ScopedLock lock(getCallbackLock());status="Save failed. Check Music folder permissions.";}
+        if(ok){remember(dest);load(dest);if(bool(model["autoEnabled"]))command=1;}else{const ScopedLock lock(getCallbackLock());status="Save failed. Check Music folder permissions.";}
     }
+    std::vector<tg::Sample> undo,redo;
+    File nextFile(){return folder.getNonexistentChildFile(File::createLegalFileName(model["prefix"].toString())+"_Take_"+Time::getCurrentTime().formatted("%Y%m%d_%H%M%S"),".wav",false);}
+    void remember(File f){auto a=model["history"].getArray();a->insert(0,f.getFullPathName());set("historyIndex",1);}
     void getStateInformation(MemoryBlock& bytes)override{
-        const ScopedLock lock(getCallbackLock());auto& p=engine.p;
-        XmlElement x("TGCapture");
-        x.setAttribute("file",source.getFullPathName());
-#define SAVE(k) x.setAttribute(#k,double(p.k))
-        SAVE(start);SAVE(lo);SAVE(hi);SAVE(end);SAVE(mode);SAVE(one);SAVE(through);SAVE(norm);SAVE(root);
-        SAVE(attack);SAVE(decay);SAVE(sustain);SAVE(release);SAVE(level);SAVE(filter);SAVE(cutoff);SAVE(res);SAVE(rate);SAVE(depth);
-#undef SAVE
-        x.setAttribute("threshold",double(threshold));x.setAttribute("floor",double(floorDb));copyXmlToBinary(x,bytes);
+        const ScopedLock lock(getCallbackLock());MemoryOutputStream o(bytes,false);o.writeString(JSON::toString(model,true));
     }
-    void setStateInformation(const void* bytes,int size)override{
-        auto x=getXmlFromBinary(bytes,size);if(!x||!x->hasTagName("TGCapture"))return;
-        auto path=x->getStringAttribute("file");
-        if(path.isNotEmpty()&&File::isAbsolutePath(path))load(File(path),true);
-        const ScopedLock lock(getCallbackLock());auto& p=engine.p;
-#define GET(k,a,b) p.k=static_cast<decltype(p.k)>(jlimit(double(a),double(b),x->getDoubleAttribute(#k,p.k)))
-        GET(start,0,.997);GET(lo,p.start,.998);GET(hi,p.lo+.001,1);GET(end,p.hi,1);
-        GET(mode,0,2);GET(root,0,127);GET(through,0,1);GET(one,0,1);GET(norm,0,1);GET(filter,0,1);
-        GET(attack,0,4000);GET(decay,0,4000);GET(sustain,0,1);GET(release,0,4000);GET(level,0,1);
-        GET(cutoff,20,20000);GET(res,0,1);GET(rate,.05,25);GET(depth,0,1);
-#undef GET
-        threshold=float(x->getDoubleAttribute("threshold",-24));floorDb=float(x->getDoubleAttribute("floor",-48));++revision;
+    void setStateInformation(const void* data,int size)override{
+        auto x=JSON::parse(String::fromUTF8((const char*)data,size));
+        if(!x["synth"].isObject()||!x["history"].isArray())return;
+        const ScopedLock lock(getCallbackLock());model=x;folder=File(x["folder"].toString());configure();
+        if(x["path"].toString().isNotEmpty()&&!load(File(x["path"].toString()),true)){set("ready",false);status="Missing WAV - import again";}
+        restore();changed=redraw=true;
     }
+    #include "Actions.h"
 };
-struct Editor : AudioProcessorEditor,FileDragAndDropTarget,private Timer {
-    Instrument& dev;
-    Colour ivory{0xffeae6d5},gold{0xfff1c97b},mint{0xff93dfc7},panel{0xff282a26};
-    std::array<TextButton,14> keys;
-    TextButton hold{"Hold C3"},grab{"Last 5 s"},listen{"Monitor"};
-    std::array<Slider,11> faders;
-    const char* names[11]={"Attack ms","Decay ms","Sustain","Release ms","Cutoff Hz","Resonance","LFO Hz","Depth","Output","Start dB","Stop dB"};
-    std::unique_ptr<FileChooser> browser;
-    Rectangle<int> wave;
-    int drag=-1,seen=-1;
-    std::array<float,1024> peaks{};
-    tg::Settings& p;
-    float* values[11];
-    explicit Editor(Instrument& d):AudioProcessorEditor(d),dev(d),p(d.engine.p),
-      values{&p.attack,&p.decay,&p.sustain,&p.release,&p.cutoff,&p.res,&p.rate,&p.depth,&p.level,&dev.threshold,&dev.floorDb}{
-        for(auto* btn:{&hold,&grab,&listen}){addAndMakeVisible(btn);btn->setWantsKeyboardFocus(false);}
-        hold.onStateChange=[this]{dev.audition=hold.isDown();};
-        grab.onClick=[this]{dev.command=6;};
-        listen.setClickingTogglesState(true);listen.setToggleState(dev.monitor,dontSendNotification);
-        listen.onClick=[this]{const ScopedLock lock(dev.getCallbackLock());dev.monitor=listen.getToggleState();};
-        const char* titles[]={"Open WAV","Arm","Record","Stop rec","Play once","Panic","Gate","One-shot","Loop off","Forward loop","Ping-pong","Release in loop","Normalise","LP filter"};
-        for(int i=0;i<14;i++){
-            auto& b=keys[i];addAndMakeVisible(b);b.setButtonText(titles[i]);b.setWantsKeyboardFocus(false);
-            b.setColour(TextButton::buttonColourId,Colour(0xff41433c));
-            b.setColour(TextButton::buttonOnColourId,Colour(0xff806338));
-            b.setColour(TextButton::textColourOffId,ivory);
-            b.onClick=[this,i]{
-                if(i==0){
-                    browser=std::make_unique<FileChooser>("Choose a WAV",File{},"*.wav");
-                    browser->launchAsync(FileBrowserComponent::openMode|FileBrowserComponent::canSelectFiles,
-                       [safe=Component::SafePointer<Editor>(this)](const FileChooser& b){
-                          if(safe&&b.getResult().existsAsFile())safe->dev.load(b.getResult());});
-                    return;
-                }
-                const ScopedLock lock(dev.getCallbackLock());
-                if(i>=1&&i<=3)dev.command=i;
-                if(i==4)dev.command=5;
-                if(i==5)dev.command=4;
-                if(i>=6&&i<=10){dev.engine.reset();if(i<8)p.one=i==7;else{p.mode=i-8;p.one=false;}}
-                if(i==11)p.through=!p.through;
-                if(i==12)p.norm=!p.norm;
-                if(i==13)p.filter=!p.filter;
-                sync();
-            };
-        }
-        const double low[]={0,0,0,0,20,0,.05,0,0,-80,-90};
-        const double high[]={4000,4000,1,4000,20000,1,25,1,1,0,-1};
-        for(int i=0;i<11;i++){
-            auto& f=faders[i];addAndMakeVisible(f);
-            f.setSliderStyle(Slider::LinearVertical);f.setTextBoxStyle(Slider::TextBoxBelow,true,70,22);
-            f.setRange(low[i],high[i],high[i]>=4000||i>=9?1:.01);
-            if(high[i]==4000||i==4||i==6)f.setSkewFactor(.35);
-            f.setColour(Slider::thumbColourId,ivory);f.setColour(Slider::trackColourId,i>=9?mint:gold);
-            f.setColour(Slider::textBoxTextColourId,gold);
-            f.onValueChange=[this,i]{const ScopedLock lock(dev.getCallbackLock());
-                *values[i]=float(faders[i].getValue());
-                if(i>=9&&dev.floorDb>=dev.threshold){dev.floorDb=dev.threshold-1;faders[10].setValue(dev.floorDb,dontSendNotification);}
-            };
-        }
-        setResizable(true,true);setResizeLimits(880,540,1700,1100);
-        setSize(1060,650);sync();startTimerHz(24);
-    }
-    ~Editor()override{dev.audition=false;}
-    void sync(){
-        const ScopedLock lock(dev.getCallbackLock());
-        for(int i=0;i<11;i++)faders[i].setValue(*values[i],dontSendNotification);
-        for(int i=6;i<14;i++)keys[i].setToggleState(i==6?!p.one:i==7?p.one:i<=10?i-8==p.mode&&!p.one:i==11?p.through:i==12?p.norm:p.filter,dontSendNotification);
-        keys[11].setButtonText(p.through?"Play through":"Release in loop");
-    }
-    void timerCallback()override{
-        if(seen!=dev.revision){
-            sync();seen=dev.revision;
-            auto& a=dev.engine.wave;peaks.fill(0);
-            for(int j=0;j<1024;j++){
-                const ScopedLock lock(dev.getCallbackLock());
-                int n=a.size();
-                for(int i=int(int64_t(j)*n/1024);i<int(int64_t(j+1)*n/1024);i++)
-                    peaks[j]=std::max({peaks[j],std::abs(a.left[i]),std::abs(a.right[i])});
-            }
-        }
-        repaint();
-    }
-    void resized()override{
-        int w=getWidth(),h=getHeight(),y=h*53/100;
-        wave={18,100,w-36,y-110};
-        hold.setBounds(w-289,h-33,89,29);grab.setBounds(w-195,h-33,84,29);listen.setBounds(w-106,h-33,89,29);
-        for(int i=0;i<6;i++)keys[i].setBounds(w-566+i*92,13,88,32);
-        int unit=(w-32)/9;
-        for(int i=6;i<14;i++){
-            int k=i-6;keys[i].setBounds(16+(k+(i>11?1:0))*unit,y,unit*(i==11?2:1)-4,34);
-        }
-        for(int i=0;i<11;i++)faders[i].setBounds(16+i*(w-32)/11,y+89,(w-32)/11-4,h-y-133);
-    }
-    std::array<float,4> marks()const{return {p.start,p.lo,p.hi,p.end};}
-    void paint(Graphics& g)override{
-        String message;std::array<float,4> m;bool loop;float gain;
-        {const ScopedLock lock(dev.getCallbackLock());message=dev.status;m=marks();loop=p.mode!=0&&!p.one;gain=p.norm?dev.engine.wave.gain:1;}
-        int w=getWidth(),h=getHeight(),y=h*53/100;
-        g.fillAll(panel);g.setGradientFill(ColourGradient(ivory,0,0,Colour(0xff989b92),0,59,false));g.fillRect(0,0,w,59);
-        g.setColour(panel);g.setFont(FontOptions(22,Font::bold));g.drawText("TG  CAPTURE",18,8,200,27,Justification::centredLeft);
-        g.setFont(12);g.drawText("TWISTED GENETICS    /    ALLOY   J01",19,33,290,18,Justification::centredLeft);
-        g.setColour(gold);g.setFont(15);g.drawFittedText(message,18,65,w-350,27,Justification::centredLeft,1);
-        const char* states[]={"INPUT","ARMED","REC","AUTO REC","SAVING"};
-        g.setColour(dev.state>0?gold:mint);
-        g.drawText(dev.getTotalNumInputChannels()?states[dev.state.load()]:"NO INPUT",w-325,65,95,27,Justification::centred);
-        auto db=Decibels::gainToDecibels(dev.meter.load(),-90.f);
-        for(int i=0;i<45;i++){g.setColour(float(i*2)-90<db?(i>40?gold:mint):Colour(0xff484a45));g.fillRect(w-213+i*4,72,3,14);}
-        g.setColour(Colour(0xff171914));g.fillRect(wave);
-        auto x=[&](float t){return wave.getX()+int(t*(wave.getWidth()-1));};
-        g.setColour(gold.withAlpha(.1f));g.fillRect(x(m[0]),wave.getY(),x(m[3])-x(m[0]),wave.getHeight());
-        if(loop){g.setColour(mint.withAlpha(.12f));g.fillRect(x(m[1]),wave.getY(),x(m[2])-x(m[1]),wave.getHeight());}
-        g.setColour(gold);
-        for(int i=0;i<wave.getWidth();i++){
-            int r=int(peaks[i*1024/wave.getWidth()]*gain*(wave.getHeight()-54)*.49);
-            g.fillRect(wave.getX()+i,wave.getCentreY()+9-r,1,1+2*r);
-        }
-        String labels[]={"S","L START","L END","E"};
-        for(int i=0;i<4;i++){
-            bool inner=i==1||i==2;int top=wave.getY()+(inner?22:0);
-            g.setColour(inner?(loop?mint:Colour(0xff909486)):gold);
-            g.drawVerticalLine(x(m[i]),float(top),float(wave.getBottom()));
-            g.drawText(labels[i],x(m[i])+(i>1?-68:4),top,65,20,i>1?Justification::centredRight:Justification::centredLeft);
-        }
-        if(dev.cursor>=0){g.setColour(Colours::white);g.drawVerticalLine(x(dev.cursor),wave.getY(),wave.getBottom());}
-        g.setColour(ivory);g.setFont(13);
-        for(int i=0;i<11;i++)g.drawText(names[i],faders[i].getX(),y+62,faders[i].getWidth(),22,Justification::centred);
-        g.setColour(mint);g.drawText("Drag markers   /   Hold a note to loop   /   Root C3 (60)",16,h-33,w-320,23,Justification::centredLeft);
-    }
-    void mouseDown(const MouseEvent& e)override{
-        drag=-1;if(!wave.contains(e.getPosition()))return;
-        const ScopedLock lock(dev.getCallbackLock());auto m=marks();float dist=12;
-        for(int i=0;i<4;i++){float d=std::abs(e.x-wave.getX()-m[i]*(wave.getWidth()-1));if(d<dist){drag=i;dist=d;}}
-    }
-    void mouseDrag(const MouseEvent& e)override{
-        if(drag<0||e.getDistanceFromDragStart()<4)return;
-        const ScopedLock lock(dev.getCallbackLock());float z=float(e.x-wave.getX())/(wave.getWidth()-1);
-        if(drag==0){p.start=jlimit(0.f,p.hi-.001f,z);p.lo=std::max(p.lo,p.start);}
-        if(drag==1)p.lo=jlimit(p.start,p.hi-.001f,z);
-        if(drag==2)p.hi=jlimit(p.lo+.001f,p.end,z);
-        if(drag==3){p.end=jlimit(p.lo+.001f,1.f,z);p.hi=std::min(p.hi,p.end);}
-        repaint();
-    }
-    void mouseUp(const MouseEvent&)override{drag=-1;}
-    bool isInterestedInFileDrag(const StringArray& paths)override{return paths.size()>0&&paths[0].endsWithIgnoreCase(".wav");}
-    void filesDropped(const StringArray& paths,int,int)override{if(isInterestedInFileDrag(paths))dev.load(File(paths[0]));}
-};
-AudioProcessorEditor* Instrument::createEditor(){return new Editor(*this);}
-AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new Instrument;}
+#include "Editor.h"
+AudioProcessorEditor* Instrument::createEditor(){return new AlloyEditor(*this);}
+AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new Instrument();}

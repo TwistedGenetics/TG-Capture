@@ -6,7 +6,7 @@ exec > >(tee "Mac-build.log") 2>&1
 command -v cmake >/dev/null || { echo "Install CMake 3.22 or newer first."; exit 1; }
 xcrun --find clang++ >/dev/null
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="$(uname -m)"
-cmake --build build --target TGTests --parallel 4
+cmake --build build --target TGTests RackTests --parallel 4
 ctest --test-dir build --output-on-failure
 cmake --build build --target TGCapture_AU --parallel 4
 dir="$PWD/build/TGCapture_artefacts/Release"
@@ -17,3 +17,4 @@ for f in "$dir/AU/TG Capture.component"; do
 done
 echo "Build complete. No plug-ins installed."
 open "$dir"
+

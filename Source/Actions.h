@@ -1,0 +1,168 @@
+using Lock=const ScopedLock;
+std::pair<int,int> selection(){
+ int n=engine.wave.size();if(n<4)return {0,0};
+ int a=jlimit(0,n-4,int(double(model["start"])*engine.wave.rate*.001));
+ return {a,jlimit(a+4,n,int(std::round(double(model["end"])*engine.wave.rate*.001)))};
+}
+void edit(String op,double value,int a,int b,bool replay=false){
+ auto& w=engine.wave;if(a<0||b>w.size()||a>=b)return;
+ if(!replay){
+  if(undo.size()>=3)undo.erase(undo.begin());
+  undo.push_back(w);redo.clear();set("undoCount",int(undo.size()));set("redoCount",0);
+  model["edits"].getArray()->add(var(Array<var>{op,value,a,b}));
+ }
+ auto tmp=w;
+ double peak=0;
+ for(auto* ch:{&tmp.left,&tmp.right})for(int i=a;i<b;i++)peak=jmax(peak,std::abs(double((*ch)[i])));
+ for(auto* ch:{&tmp.left,&tmp.right}){
+  auto f=ch->begin()+a,t=ch->begin()+b;
+  if(op=="reverse")std::reverse(f,t);
+  if(op=="silence")std::fill(f,t,0);
+  double mean=0;if(op=="dc"){for(auto it=f;it!=t;++it)mean+=*it;mean/=b-a;}
+  for(int i=a;i<b;i++){
+   auto& x=(*ch)[i];
+   if(op=="dc")x-=mean;
+   if(op=="gain")x*=std::pow(10.,value/20);
+   if(op=="normalize"&&peak>1.e-7)x*=.966051/peak;
+   if(op=="mono")x=.5f*(w.left[i]+w.right[i]);
+   if(op=="swap")x=(ch==&tmp.left?w.right:w.left)[i];
+  }
+ }
+ tmp.analyse();Lock lock(getCallbackLock());std::swap(w,tmp);set("norm",false);set("original",false);set("peakAfter",.966051/w.gain);redraw=true;
+}
+void restore(){
+ auto ops=model["edits"];auto norm=model["norm"];
+ for(int i=0;i<ops.size();i++){auto r=ops[i];edit(r[0].toString(),r[1],r[2],r[3],true);}
+ set("norm",norm);
+ auto zs=model["zones"];
+ for(int i=0;i<zs.size();i++){
+  int z=zs[i]["slot"];if(z<0||z>=16)continue;
+  std::unique_ptr<AudioFormatReader> rd(formats.createReaderFor(File(zs[i]["path"].toString())));
+  if(!rd||rd->lengthInSamples>30000000)continue;
+  int n=int(rd->lengthInSamples);AudioBuffer<float> b(2,n);if(!rd->read(&b,0,n,0,true,true))continue;
+  auto& q=engine.zones[z];q.rate=rd->sampleRate;q.left.assign(b.getReadPointer(0),b.getReadPointer(0)+n);q.right.assign(b.getReadPointer(1),b.getReadPointer(1)+n);q.analyse();
+ }
+ configure();
+}
+File render(int a,int b,bool effects,bool save){
+ auto& w=engine.wave;if(a<0||b>w.size()||b-a<4)return {};
+ auto dir=save?folder:File::getSpecialLocation(File::tempDirectory).getChildFile("TG Capture");
+ if(!dir.createDirectory().wasOk())return {};
+ auto f=save?nextFile():dir.getChildFile("TG_"+Uuid().toString()+".wav");
+ auto synth=model["synth"];String style=synth["engine"].toString();
+ int bits=style=="8bit"?8:style=="12bit"?12:jlimit(2,24,int(synth["bits"]));
+ int step=jmax(1,int(synth["downsample"]));double scale=std::exp2(bits-1);
+ double drive=double(synth["engineDrive"])*.05,wow=double(synth["wow"])*.01;
+ int len=effects?jlimit(4,30000000,int((b-a)*double(synth["stretch"])*.01)):b-a;
+ AudioBuffer<float> data(2,len);
+ auto rack=std::make_unique<tg::Rack>();
+ if(effects){auto& fx=engine.fx;
+ rack->f[0]=fx.f[0];rack->f[1]=fx.f[1];rack->order=fx.order;rack->parallel=fx.parallel;rack->balance=fx.balance;
+ #include "CopyFX.h"
+ }
+ for(int t=0;t<len;t++){
+  int i=a+int(double(t)*(b-a)/len);
+  if(effects){i=jlimit(a,b-1,i+int(wow*w.rate*.003*std::sin(16*t/w.rate)));i-= (i-a)%step;}
+  double g=engine.p.norm?w.gain:1;
+  if(engine.p.fadeIn>0)g*=jmin(1.,(i-a)*1000./w.rate/engine.p.fadeIn);
+  if(engine.p.fadeOut>0)g*=jmin(1.,(b-i-1)*1000./w.rate/engine.p.fadeOut);
+  float x=w.left[i]*g,y=w.right[i]*g;
+  if(effects){
+   for(float* ch:{&x,&y}){
+    if(style=="tape"||drive>0)*ch=std::tanh(*ch*(1+drive));
+    if(style!="clean"&&style!="tape")*ch=std::round(*ch*scale)/scale;
+   }
+   rack->tick(x,y,w.rate,0,0);
+  }
+  data.setSample(0,t,jlimit(-1.f,1.f,x));data.setSample(1,t,jlimit(-1.f,1.f,y));
+ }
+ std::unique_ptr<OutputStream> stream=f.createOutputStream();if(!stream)return {};
+ WavAudioFormat wav;auto wr=wav.createWriterFor(stream,AudioFormatWriterOptions{}.withSampleRate(w.rate).withNumChannels(2).withBitsPerSample(24));
+ if(!wr||!wr->writeFromAudioSampleBuffer(data,0,len))return {};
+ return f;
+}
+void action(String k,var v){
+ var a=v[1],b=v[2];String name=a.toString();
+ auto [lo,hi]=selection();auto& w=engine.wave;
+ changed=true;
+ if(k=="uiimported"){File f(name);if(load(f))remember(f);return;}
+ if(k=="historypick"||k=="historyselect"){
+  auto list=model["history"];int i=k=="historypick"?list.getArray()->indexOf(a):int(a)-1;
+  if(i>=0&&i<list.size()&&load(File(list[i].toString())))set("historyIndex",i+1);return;
+ }
+ if(k=="cfg"&&a.hasProperty("original")&&source.existsAsFile()){
+  auto ops=model["edits"];bool norm=model["norm"];if(!bool(model["original"]))beforeAB=norm;
+  if(load(source,true)&&!bool(a["original"])){for(int i=0;i<ops.size();i++){auto r=ops[i];edit(r[0].toString(),r[1],r[2],r[3],true);}set("norm",beforeAB);}
+ }
+ if(k=="normalize"||k=="edit"){
+  if(k=="normalize")name=k;
+  if(name=="trim"){auto g=Decibels::decibelsToGain(float(b));while(lo+4<hi&&std::abs(w.left[lo])+std::abs(w.right[lo])<g)++lo;while(hi>lo+4&&std::abs(w.left[hi-1])+std::abs(w.right[hi-1])<g)--hi;}
+  if(name=="crop"||name=="render"||name=="trim")k="newtake";else edit(name,double(b),lo,hi);
+ }
+ if(k=="newtake"||k=="prepareprocessed"||k=="sliceexport"){
+  auto f=render(lo,hi,k=="prepareprocessed"||name=="render",k=="newtake");
+  if(!f.existsAsFile()){status="Cannot save WAV";return;}
+  if(k=="newtake"){remember(f);load(f);}else{processed=f;set("processedReady",true);status="Drag prepared WAV";}return;
+ }
+ if(k=="zoneadd"&&model["zones"].size()<16){
+  auto f=render(lo,hi,false,true);if(!f.existsAsFile())return;
+  auto z=JSON::parse(R"({"ready":true})");int slot=0;
+  for(int i=0;i<model["zones"].size();i++)if(int(model["zones"][i]["slot"])==slot){slot++;i=-1;}
+  auto* d=z.getDynamicObject();d->setProperty("slot",slot);d->setProperty("name",source.getFileName());d->setProperty("path",f.getFullPathName());
+  int i=1;for(auto key:{"root","low","high","vlo","vhi"})d->setProperty(key,v[i++]);
+  Lock lock(getCallbackLock());model["zones"].getArray()->add(z);
+  auto& q=engine.zones[slot];q.rate=w.rate;q.left.assign(w.left.begin()+lo,w.left.begin()+hi);q.right.assign(w.right.begin()+lo,w.right.begin()+hi);q.analyse();
+ }
+ if(k=="sliceexportall"){
+  auto ss=model["slices"];for(int i=0;i<ss.size();i++)render(int(double(ss[i]["start"])*w.rate*.001),int(double(ss[i]["end"])*w.rate*.001),false,true);
+  folder.revealToUser();return;
+ }
+ if(k=="snap"&&hi>lo){
+  auto snap=[&](int i){for(int d=0;d<512;d++)for(int j:{i-d,i+d})if(j>0&&j<w.size()&&w.left[j]*w.left[j-1]<=0)return j;return i;};
+  int x=snap(lo),y=snap(hi);if(y>x){set("start",x*1000./w.rate);set("end",y*1000./w.rate);}
+ }
+ if(k=="analyse"&&hi>lo){
+  double sum=0,peak=0;int crosses=0;
+  for(int i=lo;i<hi;i++){auto x=w.left[i];sum+=x*x;peak=jmax(peak,std::abs(double(x)));if(i>lo&&x>=0&&w.left[i-1]<0)crosses++;}
+  auto r=JSON::parse("{}");auto* d=r.getDynamicObject();d->setProperty("rms",std::sqrt(sum/(hi-lo)));d->setProperty("peak",peak);
+  d->setProperty("root",jlimit(0,127,int(std::round(69+12*std::log2(jmax(1,crosses)*w.rate/(hi-lo)/440)))));
+  double bpm=60*w.rate/(hi-lo);while(bpm<90)bpm*=2;while(bpm>180)bpm*=.5;d->setProperty("bpm",std::round(bpm));set("analysisResult",r);
+ }
+ if(k=="presetstore"||k=="presetload"){
+  auto dir=home.getChildFile("Presets");dir.createDirectory();auto f=dir.getChildFile(File::createLegalFileName(k=="presetstore"?name:b.toString())+".json");
+  if(k=="presetstore"){if(f.replaceWithText(JSON::toString(model["synth"])))status="Saved preset";}else if(name=="user"){auto obj=JSON::parse(f);if(obj.isObject())set("synth",obj);}
+ }
+ Lock guard(getCallbackLock());
+ if(k=="redoedit"||k=="undoedit"){
+  bool back=k=="undoedit";auto& from=back?undo:redo;auto& to=back?redo:undo;
+  if(!from.empty()){
+   to.push_back(std::move(w));w=std::move(from.back());from.pop_back();redraw=true;
+   auto* ops=model["edits"].getArray();if(back){redoOps.add(ops->getLast());ops->removeLast();}else{ops->add(redoOps.getLast());redoOps.removeLast();}
+   set("undoCount",int(undo.size()));set("redoCount",int(redo.size()));set("peakAfter",.966051/w.gain);
+  }
+ }
+ if(k=="arm"||k=="rec"){
+  if(!(resample||(hwIndex?hw.active.load():getTotalNumInputChannels()>0)))status="Choose a hardware input or sampler output";
+  else command=k=="arm"?1:2;
+ }
+ if(k=="stop")command=3;
+ if(k=="panic"||k=="audstop")command=4;
+ if(k=="uipreviewdown")command=5;
+ if(k=="uikeydown"||k=="uinote")engine.on(k=="uinote"?int(a):int(b),1,k=="uinote"?18:17);
+ if(k=="uikeyup"||k=="uioff")engine.off(k=="uioff"?int(a):int(b),k=="uioff"?18:17);
+ if(k=="uikeyclear")for(auto& u:engine.voices)if(u.channel>=17)u={};
+ if(k=="mididiagreset")midiOn=midiOff=0;
+ if(k=="rollclear"||k=="rollenable")rec.filled=0;
+ if(k=="rollsnapshot"&&rolling&&rec.mode==tg::Recorder::idle){
+  int span=jmin(rec.filled,int(double(a)*engine.sr));int start=int(span*jlimit(0.,1.,double(b)));int stop=v.size()>3?int(span*jlimit(0.,1.,double(v[3]))):span;
+  if(stop>start+4){rec.first=(rec.head+int(rec.l.size())-span+start)%int(rec.l.size());rec.length=stop-start;rec.mode=tg::Recorder::ready;}
+ }
+ if(k=="cfg"){
+  auto* obj=a.getDynamicObject();if(!obj)return;
+  for(auto& item:obj->getProperties()){if(item.name==Identifier("synth")&&!item.value.isObject())continue;set(item.name,item.value);}
+  redraw=true;
+ }
+ if(k=="synthreset")set("synth",defaults());
+ configure();
+}
+bool beforeAB=true;Array<var> redoOps;
