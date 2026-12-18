@@ -21,11 +21,15 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  void resized()override{browser.setBounds(getLocalBounds());}
  MemoryOutputStream drop;
  int last=-1,clock=0;
- ~AlloyEditor()override{stopTimer();p.action("uikeyclear",{});}
+ ~AlloyEditor()override{
+  stopTimer();ready=false;chooser.reset();
+  const ScopedLock lock(p.getCallbackLock());
+  for(auto& voice:p.engine.voices)if(voice.channel>=17)voice={};
+ }
  static var strings(StringArray a){Array<var> v;for(auto& s:a)v.add(s);return v;}
  void handle(var v){
-  if(!v.isArray())return;
-  String k=v[0].toString();var a=v[1];String name=a.toString();
+  if(!v.isArray()||v.size()==0||!v[0].isString())return;
+  String k=v[0].toString();var a=argument(v,1);String name=a.toString();
   if(k=="init"||k=="routingrefresh"){
    ready=true;p.hw.scan();if(p.hw.channels.isEmpty())p.hw.choose(0,0,p.engine.sr);p.changed=p.redraw=true;return;
   }
@@ -47,11 +51,12 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   }
   if(k=="openfolder"){p.folder.createDirectory();p.folder.startAsProcess();return;}
   if(k=="defaultfolder"||k=="favselect"){
+   if(k=="favselect"&&int(a)>p.model["favourites"].size())return;
    p.folder=k=="defaultfolder"||int(a)<1?p.home:File(p.model["favourites"][int(a)-1].toString());p.set("folder",p.folder.getFullPathName());p.changed=true;return;
   }
   if(k=="dropcandidate"){File f=name.startsWith("file:")?URL(name).getLocalFile():File(name);if(p.load(f))p.remember(f);p.changed=true;return;}
   if(k=="dropbegin"){drop.reset();return;}
-  if(k=="dropchunk"){if(drop.getDataSize()<67108864)Base64::convertFromBase64(drop,v[3].toString());return;}
+  if(k=="dropchunk"){if(v.size()>=4&&drop.getDataSize()<67108864)Base64::convertFromBase64(drop,v[3].toString());return;}
   if(k=="dropend"){
    auto dir=p.home.getChildFile("Imports");dir.createDirectory();auto f=dir.getChildFile(Uuid().toString()+".wav");
    if(f.replaceWithData(drop.getData(),drop.getDataSize())&&p.load(f))p.remember(f);else f.deleteFile();

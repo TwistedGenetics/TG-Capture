@@ -5,6 +5,12 @@
 
 #include "Engine.h"
 using namespace juce;
+// juce::var::operator[](int) requires a valid array and an in-range index.
+static var argument(const var& message,int index){
+    if(auto* values=message.getArray())
+        if(isPositiveAndBelow(index,values->size()))return values->getReference(index);
+    return {};
+}
 struct Instrument : AudioProcessor, private Timer {
     tg::Engine engine;
     tg::Recorder rec;
@@ -18,7 +24,7 @@ struct Instrument : AudioProcessor, private Timer {
     float threshold=-24, floorDb=-48;
     bool monitor=false;
     Hardware hw;
-    var model=JSON::parse(R"tg({"scope":"selection","editorTab":"capture","rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
+    var model=JSON::parse(R"tg({"scope":"selection","editorTab":"capture","rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","edits":[],"history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
     File home=File::getSpecialLocation(File::userMusicDirectory).getChildFile("TG Capture");
     File folder=home,processed;
     int midiChannel=0,hwIndex=0,hwChannel=0;
@@ -173,8 +179,11 @@ struct Instrument : AudioProcessor, private Timer {
     }
     void setStateInformation(const void* data,int size)override{
         auto x=JSON::parse(String::fromUTF8((const char*)data,size));
-        if(!x["synth"].isObject()||!x["history"].isArray())return;
-        const ScopedLock lock(getCallbackLock());model=x;folder=File(x["folder"].toString());configure();
+        if(!x["synth"].isObject()||!x["history"].isArray()||!x["zones"].isArray()||x["fxOrder"].size()!=5)return;
+        if(!x["edits"].isArray())x.getDynamicObject()->setProperty("edits",var(Array<var>()));
+        for(int i=0;i<x["edits"].size();i++)if(x["edits"][i].size()!=4)return;
+        undo.clear();redo.clear();redoOps.clear();
+        const ScopedLock lock(getCallbackLock());model=x;set("undoCount",0);set("redoCount",0);folder=File(x["folder"].toString());configure();
         if(x["path"].toString().isNotEmpty()&&!load(File(x["path"].toString()),true)){set("ready",false);status="Missing WAV - import again";}
         restore();changed=redraw=true;
     }

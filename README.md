@@ -1,4 +1,4 @@
-# TG Capture J02
+# TG Capture J03
 
 Development build for Apple Silicon. JUCE 8.0.10, AU instrument only. No Max or helper required.
 

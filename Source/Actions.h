@@ -82,7 +82,7 @@ File render(int a,int b,bool effects,bool save){
  return f;
 }
 void action(String k,var v){
- var a=v[1],b=v[2];String name=a.toString();
+ var a=argument(v,1),b=argument(v,2);String name=a.toString();
  auto [lo,hi]=selection();auto& w=engine.wave;
  changed=true;
  if(k=="uiimported"){File f(name);if(load(f))remember(f);return;}
@@ -95,6 +95,7 @@ void action(String k,var v){
   if(load(source,true)&&!bool(a["original"])){for(int i=0;i<ops.size();i++){auto r=ops[i];edit(r[0].toString(),r[1],r[2],r[3],true);}set("norm",beforeAB);}
  }
  if(k=="normalize"||k=="edit"){
+  if(w.size()<4)return;
   if(k=="normalize")name=k;
   if(name=="trim"){auto g=Decibels::decibelsToGain(float(b));while(lo+4<hi&&std::abs(w.left[lo])+std::abs(w.right[lo])<g)++lo;while(hi>lo+4&&std::abs(w.left[hi-1])+std::abs(w.right[hi-1])<g)--hi;}
   if(name=="crop"||name=="render"||name=="trim")k="newtake";else edit(name,double(b),lo,hi);
@@ -104,7 +105,7 @@ void action(String k,var v){
   if(!f.existsAsFile()){status="Cannot save WAV";return;}
   if(k=="newtake"){remember(f);load(f);}else{processed=f;set("processedReady",true);status="Drag prepared WAV";}return;
  }
- if(k=="zoneadd"&&model["zones"].size()<16){
+ if(k=="zoneadd"&&v.size()==6&&model["zones"].size()<16){
   auto f=render(lo,hi,false,true);if(!f.existsAsFile())return;
   auto z=JSON::parse(R"({"ready":true})");int slot=0;
   for(int i=0;i<model["zones"].size();i++)if(int(model["zones"][i]["slot"])==slot){slot++;i=-1;}
@@ -135,7 +136,7 @@ void action(String k,var v){
  Lock guard(getCallbackLock());
  if(k=="redoedit"||k=="undoedit"){
   bool back=k=="undoedit";auto& from=back?undo:redo;auto& to=back?redo:undo;
-  if(!from.empty()){
+  if(!from.empty() && (back ? model["edits"].size()>0 : !redoOps.isEmpty())){
    to.push_back(std::move(w));w=std::move(from.back());from.pop_back();redraw=true;
    auto* ops=model["edits"].getArray();if(back){redoOps.add(ops->getLast());ops->removeLast();}else{ops->add(redoOps.getLast());redoOps.removeLast();}
    set("undoCount",int(undo.size()));set("redoCount",int(redo.size()));set("peakAfter",.966051/w.gain);
