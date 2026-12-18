@@ -1,8 +1,9 @@
 name: TG Capture Mac
 on:
   workflow_dispatch:
-  push:
-    branches: [main, juce-j01]
+concurrency:
+  group: tg-capture-au
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
