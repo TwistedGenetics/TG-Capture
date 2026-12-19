@@ -5,7 +5,8 @@ void configure(){
  auto str=[&](String k){return s[Identifier(k)].toString();};
  auto pick=[&](String k,String values){return jmax(0,StringArray::fromTokens(values,",","").indexOf(str(k)));};
  auto& e=engine;auto& p=e.p;auto& fx=e.fx;
- p.dry=model["editorTab"].toString()=="capture"&&!bool(model["captureFX"]);set("engineBypassed",p.dry);
+ capturePage=model["editorTab"].toString()=="capture";
+ p.dry=capturePage&&!bool(model["captureFX"]);set("engineBypassed",p.dry);
  p.root=jlimit(0,127,int(model["rootNote"]));p.one=str("triggerMode")=="one";
  p.mode=pick("direction","forward,loop,pingpong");p.reverse=str("direction")=="reverse";p.through=str("loopRelease")=="through";p.xf=num("loopFade");
  p.curve=pick("ampCurve","linear,exponential,logarithmic");e.env[0].curve=pick("feCurve","linear,exponential,logarithmic");
