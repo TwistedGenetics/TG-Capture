@@ -30,17 +30,20 @@ void edit(String op,double value,int a,int b,bool replay=false){
  }
  tmp.analyse();Lock lock(getCallbackLock());std::swap(w,tmp);set("norm",false);set("original",false);set("peakAfter",.966051/w.gain);redraw=true;
 }
-void restore(){
+void restore(std::vector<tg::archive::Entry>& samples){
  auto ops=model["edits"];auto norm=model["norm"];
- for(int i=0;i<ops.size();i++){auto r=ops[i];edit(r[0].toString(),r[1],r[2],r[3],true);}
+ if(!bool(model["original"]))for(int i=0;i<ops.size();i++){auto r=ops[i];edit(r[0].toString(),r[1],r[2],r[3],true);}
  set("norm",norm);
  auto zs=model["zones"];
  for(int i=0;i<zs.size();i++){
   int z=zs[i]["slot"];if(z<0||z>=16)continue;
+  auto embedded=std::find_if(samples.begin(),samples.end(),[&](const auto& e){return e.slot==unsigned(z+1);});
+  if(embedded!=samples.end()){engine.zones[z]=std::move(embedded->sample);zs[i].getDynamicObject()->setProperty("ready",true);continue;}
   std::unique_ptr<AudioFormatReader> rd(formats.createReaderFor(File(zs[i]["path"].toString())));
-  if(!rd||rd->lengthInSamples>30000000)continue;
+  zs[i].getDynamicObject()->setProperty("ready",false);
+  if(!rd||rd->lengthInSamples<4||rd->lengthInSamples>30000000||rd->sampleRate<=0)continue;
   int n=int(rd->lengthInSamples);AudioBuffer<float> b(2,n);if(!rd->read(&b,0,n,0,true,true))continue;
-  auto& q=engine.zones[z];q.rate=rd->sampleRate;q.left.assign(b.getReadPointer(0),b.getReadPointer(0)+n);q.right.assign(b.getReadPointer(1),b.getReadPointer(1)+n);q.analyse();
+  auto& q=engine.zones[z];q.rate=rd->sampleRate;q.left.assign(b.getReadPointer(0),b.getReadPointer(0)+n);q.right.assign(b.getReadPointer(1),b.getReadPointer(1)+n);if(rd->numChannels==1)q.right=q.left;q.analyse();zs[i].getDynamicObject()->setProperty("ready",true);
  }
  configure();
 }
@@ -90,9 +93,9 @@ void action(String k,var v){
   auto list=model["history"];int i=k=="historypick"?list.getArray()->indexOf(a):int(a)-1;
   if(i>=0&&i<list.size()&&load(File(list[i].toString())))set("historyIndex",i+1);return;
  }
- if(k=="cfg"&&a.hasProperty("original")&&source.existsAsFile()){
-  auto ops=model["edits"];bool norm=model["norm"];if(!bool(model["original"]))beforeAB=norm;
-  if(load(source,true)&&!bool(a["original"])){for(int i=0;i<ops.size();i++){auto r=ops[i];edit(r[0].toString(),r[1],r[2],r[3],true);}set("norm",beforeAB);}
+ if(k=="cfg"&&a.hasProperty("original")&&(originalMain.size()>=4||source.existsAsFile())){
+  auto ops=model["edits"];bool norm=model["norm"];if(!bool(model["original"])){beforeAB=norm;set("originalNorm",norm);}
+  if(reloadOriginal()&&!bool(a["original"])){for(int i=0;i<ops.size();i++){auto r=ops[i];edit(r[0].toString(),r[1],r[2],r[3],true);}set("norm",beforeAB);}
  }
  if(k=="normalize"||k=="edit"){
   if(w.size()<4)return;
@@ -167,3 +170,4 @@ void action(String k,var v){
  configure();
 }
 bool beforeAB=true;Array<var> redoOps;
+
