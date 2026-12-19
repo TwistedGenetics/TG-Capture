@@ -56,4 +56,6 @@ xcrun clang++ -std=c++17 -fobjc-arc Tests/OpenAU.mm -framework Cocoa -framework 
 "$RUNNER_TEMP/openAU" | tee "$RUNNER_TEMP/tg-editor-test.txt"
 grep -Fq 'Editor cycle 1 completed' "$RUNNER_TEMP/tg-editor-test.txt"
 grep -Fq 'Editor cycle 2 completed' "$RUNNER_TEMP/tg-editor-test.txt"
-echo 'TG Capture: AU validation and two editor cycles passed'
+grep -Fq 'Editor resize smoke 1 completed' "$RUNNER_TEMP/tg-editor-test.txt"
+grep -Fq 'Editor resize smoke 2 completed' "$RUNNER_TEMP/tg-editor-test.txt"
+echo 'TG Capture: AU validation, resize smoke and two editor cycles passed'
