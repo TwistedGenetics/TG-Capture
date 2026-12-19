@@ -115,14 +115,14 @@ void action(String k,var v){
  if(k=="zoneadd"&&v.size()==6&&model["zones"].size()<16){
   int root=v[1],low=v[2],high=v[3],vlo=v[4],vhi=v[5];
   if(root<0||root>127||low<0||high>127||low>high||vlo<1||vhi>127||vlo>vhi){status="Invalid key or velocity range";return;}
-  auto f=render(lo,hi,false,true);if(!f.existsAsFile())return;
+  auto f=render(lo,hi,false,true);if(!f.existsAsFile()){status="Cannot save mapped WAV; check selection and WAV destination";return;}
   tg::Sample stored;if(!readZone(f,stored)){status="Cannot read saved mapped WAV";return;}
   auto z=JSON::parse(R"({"ready":true})");int slot=0;
   for(int i=0;i<model["zones"].size();i++)if(int(model["zones"][i]["slot"])==slot){slot++;i=-1;}
   auto* d=z.getDynamicObject();d->setProperty("slot",slot);d->setProperty("name",source.getFileName());d->setProperty("path",f.getFullPathName());
   int i=1;for(auto key:{"root","low","high","vlo","vhi"})d->setProperty(key,v[i++]);
   Lock lock(getCallbackLock());model["zones"].getArray()->add(z);
-  auto& q=engine.zones[slot];engine.reset();q=std::move(stored);d->setProperty("frames",q.size());d->setProperty("rate",q.rate);
+  auto& q=engine.zones[slot];engine.reset();q=std::move(stored);d->setProperty("frames",q.size());d->setProperty("rate",q.rate);set("zoneOn",true);set("sliceOn",false);status="Mapped "+String(low)+"-"+String(high)+" | Mapping ON";
  }
  if(k=="sliceexportall"){
   auto ss=model["slices"];for(int i=0;i<ss.size();i++)render(tg::editing::frame(double(ss[i]["start"]),w.rate,w.size()),tg::editing::frame(double(ss[i]["end"]),w.rate,w.size()),false,true);
@@ -138,15 +138,17 @@ void action(String k,var v){
   if(name=="start")x=jlimit(0,y-4,requested);else if(name=="end")y=jlimit(x+4,w.size(),requested);else return;
   Lock lock(getCallbackLock());set("start",x*1000./w.rate);set("end",y*1000./w.rate);set("scope","selection");set("processedReady",false);configure();redraw=true;return;
  }
- if(k=="slicecreate"&&hi>lo){
+ if(k=="slicecreate"){
+  if(hi<=lo){status="Load audio and select a range before generating slices";changed=true;return;}
   auto cuts=tg::editing::divisions(w.left,w.right,lo,hi,jlimit(1,64,int(b)),name=="transient",w.rate);
   Array<var> list;
   for(size_t i=1;i<cuts.size();++i){
    auto item=JSON::parse(R"({"pitch":0,"pan":0,"level":0,"attack":-1,"release":-1,"choke":0,"reverse":false})");
    item.getDynamicObject()->setProperty("start",cuts[i-1]*1000./w.rate);
+   item.getDynamicObject()->setProperty("a",cuts[i-1]);
    item.getDynamicObject()->setProperty("end",cuts[i]*1000./w.rate);list.add(item);
   }
-  Lock lock(getCallbackLock());engine.reset();set("slices",var(list));set("sliceSelected",0);configure();redraw=true;return;
+  Lock lock(getCallbackLock());engine.reset();set("slices",var(list));set("sliceSelected",0);set("sliceOn",!list.isEmpty());set("zoneOn",false);status=String(list.size())+" slices created | Slice mode ON";configure();changed=redraw=true;return;
  }
  if(k=="analyse"&&hi>lo){
   double sum=0,peak=0;int crosses=0;
