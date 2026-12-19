@@ -1,0 +1,7 @@
+# TG Capture ION skin — development prototype
+
+ION is an original TG Capture alternate visual treatment. It retains the ALLOY workflow, rectangular panel structure, parameter set, and engine. It adds a dark graphite finish, cyan and amber illuminated rotary dials, a blue backlit waveform with distinct loop/selection markers, and consistent keyboard and control styling.
+
+Select ALLOY or ION in the Skin dropdown. ALLOY is default for sessions without a recognised skin. The selector uses the existing cfg model pathway (skin field only); saved instance state stores the choice using the same mechanism as editor tabs and waveform height. Numeric editing, pointer drag, fine adjustment, keyboard and double-click reset continue to use the existing control model. Capture threshold rotaries delegate to the existing threshold event handlers while preserving the meter; ALLOY retains its original fader/range controls. No DSP changes.
+
+Verification: JavaScript syntax checks, 11 screen recall simulations and 7 waveform resize simulations passed. Tests/SkinBrowser.js exercised rendered UI in Chromium with a mock JUCE event bus (ALLOY default, ION circular dials, threshold and synth events, simulated restoration and invalid choice fallback, 75% window horizontal overflow check). Synthetic wave snapshot used for the mock browser test. This does not test real saved state in an AU host, audio rendering, or WKWebView; verify these after integration into J06 and a manually dispatched build. No build triggered.
