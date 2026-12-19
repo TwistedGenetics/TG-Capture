@@ -1,5 +1,5 @@
 name: TG Capture Mac
-run-name: TG Capture J05 · ${{ github.ref_name }}
+run-name: TG Capture J06 · ${{ github.ref_name }}
 on:
   workflow_dispatch:
 concurrency:
@@ -31,7 +31,7 @@ jobs:
       - name: Verify and package Apple Silicon bundles
         run: |
           mkdir -p package
-          cp J05_Checklist.html README.md package/
+          cp J06_Checklist.html README.md package/
           for item in "AU/TG Capture.component"; do
             bundle="build/TGCapture_artefacts/Release/$item"
             lipo "$bundle/Contents/MacOS/TG Capture" -verify_arch arm64
@@ -39,14 +39,17 @@ jobs:
             codesign --verify --strict "$bundle"
             ditto "$bundle" "package/${item#*/}"
           done
-          ditto -c -k --keepParent package TG-Capture-J05-AU-arm64.zip
+          ditto -c -k --keepParent package TG-Capture-J06-AU-arm64.zip
       - name: Validate AU and open editor twice in disposable Mac host
         timeout-minutes: 3
-        run: bash Tests/validate.sh
+        run: |
+          bash Tests/validate.sh
+          grep -Fq "AU class-info round trip completed" "$RUNNER_TEMP/tg-editor-test.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: TG-Capture-J05-AU-macOS
-          path: TG-Capture-J05-AU-arm64.zip
+          name: TG-Capture-J06-AU-macOS
+          path: TG-Capture-J06-AU-arm64.zip
           if-no-files-found: error
           retention-days: 7
+
 
