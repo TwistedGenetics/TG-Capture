@@ -179,6 +179,8 @@ struct Recorder {
     int maximum=0;int head=0,filled=0,first=0,length=0,quiet=0,pre=0,hold=0;
     enum Mode{idle,armed,manual,automatic,ready};
     Mode mode=idle;
+    static constexpr bool permitsInputMonitoring(bool capturePage,bool resample){return capturePage&&!resample;}
+    static constexpr bool autoInputMonitoring(bool permitted,bool wasPermitted,bool current){return permitted&&(!wasPermitted||current);}
     static constexpr bool externalCaptureActive(bool resample,Mode mode){return !resample&&mode!=idle;}
     static constexpr bool blocksIncomingMidi(bool capturePage,bool resample,Mode mode){return !resample&&(capturePage||mode!=idle);}
     void setup(double sr){
