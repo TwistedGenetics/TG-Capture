@@ -31,7 +31,7 @@ body{padding:6px;display:block}.sam-tabs{display:flex;gap:4px;padding:6px 12px;b
  #historyList{height:min(320px,48vh);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px}
  #historyList button{flex:none;text-align:left;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;min-height:30px}
  
-/* JUCE J04 — approved layout; ALLOY colour system unchanged */
+/* JUCE J05 — approved layout; ALLOY colour system unchanged */
 .dial-number[readonly]{cursor:default;user-select:none;caret-color:transparent}
 .dial-number[readonly]::-webkit-inner-spin-button,.dial-number[readonly]::-webkit-outer-spin-button{display:none}
 input[type=number]:not([readonly]).tg-editing,.dial-number:not([readonly]){outline:2px solid #edc480!important}
@@ -90,10 +90,21 @@ select option:checked{background:#665231!important;color:#ffebbb!important}
  .editor-workspace>.main{min-height:152px!important}
  .editor-workspace>.sam-pages,.window[data-tab=env] .editor-workspace>.sam-pages{flex-basis:clamp(214px,calc(100vh - 544px),324px)}
  @media(max-height:850px){.sam-field .polar-knob.fader,#captureSettings .polar-knob.fader,.editbar .polar-knob.fader,.env-detail .polar-knob.fader{height:104px!important}.editor-workspace{overflow-y:auto!important}}
- </style><style>#pinWindow,#keyBridgeState{display:none!important}</style></head><body><div class="window"><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">ALLOY JUCE J04</span></div>
-<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; ALLOY JUCE J04</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
+
+/* J05: waveform has a real adjustable height; the controls scroll instead of squeezing it. */
+.editor-workspace{overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin}
+.editor-workspace>.main{flex:0 0 auto!important;min-height:0!important}
+.editor-workspace .main>.panel:first-child .wavearea,.window.expanded .editor-workspace .main>.panel:first-child .wavearea,.window[data-tab=edit] .editor-workspace .main>.panel:first-child .wavearea{
+ height:var(--waveform-height,250px)!important;min-height:var(--waveform-height,250px)!important;flex:0 0 var(--waveform-height,250px)
+}
+.wave-resize{flex:0 0 18px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;color:#c6bea6;background:#282a24;border-top:1px solid #5e5e50;font-size:10px}
+.wave-resize::before,.wave-resize::after{content:'';width:30px;height:2px;background:#716e5b}
+.wave-resize:hover,.wave-resize:focus-visible{color:#ffe0a3;background:#39392d;outline:1px solid #c4a574;outline-offset:-1px}
+
+ </style><style>#pinWindow,#keyBridgeState{display:none!important}</style></head><body><div class="window"><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">ALLOY JUCE J05</span></div>
+<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; ALLOY JUCE J05</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
 <div class="routepanel"><label>Audio source<select id="audioType"><option value="-1">Choose input…</option></select></label><label>Input<select id="audioChannel"><option value="-1">Choose channel</option></select></label><button id="refreshRouting" title="Refresh Live audio inputs">↻</button><span id="routingStatus">Choose input audio routing</span></div><div class="inputextras"><label>Input gain <input id="inputGain" type="number" min="-36" max="18" step="0.5" value="0"> dB</label><button id="inputMonitor">MONITOR OFF</button><button id="captureFX" title="Enable capture sound engine">CAPTURE FX OFF</button><span id="engineMode">DRY PLAYBACK</span><button id="panic">ALL NOTES OFF</button><button id="prepareProcessed">PREPARE PROCESSED WAV</button><button id="processedExport" disabled>DRAG PROCESSED</button><button id="pinWindow" class="active" title="Cycle: PIN ON (floating), PIN ALT (normal always-on-top), PIN OFF (unpinned)">PIN ON</button><label>UI scale <select id="uiScale"><option>75</option><option>90</option><option selected>100</option><option>110</option><option>125</option><option>150</option></select>%</label><span id="bootStatus">Starting engine…</span></div><div id="workspace" class="editor-workspace"><div class="main"><div class="panel"><div class="panel-head"><div><div class="file">No recording yet</div><div class="meta">Arm or record to capture audio</div></div><div class="group"><button onclick="send('uiimport')" title="Import or drop a WAV on the waveform">Import WAV…</button><button id="fit">Fit</button><button id="zoom">Zoom selection</button><button id="all">Select all</button></div></div>
-<div class="wavearea"><canvas id="wave" aria-label="Waveform: drag to select; two-finger scroll to zoom; horizontal scroll to pan"></canvas></div><div id="waveDropRail" class="wave-drop-rail">DROP WAV</div><div class="wavefoot"><span>START <b id="startRead">0.000 s</b></span><span>END <b id="endRead">0.000 s</b></span><span>SELECTION <b id="durationRead">0.000 s</b></span></div>
+<div class="wavearea"><canvas id="wave" aria-label="Waveform: drag to select; two-finger scroll to zoom; horizontal scroll to pan"></canvas></div><div id="waveResize" class="wave-resize" role="separator" aria-label="Waveform display height" aria-orientation="horizontal" aria-valuemin="150" aria-valuemax="600" aria-valuenow="250" tabindex="0" title="Drag up or down to resize waveform; double-click to reset">↕ Resize waveform</div><div id="waveDropRail" class="wave-drop-rail">DROP WAV</div><div class="wavefoot"><span>START <b id="startRead">0.000 s</b></span><span>END <b id="endRead">0.000 s</b></span><span>SELECTION <b id="durationRead">0.000 s</b></span></div>
 <div class="editbar" id="editControls"><div class="group"><button id="normalize">NORMALISE</button><button id="snap">Zero snap</button></div><div class="param">Fade in <input id="fadein" type="number" value="5" min="0" max="5000">ms</div><div class="param">Fade out <input id="fadeout" type="number" value="12" min="0" max="5000">ms</div><div class="peakinfo">PEAK <span id="before">—</span> → <strong id="after">— dBFS</strong></div><button id="original">Original A/B</button></div></div>
 <div class="quick-adsr"><div class="sectionhead">AMPLITUDE ENVELOPE</div><canvas id="ampGraph"></canvas><div id="quickEnvelope"></div></div><div class="panel capture" id="captureSettings"><div class="sectionhead">CAPTURE <b id="livelevel">−∞ dB</b></div><div class="meter"><div class="meterlabels"><span class="starttext" id="startLabel">START −24 dB</span><span class="stoptext" id="stopLabel">STOP −48 dB</span></div><div class="metertrack"><div class="meterfill"></div><input id="on" aria-label="Start threshold" type="range" min="-90" max="0" value="-24"><input id="off" aria-label="Stop threshold" class="stop" type="range" min="-90" max="0" value="-48"></div><div class="scale"><span>−90</span><span>−60</span><span>−30</span><span>0 dB</span></div></div>
 <div class="paramgrid"><label class="field">INPUT GAIN (dB)<input id="captureGain" type="number" min="-36" max="18" step="0.5" value="0"></label><label class="field">PRE-RECORD (ms)<input id="prems" type="number" value="150" min="0" max="2000" step="1"></label><label class="field">TAIL (ms)<input id="tailms" type="number" value="250" min="0" max="5000" step="1"></label><label class="field">HOLD (ms)<input id="hold" type="number" value="500" min="0" max="10000" step="1"></label><label class="field">MINIMUM (ms)<input id="minms" type="number" value="100" min="0" max="5000" step="1"></label><label class="field">MAXIMUM (s)<input id="maxlen" type="number" value="60" min="1" max="60" step="1"></label><label class="field">MONITOR LEVEL<input type="number" value="-12" id="volume" min="-60" max="0" step="0.5"></label></div><div class="history"><div class="sectionhead">TAKE HISTORY</div><button id="history" type="button" aria-haspopup="dialog">Recent takes</button><div class="rowline"><button id="previous">‹ Previous</button><button id="next">Next ›</button></div></div></div></div>
@@ -209,6 +220,25 @@ function draw(c,mini){if(!c)return;let W=c.clientWidth,H=c.clientHeight,dpr=devi
  if(!mini&&!capturing&&S.slices?.length&&S.rate){for(let i=0;i<S.slices.length;i++){let xx=x(S.slices[i].a/S.rate*1000);if(xx<l||xx>r)continue;ctx.strokeStyle='#edb65d';ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bot);ctx.stroke();ctx.fillStyle='#edb65d';ctx.fillText(String(i+1),xx+2,top+11);}}
  if(!mini){ctx.fillStyle='#b7b6a5';ctx.fillText(capturing?'LIVE INPUT ENVELOPE':S.original?'ORIGINAL RECORDING':'EDITED SAMPLE · PRE-FADE / FX',l,bot+15);ctx.fillText('Drag flags or select · Scroll to zoom',Math.max(l,W-205),bot+15)}
 }
+let waveHeight=250,waveResizeDrag=null,waveHeightLoaded=false;
+function setWaveHeight(value){
+ waveHeight=Math.max(150,Math.min(600,Math.round(Number(value)||250)));
+ document.documentElement.style.setProperty('--waveform-height',waveHeight+'px');
+ const grip=$('waveResize');if(grip)grip.setAttribute('aria-valuenow',String(waveHeight));
+}
+function syncWaveHeight(){
+ if(!waveHeightLoaded&&Number.isFinite(Number(S.waveformHeight))){waveHeightLoaded=true;setWaveHeight(S.waveformHeight);}
+}
+function bindWaveResize(){
+ const grip=$('waveResize');if(!grip)return;
+ grip.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();waveResizeDrag={id:e.pointerId,y:e.clientY,height:waveHeight,scale:parseFloat(document.body.style.zoom)||1};grip.setPointerCapture(e.pointerId);});
+ grip.addEventListener('pointermove',e=>{if(waveResizeDrag?.id!==e.pointerId)return;setWaveHeight(waveResizeDrag.height+(e.clientY-waveResizeDrag.y)/waveResizeDrag.scale);});
+ const finish=e=>{if(waveResizeDrag?.id!==e.pointerId)return;waveResizeDrag=null;waveHeightLoaded=true;send('waveheight',waveHeight);};
+ grip.addEventListener('pointerup',finish);grip.addEventListener('pointercancel',finish);grip.addEventListener('lostpointercapture',finish);
+ grip.addEventListener('dblclick',()=>{setWaveHeight(250);waveHeightLoaded=true;send('waveheight',waveHeight);});
+ grip.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;e.preventDefault();e.stopPropagation();setWaveHeight(e.key==='Home'?150:e.key==='End'?600:waveHeight+(e.key==='ArrowDown'?20:-20));waveHeightLoaded=true;send('waveheight',waveHeight);});
+}
+bindWaveResize();
 function drawAll(){set('startRead',sec(S.start));set('endRead',sec(S.end));set('durationRead',sec(S.end-S.start));draw($('wave'),false);draw($('stripWave'),true);if(typeof drawRoll==='function')drawRoll();if(typeof drawAmp==='function')drawAmp()}
 function level(d,t,...hist){live=hist.map(Number);currentLevel=Number(d);set('livelevel',d<=-89?'−∞ dB':Number(d).toFixed(1)+' dB');set('length',sec(Number(t)*1000));const m=document.querySelector('.meterfill');if(m)m.style.width=Math.max(0,Math.min(100,(d+90)/90*100))+'%';if(S.state!=='READY')drawAll()}
 let pendingWave=null;
@@ -230,7 +260,10 @@ function syncRouting(){
  set('routingStatus',(r.error||((r.type>=0&&r.channel>=0)?'Audio input linked':'Choose an audio input'))+(!S.resampleMode&&(S.editorTab==='capture'||S.state==='ARMED'||S.state==='RECORDING')?' · MIDI isolated':''));
  if($('inputGain'))vset('inputGain',S.inputGainDb??0);if($('captureGain'))vset('captureGain',S.inputGainDb??0);
  toggle('captureFX',S.captureFX);if($('captureFX')){$('captureFX').textContent=S.captureFX?'CAPTURE FX ON':'CAPTURE FX OFF';$('captureFX').disabled=S.editorTab!=='capture';$('captureFX').title=S.engineBypassed?'Dry capture playback. Click to enable the sound engine.':'Sound engine active; source recording remains dry.';}set('engineMode',S.engineBypassed?'DRY PLAYBACK':'ENGINE ACTIVE');
- toggle('inputMonitor',S.inputMonitoring);if($('inputMonitor'))$('inputMonitor').textContent=S.inputMonitoring?'MONITOR ON':'MONITOR OFF';
+ syncWaveHeight();
+ const canMonitor=S.editorTab==='capture'&&!S.resampleMode;
+ const monitored=canMonitor&&S.inputMonitoring;
+ toggle('inputMonitor',monitored);if($('inputMonitor')){$('inputMonitor').textContent=monitored?'MONITOR ON':'MONITOR OFF';$('inputMonitor').disabled=!canMonitor;$('inputMonitor').title=canMonitor?'External Capture monitors automatically; click to mute or unmute':'Input monitoring is only available on the Capture page with an external input';}
 }
 function bind(){}
 function click(id,fn){if($(id))$(id).onclick=fn}function change(id,cmd){if($(id))$(id).onchange=()=>send(cmd,Number($(id).value))}
@@ -611,7 +644,7 @@ function group(parent,name,keys=null,title=name){const g=block(parent,title);for
  g.append(l);fields.set(key,input);input.onchange=()=>send('synth',key,m.type==='number'?Number(input.value):input.value);
  if(m.type==='number')makeDial(input,{label:m.label,def:m.def,log:key==='ringHz'||key.startsWith('cutoff')||/\(ms\)|Rate \(Hz\)/.test(m.label)});
  }return g;}
-function showTab(name){activeTab=name;document.querySelectorAll('.sam-tab').forEach(e=>e.classList.toggle('active',e.dataset.tab===name));document.querySelectorAll('.sam-page').forEach(e=>e.hidden=e.dataset.page!==name);const w=document.querySelector('.window');if(w){w.classList.toggle('expanded',name!=='capture');w.dataset.tab=name;}const main=document.querySelector('.main');if(main)main.hidden=false;showSubgroups(name);const workspace=$('workspace');if(workspace)workspace.scrollTop=0;send('uitab',name);drawAll();}
+function showTab(name,notify=true){activeTab=name;document.querySelectorAll('.sam-tab').forEach(e=>e.classList.toggle('active',e.dataset.tab===name));document.querySelectorAll('.sam-page').forEach(e=>e.hidden=e.dataset.page!==name);const w=document.querySelector('.window');if(w){w.classList.toggle('expanded',name!=='capture');w.dataset.tab=name;}const main=document.querySelector('.main');if(main)main.hidden=false;showSubgroups(name);const workspace=$('workspace');if(workspace)workspace.scrollTop=0;if(notify){const wasCapture=S.editorTab==='capture';S.editorTab=name;if(name!=='capture')S.inputMonitoring=false;else if(!wasCapture&&!S.resampleMode)S.inputMonitoring=true;syncRouting();send('uitab',name);}drawAll();}
 function samBuild(){
  const nav=$('samTabs'),pages=$('samPages');if(!nav||!pages)return;
  for(const [id,title] of tabDefs){
@@ -702,9 +735,11 @@ if($('quickEnvelope')){for(const k of ['ampAttack','ampDecay','ampSustain','ampR
 (()=>{
 const bus=window.__JUCE__.backend;
 const post=(...args)=>bus.emitEvent('tg',args);
-let M={},peaks=[],recent=[],liveNotes=[];
+let M={},peaks=[],recent=[],liveNotes=[],initialSnapshot=true;
 bus.addEventListener('snapshot',raw=>{
- M=JSON.parse(raw);M.notes=liveNotes;apply(JSON.stringify(M));drawAll();
+ M=JSON.parse(raw);M.notes=liveNotes;
+ if(initialSnapshot){initialSnapshot=false;const tab=tabDefs.some(([id])=>id===M.editorTab)?M.editorTab:'capture';showTab(tab,false);}
+ apply(JSON.stringify(M));drawAll();
 });
 bus.addEventListener('meter',([db,time,notes,h,v,on,off,pos])=>{
  liveNotes=notes;recent.push(10**(db/20));if(recent.length>180)recent.shift();
@@ -714,7 +749,7 @@ bus.addEventListener('meter',([db,time,notes,h,v,on,off,pos])=>{
 });
 bus.addEventListener('rolling',([seconds,p])=>{S.rollSeconds=seconds;S.rollPeaks=p;drawRoll();document.querySelectorAll('.rollSave').forEach(b=>b.disabled=!S.rollActive||seconds<.05);set('rollingTime',seconds.toFixed(1)+' s')});
 bus.addEventListener('wave',data=>{peaks=bins=data;drawAll()});
-const map={prems:'preMs',tailms:'tailMs',minms:'minMs',maxlen:'maxLength',inputgain:'inputGainDb',inputmonitor:'inputMonitoring',autorearm:'autoEnabled',capturefx:'captureFX',uiroot:'rootNote',uichannel:'midiChannel',uivolume:'monitorDb',uiscope:'scope',uioriginal:'original',uitab:'editorTab',fadein:'fadeIn',fadeout:'fadeOut',hold:'hold',threshold:'threshold',off:'off',prefix:'prefix',rollenable:'rollActive',rollnorm:'rollNorm',rolllength:'rollLimit',resamplemode:'resampleMode',sliceenable:'sliceOn',zoneenable:'zoneOn'};
+const map={waveheight:'waveformHeight',prems:'preMs',tailms:'tailMs',minms:'minMs',maxlen:'maxLength',inputgain:'inputGainDb',inputmonitor:'inputMonitoring',autorearm:'autoEnabled',capturefx:'captureFX',uiroot:'rootNote',uichannel:'midiChannel',uivolume:'monitorDb',uiscope:'scope',uioriginal:'original',uitab:'editorTab',fadein:'fadeIn',fadeout:'fadeOut',hold:'hold',threshold:'threshold',off:'off',prefix:'prefix',rollenable:'rollActive',rollnorm:'rollNorm',rolllength:'rollLimit',resamplemode:'resampleMode',sliceenable:'sliceOn',zoneenable:'zoneOn'};
 const cfg=x=>{Object.assign(M,x);post('cfg',x)};
 const slice=(start,end)=>({start,end,a:start*M.rate/1000,pitch:0,pan:0,level:0,attack:0,release:20,choke:0,reverse:false});
 window.tgDispatch=(k,...args)=>{
@@ -752,6 +787,6 @@ $('laptopKeys').textContent='LAPTOP KEYS OFF';$('laptopKeys').classList.remove('
 for(const b of document.querySelectorAll('button'))if(/SFZ|MIDI groove/.test(b.textContent))b.hidden=true;
 $('split').parentElement.hidden=true;
 $('waveDropRail')?.addEventListener('dragover',e=>e.preventDefault());$('waveDropRail')?.addEventListener('drop',dropWav);
-post('init');send("uitab",activeTab);
+post('init');
 })();
 </script></body></html>
