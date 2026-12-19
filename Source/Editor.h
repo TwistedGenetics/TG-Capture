@@ -6,6 +6,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  };
  std::unique_ptr<FileChooser> chooser;
  bool ready=false;
+ static constexpr int baseWidth=1220, baseHeight=872, baseFooter=22;
  View browser;
  using Web=WebBrowserComponent;
  AlloyEditor(Instrument& i):AudioProcessorEditor(i),p(i),browser(Web::Options{}.withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden()
@@ -15,10 +16,24 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    auto* data=reinterpret_cast<const std::byte*>(BinaryData::Alloy_html);
    return Web::Resource{std::vector<std::byte>(data,data+BinaryData::Alloy_htmlSize),"text/html"};
  })){
-  setResizable(true,true);setResizeLimits(1060,760,2700,1800);setSize(1220,850);
+  setResizable(true,true);
+  setResizeLimits(baseWidth*75/100,baseHeight*75/100,baseWidth*150/100,baseHeight*150/100);
+  if(auto* limiter=getConstrainer())limiter->setFixedAspectRatio(double(baseWidth)/baseHeight);
+  const int saved=int(p.model["uiScale"]);
+  resizeToPercent(saved>=75&&saved<=150?saved:100);
   addAndMakeVisible(browser);browser.goToURL(Web::getResourceProviderRoot());startTimerHz(24);
  }
- void resized()override{browser.setBounds(getLocalBounds());}
+ void resizeToPercent(int percent){
+  if(percent<75||percent>150)return;
+  setSize(roundToInt(baseWidth*percent/100.0),roundToInt(baseHeight*percent/100.0));
+ }
+ void paint(Graphics& g)override{g.fillAll(Colour(0xff1b1d1a));}
+ void resized()override{
+  // A native WKWebView can cover JUCE's corner control. Keep its complete hit area outside the web view.
+  auto area=getLocalBounds();area.removeFromBottom(jmin(area.getHeight(),jmax(22,roundToInt(baseFooter*getWidth()/double(baseWidth)))));
+  browser.setBounds(area);
+  if(ready){const ScopedLock lock(p.getCallbackLock());p.set("uiScale",jlimit(75,150,roundToInt(getWidth()*100.0/baseWidth)));}
+ }
  MemoryOutputStream drop;
  int last=-1,clock=0;
  ~AlloyEditor()override{
@@ -33,6 +48,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   if(k=="init"||k=="routingrefresh"){
    ready=true;p.hw.scan();if(p.hw.channels.isEmpty())p.hw.choose(0,0,p.engine.sr);p.changed=p.redraw=true;return;
   }
+  if(k=="uiscale"){resizeToPercent(int(a));return;}
   if(k=="inputtype"||k=="inputchannel"){
    int idx=k=="inputtype"?int(a):p.hwIndex,j=k=="inputchannel"?int(a):0;
    {const ScopedLock lock(p.getCallbackLock());p.hwIndex=-1;p.rec.filled=0;}
