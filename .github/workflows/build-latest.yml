@@ -1,5 +1,5 @@
-name: Build Latest Version - J05
-run-name: TG Capture J05 (v0.2.3) - manual build
+name: Build Latest Version - J06
+run-name: TG Capture J06 (v0.2.4) - manual build
 on:
   workflow_dispatch:
 concurrency:
@@ -14,8 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Pinned to the exact reviewed J05 source; main stays on the recovery source.
-          ref: 7f92b50985560c2acec3951390f23df926ee57e3
+          # Pin the exact reviewed J06 candidate, independent of main.
+          ref: 2c018b76c9be21eed1cace510945e0e8c89bb214
           persist-credentials: false
       - name: Build and test sampler engine
         run: |
@@ -33,7 +33,7 @@ jobs:
       - name: Verify and package Apple Silicon bundles
         run: |
           mkdir -p package
-          cp J05_Checklist.html README.md package/
+          cp J06_Checklist.html README.md package/
           for item in "AU/TG Capture.component"; do
             bundle="build/TGCapture_artefacts/Release/$item"
             lipo "$bundle/Contents/MacOS/TG Capture" -verify_arch arm64
@@ -41,14 +41,17 @@ jobs:
             codesign --verify --strict "$bundle"
             ditto "$bundle" "package/${item#*/}"
           done
-          ditto -c -k --keepParent package TG-Capture-J05-AU-arm64.zip
+          ditto -c -k --keepParent package TG-Capture-J06-AU-arm64.zip
       - name: Validate AU and open editor twice in disposable Mac host
         timeout-minutes: 3
-        run: bash Tests/validate.sh
+        run: |
+          bash Tests/validate.sh
+          grep -Fq "AU class-info round trip completed" "$RUNNER_TEMP/tg-editor-test.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: TG-Capture-J05-AU-macOS
-          path: TG-Capture-J05-AU-arm64.zip
+          name: TG-Capture-J06-AU-macOS
+          path: TG-Capture-J06-AU-arm64.zip
           if-no-files-found: error
           retention-days: 7
+
 
