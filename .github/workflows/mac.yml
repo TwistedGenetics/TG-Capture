@@ -21,7 +21,9 @@ jobs:
           cmake --build unit --parallel 3
           ctest --test-dir unit --output-on-failure
       - name: Waveform resize regression
-        run: node Tests/WaveformResize.js
+        run: |
+          node Tests/WaveformResize.js
+          node Tests/ScreenRecall.js
       - name: Build JUCE AU
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
