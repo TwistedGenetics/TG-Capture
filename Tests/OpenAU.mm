@@ -4,6 +4,8 @@
 #import <AudioUnit/AUCocoaUIView.h>
 #include <vector>
 #include <cstdio>
+#include <cmath>
+#include <initializer_list>
 static void pump(double seconds){
  NSDate *until=[NSDate dateWithTimeIntervalSinceNow:seconds];
  while([until timeIntervalSinceNow]>0) {
@@ -32,10 +34,18 @@ int main(){@autoreleasepool{
  if(!cls)cls=NSClassFromString((__bridge NSString*)info->mCocoaAUViewClass[0]);
  id<AUCocoaUIBase> provider=[[cls alloc] init];
  for(int i=0;i<2;i++){@autoreleasepool{
-   NSView *view=[provider uiViewForAudioUnit:au withSize:NSMakeSize(1220,850)];
+   NSView *view=[provider uiViewForAudioUnit:au withSize:NSMakeSize(1220,872)];
    if(!view)return 6;
-   NSWindow *win=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1220,850) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
+   NSWindow *win=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1220,872) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
    [win setReleasedWhenClosed:NO];[win setContentView:view];[win makeKeyAndOrderFront:nil];pump(4);
+   // Exercise Cocoa host resize requests at 75%, 125% and 100%.
+   // This is a programmatic smoke test, not a physical corner-drag acceptance test.
+   [view setAutoresizingMask:NSViewWidthSizable|NSViewHeightSizable];
+   for(NSSize target : {NSMakeSize(915,654),NSMakeSize(1525,1090),NSMakeSize(1220,872)}){
+     [win setContentSize:target];[view setFrameSize:target];pump(.4);
+     if(std::abs(view.frame.size.width-target.width)>2||std::abs(view.frame.size.height-target.height)>2)return 7;
+   }
+   printf("Editor resize smoke %d completed\n",i+1);
    [win setContentView:nil];[win close];pump(.25);
    printf("Editor cycle %d completed\n",i+1);
  }}
