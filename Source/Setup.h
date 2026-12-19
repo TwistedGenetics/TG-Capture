@@ -12,7 +12,8 @@ void configure(){
  p.curve=pick("ampCurve","linear,exponential,logarithmic");e.env[0].curve=pick("feCurve","linear,exponential,logarithmic");
  p.attack=num("ampAttack");p.decay=num("ampDecay");p.sustain=num("ampSustain")*.01;p.release=num("ampRelease");p.hold=num("ampHold");p.retrigger=str("ampRetrigger")=="on";
  p.tune=num("transpose")+num("fine")*.01;p.vel=num("vel")*.01;p.level=.32*std::pow(10.,num("level")/20);p.pan=num("pan")*.01;
- p.limit=str("voiceMode")=="mono"?1:8;p.unison=jlimit(1,p.limit,int(num("unison")));p.detune=num("detune");
+ p.limit=str("voiceMode")=="mono"?1:jlimit(1,tg::Engine::maxVoices,int(num("polyphony"))>0?int(num("polyphony")):8);
+ for(int i=p.limit;i<tg::Engine::maxVoices;++i)e.voices[i]={};p.unison=jlimit(1,p.limit,int(num("unison")));p.detune=num("detune");
  p.quality=pick("hqInterpolation","linear,cubic,bandlimited");
  p.norm=bool(model["norm"])&&!bool(model["original"]);
  double dur=jmax(1.,double(model["duration"]));bool full=model["scope"].toString()=="full";
@@ -54,3 +55,4 @@ void configure(){
   if(zone){r.vmin=q["vlo"];r.vmax=q["vhi"];}else{r.a=double(q["start"])/dur;r.b=double(q["end"])/dur;r.tune=q["pitch"];r.pan=double(q["pan"])*.01;r.gain=std::pow(10.,double(q["level"])/20);r.reverse=q["reverse"];r.attack=q["attack"];r.release=q["release"];r.choke=q["choke"];}
  }
 }
+
