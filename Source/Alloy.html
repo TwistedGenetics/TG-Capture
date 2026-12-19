@@ -478,18 +478,18 @@ function syncHistory(){
  if(trigger.textContent!==title)trigger.textContent=title;
  trigger.title=selected||'Open take history';
  const filter=($('historySearch')?.value||'').toLowerCase();
- const sig=JSON.stringify([items,filter]);
+ const sig=JSON.stringify([items,filter,S.historyAvailable]);
  if(sig!==historySignature){
   const scroll=list.scrollTop,fragment=document.createDocumentFragment();
-  for(const f of items){if(!f.toLowerCase().includes(filter))continue;
-   const b=document.createElement('button');b.type='button';b.className='historyItem';b.dataset.take=f;b.textContent=f;b.title=f;
-   b.onclick=()=>{send('historypick',f);$('historyDialog').close();};fragment.append(b);}
+  for(const [i,f] of items.entries()){if(!f.toLowerCase().includes(filter))continue;
+   const b=document.createElement('button');b.type='button';b.className='historyItem';b.dataset.take=f;b.textContent=f+(S.historyAvailable?.[i]===false?' · missing':'');b.title=f;b.disabled=S.historyAvailable?.[i]===false;
+   b.onclick=()=>{send('historypick',f);$('historyDialog').close();};const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:5px';b.style.flex='1';const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.title='Remove from history only; keep WAV on disk';remove.onclick=()=>send('historyremove',f);row.append(b,remove);fragment.append(row);}
   if(!fragment.childNodes.length){const p=document.createElement('p');p.textContent='No matching takes';fragment.append(p);}
   list.replaceChildren(fragment);list.scrollTop=scroll;historySignature=sig;
  }
  for(const b of list.querySelectorAll('[data-take]'))b.classList.toggle('active',b.dataset.take===selected);
 }
-click('history',()=>{const dlg=$('historyDialog');syncHistory();if(!dlg.open){releaseLocal();dlg.showModal();}});
+click('history',()=>{const dlg=$('historyDialog');send('historyrefresh');syncHistory();if(!dlg.open){releaseLocal();dlg.showModal();}});
 click('closeHistory',()=>$('historyDialog').close());
 if($('historySearch'))$('historySearch').oninput=()=>{historySignature=null;syncHistory();$('historyList').scrollTop=0;};
 document.querySelectorAll('[data-scope]').forEach(b=>b.onclick=()=>send('uiscope',b.dataset.scope));
@@ -862,8 +862,10 @@ function samBuild(){
    if($('editControls')){const e=$('editControls');e.classList.add('sam-group');page.append(e)}let g=block(page,'Working sample · original WAV protected');g.append(btn('Undo',()=>send('undoedit'),'undoEdit'),btn('Redo',()=>send('redoedit'),'redoEdit'),btn('Reverse',()=>send('edit','reverse')),btn('Crop to new take',()=>send('edit','crop')),btn('Silence',()=>send('edit','silence')),btn('Remove DC',()=>send('edit','dc')),btn('L + R to mono',()=>send('edit','mono')),btn('Swap L / R',()=>send('edit','swap')));
    const gain=field('editGain','Gain (dB)','number',0,-48,12,.5);g.append(gain[0],btn('Apply gain',()=>send('edit','gain',Number(gain[1].value))));
    const trim=field('trimLevel','Trim threshold (dB)','number',-48,-90,-6,1);g.append(trim[0],btn('Trim to new take',()=>send('edit','trim',Number(trim[1].value))),btn('Render sound to new take',()=>send('edit','render'),'primary'));
+   g=block(page,'Sample-accurate selection');for(const [key,label] of [['start','Start frame'],['end','End frame (exclusive)']]){const [wrap,input]=field('exact_'+key,label,'number',0,0,30000000,1);g.append(wrap);input.onchange=()=>{if(S.rate)send('precisemarker',key,Number(input.value)*1000/S.rate)};for(const delta of [-1,1])g.append(btn((delta<0?'−1 ':'+1 ')+key,()=>{if(S.rate)send('precisemarker',key,(Math.round(S[key]*S.rate/1000)+delta)*1000/S.rate)}));}
+   g.append(btn('Stereo zero snap',()=>send('snap')),btn('Zoom to selection',()=>send('zoomsel')),btn('Fit waveform',()=>send('fitview')));
    g=block(page,'Sample analysis');g.append(btn('Analyse',()=>send('analyse')),el('output','sam-result','No analysis yet'),btn('Use root',()=>send('applyroot')),btn('Use BPM',()=>send('applybpm')));
-  }else if(id==='playback'){group(page,'Playback',['voiceMode','polyphony','unison','detune','vel','triggerMode'],'Voice');group(page,'Playback',['tempo','transpose','fine','pan','level'],'Pitch & level');const lp=group(page,'Loop settings');const audition=btn('Hold to loop',()=>{});audition.onpointerdown=e=>{e.preventDefault();const source='ui-ptr-'+e.pointerId,n=S.rootNote??60;audition.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{note:n,source});send('uinote',n,127,source)};audition.onpointerup=audition.onpointercancel=audition.onlostpointercapture=e=>releasePointer(e.pointerId);lp.append(audition);lp.append(el('span','sam-note','Select Gate and a loop direction. Hold a key or Hold to loop. Play runs once. Play through exits the loop at note-off and plays the remaining tail to E. Release in loop keeps looping during the amplitude release. Set Direction to Forward loop or Ping-pong loop.'));group(page,'Engine');page.append(el('p','sam-note','Choose interpolation for live playback. Vintage processing applies to prepared WAVs.'))}
+  }else if(id==='playback'){group(page,'Playback',['voiceMode','polyphony','unison','detune','vel','triggerMode'],'Voice');group(page,'Playback',['tempo','transpose','fine','pan','level'],'Pitch & level');const lp=group(page,'Loop settings');const audition=btn('Hold to loop',()=>{});audition.onpointerdown=e=>{e.preventDefault();const source='ui-ptr-'+e.pointerId,n=S.rootNote??60;audition.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{note:n,source});send('uinote',n,127,source)};audition.onpointerup=audition.onpointercancel=audition.onlostpointercapture=e=>releasePointer(e.pointerId);lp.append(audition,btn('Audition loop',()=>send('loopaudition')),btn('Stop audition',()=>send('audstop')));lp.append(el('span','sam-note','Select Gate and a loop direction. Hold a key or Hold to loop. Play runs once. Play through exits the loop at note-off and plays the remaining tail to E. Release in loop keeps looping during the amplitude release. Set Direction to Forward loop or Ping-pong loop.'));group(page,'Engine');page.append(el('p','sam-note','Choose interpolation for live playback. Vintage processing applies to prepared WAVs.'))}
   else if(id==='filter'){group(page,'Filter 1');group(page,'Filter 2');group(page,'Filter routing');const g=block(page,'Quick filter presets');for(const n of ['Jungle band-pass','Reese movement','Dark roller','Vowel bass','Metallic comb','Warehouse acid'])g.append(btn(n,()=>send('presetload','factory',n)))}
   else if(id==='env'){
    for(const name of ['Amplitude envelope','Filter envelope','Pitch envelope','Aux envelope']){
@@ -884,7 +886,7 @@ function samBuild(){
    for(const [k,title,min,max,def] of [['pitch','Pitch (st)',-24,24,0],['pan','Pan',-100,100,0],['level','Level (dB)',-48,12,0],['attack','Attack (ms, −1=global)',-1,2000,-1],['release','Release (ms, −1=global)',-1,2000,-1],['choke','Choke group',0,8,0]]){
     const pair=field('slice_'+k,title,'number',def,min,max,1);g.append(pair[0]);makeDial(pair[1],{label:title,def});pair[1].onchange=()=>send('sliceparam',S.sliceSelected,k,Number(pair[1].value));
    }
-   g.append(btn('Reverse slice',()=>send('sliceparam',S.sliceSelected,'reverse',S.slices?.[S.sliceSelected]?.reverse?0:1),'sliceReverse'),btn('Preview slice',()=>send('auditionslice')),btn('Prepare slice drag',()=>send('sliceexport')),btn('Export all WAVs',()=>send('sliceexportall')),btn('Export MIDI groove',()=>send('slicemidi')));
+   g.append(btn('Update slice from selection',()=>send('sliceupdate')),btn('Delete selected slice',()=>send('slicedelete')),btn('Reverse slice',()=>send('sliceparam',S.sliceSelected,'reverse',S.slices?.[S.sliceSelected]?.reverse?0:1),'sliceReverse'),btn('Preview slice',()=>send('auditionslice')),btn('Prepare slice drag',()=>send('sliceexport')),btn('Export all WAVs',()=>send('sliceexportall')),btn('Export MIDI groove',()=>send('slicemidi')));
    page.append(el('p','sam-note','Slices play chromatically from the selected root note. After preparing a slice, use the native edited-selection drag handle.'));
   }else if(id==='map'){
    let g=block(page,'Region mapping · 16 slots');g.append(btn('Enable map',()=>send('zoneenable',S.zoneOn?0:1),'zoneMode'),btn('Import SFZ…',()=>send('uisfzimport')),btn('Export SFZ + WAVs',()=>send('zoneexport')));
@@ -919,8 +921,9 @@ function samSync(){
  const options=(id,list)=>{const x=$(id);if(!x)return;const str=JSON.stringify(list);if(x.dataset.items===str)return;const v=x.value;x.replaceChildren(...list.map(n=>new Option(n,n)));x.dataset.items=str;if(list.includes(v))x.value=v};
  options('factoryPreset',S.factoryPresets||[]);options('userPreset',S.presetNames||[]);
  if($('fxRack')){const sig=(S.fxOrder||[]).join(',');if($('fxRack').dataset.items!==sig){$('fxRack').dataset.items=sig;$('fxRack').replaceChildren(...(S.fxOrder||[]).map(n=>{const r=el('div','rack-item');r.append(el('span','',n.toUpperCase()),btn('↑',()=>send('fxmove',n,-1)),btn('↓',()=>send('fxmove',n,1)));return r;}))}}
+ for(const key of ['start','end'])if($('exact_'+key)){const input=$('exact_'+key);input.max=Math.round((S.duration||0)*(S.rate||0)/1000);vset('exact_'+key,Math.round((S[key]||0)*(S.rate||0)/1000));input.disabled=!S.ready;}
  if($('slicePads')){const sig=JSON.stringify([S.slices,S.sliceSelected]);if($('slicePads').dataset.items!==sig){$('slicePads').dataset.items=sig;$('slicePads').replaceChildren(...(S.slices||[]).map((s,i)=>btn(String(i+1).padStart(2,'0'),()=>send('sliceselect',i),i===S.sliceSelected?'active':'')));}const sl=S.slices?.[S.sliceSelected];if(sl){for(const k of ['pitch','pan','level','attack','release','choke'])vset('slice_'+k,sl[k]);document.querySelectorAll('.sliceReverse').forEach(b=>b.classList.toggle('active',sl.reverse));}}
- if($('zoneTable')){const sig=JSON.stringify(S.zones||[]);if($('zoneTable').dataset.items!==sig){$('zoneTable').dataset.items=sig;$('zoneTable').replaceChildren(...(S.zones||[]).map(z=>{const r=el('div','zone-row');r.append(el('span','zone-name',z.name+(z.ready?'':' · loading')));for(const [key,label] of [['root','Root'],['low','Low'],['high','High'],['vlo','V min'],['vhi','V max']]){const p=field('zone_'+z.slot+'_'+key,label,'number',z[key],key.startsWith('v')?1:0,127,1);r.append(p[0]);p[1].onchange=()=>send('zoneparam',z.slot,key,Number(p[1].value));}r.append(btn('Remove',()=>send('zoneremove',z.slot)));return r;}));}}
+ if($('zoneTable')){const sig=JSON.stringify(S.zones||[]);if($('zoneTable').dataset.items!==sig){$('zoneTable').dataset.items=sig;$('zoneTable').replaceChildren(...(S.zones||[]).map(z=>{const r=el('div','zone-row');r.append(el('span','zone-name',z.name+(z.ready?'':' · missing')));for(const [key,label] of [['root','Root'],['low','Low'],['high','High'],['vlo','V min'],['vhi','V max']]){const p=field('zone_'+z.slot+'_'+key,label,'number',z[key],key.startsWith('v')?1:0,127,1);r.append(p[0]);p[1].onchange=()=>send('zoneparam',z.slot,key,Number(p[1].value));}r.append(btn('Relink',()=>send('zonerelink',z.slot)),btn('Remove',()=>send('zoneremove',z.slot)));return r;}));}}
 }
 if($('samTabs'))samBuild();
 if($('quickEnvelope')){for(const k of ['ampAttack','ampDecay','ampSustain','ampRelease']){const m=SCHEMA[k],pair=field('q_'+k,m.label,'number',m.def,m.min,m.max,m.step);$('quickEnvelope').append(pair[0]);pair[1].onchange=()=>send('synth',k,Number(pair[1].value));makeDial(pair[1],{label:m.label,def:m.def,log:k!=='ampSustain'});}}
@@ -955,26 +958,24 @@ window.tgDispatch=(k,...args)=>{
  switch(k){
  case 'synth':return cfg({synth:{...p,[a]:b},processedReady:false});
  case 'uiloop':return cfg({synth:{...p,loopStart:a,loopEnd:b}});
- case 'uiselect':return cfg({start:a,end:b,scope:'selection',processedReady:false});
+ case 'uiselect':{if(!M.rate||!M.duration)return;const n=Math.round(M.duration*M.rate/1000),x=Math.max(0,Math.min(n-4,Math.round(a*M.rate/1000))),y=Math.max(x+4,Math.min(n,Math.round(b*M.rate/1000)));return cfg({start:x*1000/M.rate,end:y*1000/M.rate,scope:'selection',processedReady:false});}
  case 'fitview':return cfg({viewA:0,viewB:M.duration});
  case 'zoomsel':return cfg({viewA:M.start,viewB:M.end});
- case 'uiwavewheel':{let w=M.viewB-M.viewA,n=Math.min(M.duration,Math.max(2,w*Math.exp(a*.004))),x=Math.max(0,Math.min(M.duration-n,M.viewA+(w-n)*c+b*w));return cfg({viewA:x,viewB:x+n})}
+ case 'uiwavewheel':{let w=M.viewB-M.viewA,n=Math.min(M.duration,Math.max(4000/(M.rate||48000),w*Math.exp(a*.004))),x=Math.max(0,Math.min(M.duration-n,M.viewA+(w-n)*c+b*w));return cfg({viewA:x,viewB:x+n})}
  case 'favourite':return cfg({favourites:[...new Set([...M.favourites,M.folder])]});
  case 'presetload':if(a==='factory'){let sound=Object.fromEntries(Object.entries(SCHEMA).map(([k,m])=>[k,m.def]));let patch={Reese:{type1:'reese',cutoff1:720,res1:55},Jungle:{type1:'jungle',cutoff1:1760,res1:45},Vocal:{type1:'vocal'},Dub:{delayType:'dub',delayMix:48,delayFB:60}};return cfg({synth:{...sound,...patch[b]}})}break;
  case 'applybpm':if(M.analysisResult)cfg({synth:{...p,tempo:M.analysisResult.bpm}});return;
  case 'applyroot':if(M.analysisResult)cfg({rootNote:M.analysisResult.root});return;
  case 'fxmove':{let order=M.fxOrder.slice(),i=order.indexOf(a),j=i+b;if(j>=0&&j<order.length){[order[i],order[j]]=[order[j],order[i]];cfg({fxOrder:order})}return}
- case 'zoneparam':return cfg({zones:M.zones.map(z=>z.slot===a?{...z,[b]:c}:z)});
+ case 'zoneparam':{let n=Math.round(Number(c));if(!Number.isFinite(n))return;return cfg({zones:M.zones.map(z=>{if(z.slot!==a)return z;let q={...z};if(b==='low')q.low=Math.min(q.high,Math.max(0,n));else if(b==='high')q.high=Math.max(q.low,Math.min(127,n));else if(b==='vlo')q.vlo=Math.min(q.vhi,Math.max(1,n));else if(b==='vhi')q.vhi=Math.max(q.vlo,Math.min(127,n));else if(b==='root')q.root=Math.min(127,Math.max(0,n));return q;})});}
  case 'zoneremove':return cfg({zones:M.zones.filter(z=>z.slot!==a)});
  case 'slicesclear':return cfg({slices:[],sliceOn:false});
- case 'slicemanual':return cfg({slices:[...M.slices,slice(M.start,M.end)]});
- case 'slicecreate':{
- if(!M.duration)return;let n=Math.min(64,Math.max(1,b)),points=[M.start],w=(M.end-M.start)/n;
- for(let i=1;i<n;i++){let x=M.start+i*w;
- if(a==='transient'){let score=0;for(let j=1;j<512;j++){let ms=M.viewA+j/512*(M.viewB-M.viewA),s=Math.abs(peaks[j*4])-Math.abs(peaks[j*4-4]);if(Math.abs(ms-M.start-i*w)<w*.44&&s>score){score=s;x=ms}}}
- points.push(x)}points.push(M.end);return cfg({slices:points.slice(1).map((x,i)=>slice(points[i],x)),sliceSelected:0})}
- case 'sliceselect':{let z=M.slices[a];return cfg({sliceSelected:a,start:z.start,end:z.end,scope:'selection'})}
- case 'sliceparam':return cfg({slices:M.slices.map((z,i)=>i===a?{...z,[b]:c}:z)});
+ case 'slicemanual':if(M.slices.length>=64||!M.ready)return;return cfg({slices:[...M.slices,slice(M.start,M.end)],sliceSelected:M.slices.length});
+ case 'slicecreate':return post('slicecreate',a,b);
+ case 'sliceupdate':{let i=M.sliceSelected;if(!M.ready||!M.slices[i])return;return cfg({slices:M.slices.map((z,j)=>j===i?{...z,start:M.start,end:M.end}:z)});}
+ case 'slicedelete':{let i=M.sliceSelected;if(!M.slices[i])return;let next=M.slices.filter((_,j)=>j!==i),sel=Math.max(0,Math.min(i,next.length-1));return cfg({slices:next,sliceSelected:sel,sliceOn:next.length?M.sliceOn:false,...(next.length?{start:next[sel].start,end:next[sel].end}: {})});}
+ case 'sliceselect':{let z=M.slices[a];if(!z)return;return cfg({sliceSelected:a,start:z.start,end:z.end,scope:'selection'})}
+ case 'sliceparam':if(!M.slices[a])return;return cfg({slices:M.slices.map((z,i)=>i===a?{...z,[b]:c}:z)});
  case 'auditionslice':{let z=M.slices[M.sliceSelected||0];if(z){cfg({start:z.start,end:z.end,scope:'selection'});post('uipreviewdown')}return}
  }
  post(k,...args);
