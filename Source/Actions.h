@@ -1,8 +1,7 @@
 using Lock=const ScopedLock;
 std::pair<int,int> selection(){
- int n=engine.wave.size();if(n<4)return {0,0};
- int a=jlimit(0,n-4,int(double(model["start"])*engine.wave.rate*.001));
- return {a,jlimit(a+4,n,int(std::round(double(model["end"])*engine.wave.rate*.001)))};
+ int n=engine.wave.size();double rate=engine.wave.rate;
+ return tg::editing::range(tg::editing::frame(double(model["start"]),rate,n),tg::editing::frame(double(model["end"]),rate,n),n);
 }
 void edit(String op,double value,int a,int b,bool replay=false){
  auto& w=engine.wave;if(a<0||b>w.size()||a>=b)return;
@@ -38,12 +37,11 @@ void restore(std::vector<tg::archive::Entry>& samples){
  for(int i=0;i<zs.size();i++){
   int z=zs[i]["slot"];if(z<0||z>=16)continue;
   auto embedded=std::find_if(samples.begin(),samples.end(),[&](const auto& e){return e.slot==unsigned(z+1);});
-  if(embedded!=samples.end()){engine.zones[z]=std::move(embedded->sample);zs[i].getDynamicObject()->setProperty("ready",true);continue;}
-  std::unique_ptr<AudioFormatReader> rd(formats.createReaderFor(File(zs[i]["path"].toString())));
-  zs[i].getDynamicObject()->setProperty("ready",false);
-  if(!rd||rd->lengthInSamples<4||rd->lengthInSamples>30000000||rd->sampleRate<=0)continue;
-  int n=int(rd->lengthInSamples);AudioBuffer<float> b(2,n);if(!rd->read(&b,0,n,0,true,true))continue;
-  auto& q=engine.zones[z];q.rate=rd->sampleRate;q.left.assign(b.getReadPointer(0),b.getReadPointer(0)+n);q.right.assign(b.getReadPointer(1),b.getReadPointer(1)+n);if(rd->numChannels==1)q.right=q.left;q.analyse();zs[i].getDynamicObject()->setProperty("ready",true);
+  if(embedded!=samples.end()){engine.zones[z]=std::move(embedded->sample);auto* d=zs[i].getDynamicObject();d->setProperty("ready",true);d->setProperty("frames",engine.zones[z].size());d->setProperty("rate",engine.zones[z].rate);continue;}
+  auto* d=zs[i].getDynamicObject();d->setProperty("ready",false);
+  tg::Sample sample;if(!readZone(File(zs[i]["path"].toString()),sample))continue;
+  if((zs[i].hasProperty("frames")&&int(zs[i]["frames"])!=sample.size())||(zs[i].hasProperty("rate")&&std::abs(double(zs[i]["rate"])-sample.rate)>.01))continue;
+  engine.zones[z]=std::move(sample);d->setProperty("ready",true);d->setProperty("frames",engine.zones[z].size());d->setProperty("rate",engine.zones[z].rate);
  }
  configure();
 }
@@ -89,6 +87,11 @@ void action(String k,var v){
  auto [lo,hi]=selection();auto& w=engine.wave;
  changed=true;
  if(k=="uiimported"){File f(name);if(load(f))remember(f);return;}
+ if(k=="historyremove"){
+  auto* list=model["history"].getArray();int i=list?list->indexOf(a):-1;
+  if(i>=0){int selected=int(model["historyIndex"])-1;list->remove(i);if(selected==i)set("historyIndex",0);else if(selected>i)set("historyIndex",selected);status="Removed history entry (WAV kept)";}return;
+ }
+ if(k=="historyrefresh")return;
  if(k=="historypick"||k=="historyselect"){
   auto list=model["history"];int i=k=="historypick"?list.getArray()->indexOf(a):int(a)-1;
   if(i>=0&&i<list.size()&&load(File(list[i].toString())))set("historyIndex",i+1);return;
@@ -104,26 +107,46 @@ void action(String k,var v){
   if(name=="crop"||name=="render"||name=="trim")k="newtake";else edit(name,double(b),lo,hi);
  }
  if(k=="newtake"||k=="prepareprocessed"||k=="sliceexport"){
+  if(k=="sliceexport"){int i=int(model["sliceSelected"]);auto slices=model["slices"];if(i<0||i>=slices.size())return;lo=tg::editing::frame(double(slices[i]["start"]),w.rate,w.size());hi=tg::editing::frame(double(slices[i]["end"]),w.rate,w.size());}
   auto f=render(lo,hi,k=="prepareprocessed"||name=="render",k=="newtake");
   if(!f.existsAsFile()){status="Cannot save WAV";return;}
   if(k=="newtake"){remember(f);load(f);}else{processed=f;set("processedReady",true);status="Drag prepared WAV";}return;
  }
  if(k=="zoneadd"&&v.size()==6&&model["zones"].size()<16){
+  int root=v[1],low=v[2],high=v[3],vlo=v[4],vhi=v[5];
+  if(root<0||root>127||low<0||high>127||low>high||vlo<1||vhi>127||vlo>vhi){status="Invalid key or velocity range";return;}
   auto f=render(lo,hi,false,true);if(!f.existsAsFile())return;
+  tg::Sample stored;if(!readZone(f,stored)){status="Cannot read saved mapped WAV";return;}
   auto z=JSON::parse(R"({"ready":true})");int slot=0;
   for(int i=0;i<model["zones"].size();i++)if(int(model["zones"][i]["slot"])==slot){slot++;i=-1;}
   auto* d=z.getDynamicObject();d->setProperty("slot",slot);d->setProperty("name",source.getFileName());d->setProperty("path",f.getFullPathName());
   int i=1;for(auto key:{"root","low","high","vlo","vhi"})d->setProperty(key,v[i++]);
   Lock lock(getCallbackLock());model["zones"].getArray()->add(z);
-  auto& q=engine.zones[slot];q.rate=w.rate;q.left.assign(w.left.begin()+lo,w.left.begin()+hi);q.right.assign(w.right.begin()+lo,w.right.begin()+hi);q.analyse();
+  auto& q=engine.zones[slot];engine.reset();q=std::move(stored);d->setProperty("frames",q.size());d->setProperty("rate",q.rate);
  }
  if(k=="sliceexportall"){
-  auto ss=model["slices"];for(int i=0;i<ss.size();i++)render(int(double(ss[i]["start"])*w.rate*.001),int(double(ss[i]["end"])*w.rate*.001),false,true);
+  auto ss=model["slices"];for(int i=0;i<ss.size();i++)render(tg::editing::frame(double(ss[i]["start"]),w.rate,w.size()),tg::editing::frame(double(ss[i]["end"]),w.rate,w.size()),false,true);
   folder.revealToUser();return;
  }
  if(k=="snap"&&hi>lo){
-  auto snap=[&](int i){for(int d=0;d<512;d++)for(int j:{i-d,i+d})if(j>0&&j<w.size()&&w.left[j]*w.left[j-1]<=0)return j;return i;};
-  int x=snap(lo),y=snap(hi);if(y>x){set("start",x*1000./w.rate);set("end",y*1000./w.rate);}
+  int x=tg::editing::snap(w.left,w.right,lo,512,0,hi-4);
+  int y=tg::editing::snap(w.left,w.right,hi,512,x+4,w.size());
+  Lock lock(getCallbackLock());set("start",x*1000./w.rate);set("end",y*1000./w.rate);set("scope","selection");set("processedReady",false);configure();redraw=true;return;
+ }
+ if(k=="precisemarker"&&w.size()>=4){
+  int x=lo,y=hi;int requested=tg::editing::frame(double(b),w.rate,w.size());
+  if(name=="start")x=jlimit(0,y-4,requested);else if(name=="end")y=jlimit(x+4,w.size(),requested);else return;
+  Lock lock(getCallbackLock());set("start",x*1000./w.rate);set("end",y*1000./w.rate);set("scope","selection");set("processedReady",false);configure();redraw=true;return;
+ }
+ if(k=="slicecreate"&&hi>lo){
+  auto cuts=tg::editing::divisions(w.left,w.right,lo,hi,jlimit(1,64,int(b)),name=="transient",w.rate);
+  Array<var> list;
+  for(size_t i=1;i<cuts.size();++i){
+   auto item=JSON::parse(R"({"pitch":0,"pan":0,"level":0,"attack":-1,"release":-1,"choke":0,"reverse":false})");
+   item.getDynamicObject()->setProperty("start",cuts[i-1]*1000./w.rate);
+   item.getDynamicObject()->setProperty("end",cuts[i]*1000./w.rate);list.add(item);
+  }
+  Lock lock(getCallbackLock());engine.reset();set("slices",var(list));set("sliceSelected",0);configure();redraw=true;return;
  }
  if(k=="analyse"&&hi>lo){
   double sum=0,peak=0;int crosses=0;
@@ -152,6 +175,7 @@ void action(String k,var v){
  if(k=="stop")command=3;
  if(k=="panic"||k=="audstop")command=4;
  if(k=="uipreviewdown")command=5;
+ if(k=="loopaudition"){if(engine.p.mode&&!capturePage)command=7;else status="Choose a loop direction in Playback";}
  if((k=="uikeydown"||k=="uinote")&&!tg::Recorder::externalCaptureActive(resample,rec.mode)&&!(!resample&&(command==1||command==2)))engine.on(k=="uinote"?int(a):int(b),1,k=="uinote"?18:17);
  if(k=="uikeyup"||k=="uioff")engine.off(k=="uioff"?int(a):int(b),k=="uioff"?18:17);
  if(k=="uikeyclear")for(auto& u:engine.voices)if(u.channel>=17)u={};
