@@ -46,7 +46,17 @@ int main(){
     e.p.filter=true;e.p.depth=1;e.p.release=20;
     for(int i=0;i<128;i++){e.on(60,1);e.p.cutoff=i%2?40:18000;tick(100);e.off(60);}
     tick(int(rate*.1));for(auto x:e.voices)CHECK(x.note<0);
-    for(int i=0;i<8;i++)e.on(i+48,1);tick(20);for(auto x:e.voices)CHECK(x.note>=0);
+    for(int i=0;i<8;i++)e.on(i+48,1);tick(20);for(int i=0;i<8;i++)CHECK(e.voices[i].note>=0);
+    for(int i=8;i<tg::Engine::maxVoices;i++)CHECK(e.voices[i].note<0);
+    e.reset();e.p.limit=32;
+    for(int i=0;i<32;i++)e.on(i+36,1);
+    for(auto& x:e.voices)CHECK(x.note>=0);
+    e.on(90,1);CHECK(e.voices[0].note==90);
+    tick(32);e.reset();e.p.limit=8;
+    // Mapped sample playback must not depend on the presence of a main WAV.
+    e.zones[0]=e.wave;e.wave={};e.nr=1;e.regions[0].zone=0;
+    e.on(60,1);CHECK(e.voices[0].note==60);tick(32);e.reset();
+    e.wave=e.zones[0];e.nr=0;
     CHECK(e.wave.left==original);
     tg::Recorder rec;rec.setup(rate);
     for(int i=0;i<rate;i++)rec.frame(0,0,.1,.01);
@@ -57,4 +67,5 @@ int main(){
     std::cout<<rate<<" Hz PASS\n";
  }
 }
+
 
