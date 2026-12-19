@@ -101,9 +101,166 @@ select option:checked{background:#665231!important;color:#ffebbb!important}
 .wave-resize::before,.wave-resize::after{content:'';width:30px;height:2px;background:#716e5b}
 .wave-resize:hover,.wave-resize:focus-visible{color:#ffe0a3;background:#39392d;outline:1px solid #c4a574;outline-offset:-1px}
 
+/* ION — original TG Capture hardware-inspired finish.
+   Every selector is scoped: ALLOY's geometry, colour and faders remain the default. */
+.ion-thresholds{display:none}
+html[data-skin=ion]{
+ --ion-metal:#262b34;--ion-dark:#10141b;--ion-panel:#1c222b;--ion-rim:#465361;
+ --ion-text:#dce8f2;--ion-muted:#a6b9c9;--ion-cyan:#45ddff;--ion-amber:#ff9b49;
+ color-scheme:dark;background:#10141b
+}
+html[data-skin=ion] body{background:#10141b;color:var(--ion-text)}
+html[data-skin=ion] .window{border:1px solid #4c5968;border-radius:8px;background:linear-gradient(145deg,#272e38,#10141b 55%);box-shadow:inset 0 0 0 3px #0d1116}
+html[data-skin=ion] .head{padding:8px 12px;background:linear-gradient(176deg,#454e59 0%,#232a34 30%,#181e27 74%,#242b35);border-bottom:1px solid #07090d;box-shadow:inset 0 1px #aab8c247,0 4px 10px #0006;color:var(--ion-text)}
+html[data-skin=ion] .brand h1{font-size:21px;font-weight:850;letter-spacing:3px;color:#e6f6ff;text-shadow:0 1px 2px #000,0 0 16px #64c8ff33}
+html[data-skin=ion] .brand small{font-weight:650;color:#90afc7;letter-spacing:1.7px}
+html[data-skin=ion] .mark{width:36px;height:36px;border-radius:8px;color:var(--ion-cyan);background:radial-gradient(ellipse at 30% 20%,#344b58,#17242e 44%,#10151d 70%);border:1px solid #527084;box-shadow:inset 0 1px #c4e6ff26,0 2px 4px #000a,0 0 12px #40c8ed30;text-shadow:0 0 9px #40c8ed88}
+html[data-skin=ion] .ready,html[data-skin=ion] .time{background:#111a22;color:var(--ion-cyan);font-variant-numeric:tabular-nums;border:1px solid #415665;border-radius:5px;text-shadow:0 0 8px #5fdcff77;box-shadow:inset 0 2px 4px #000a}
+html[data-skin=ion] .ready i{background:var(--ion-amber);box-shadow:0 0 8px #ff8c47}
+html[data-skin=ion] button,html[data-skin=ion] select,html[data-skin=ion] input[type=number],html[data-skin=ion] input[type=text],html[data-skin=ion] input[type=search]{
+ color:var(--ion-text);border:1px solid #4a5665;border-radius:5px;background:linear-gradient(#303945,#1a222c);box-shadow:inset 0 1px #b3d1eb20,0 2px 3px #0007
+}
+html[data-skin=ion] .head button{color:#c5d5e2;background:linear-gradient(#36414e,#1c242f)}
+html[data-skin=ion] button:hover{color:#e8fdff;border-color:#6bdfff;background:linear-gradient(#344b5c,#1c2935)}
+html[data-skin=ion] button.active,html[data-skin=ion] .head button.active{
+ background:linear-gradient(#1d414e,#142733);border-color:#52d5f1;color:#b9f6ff;box-shadow:inset 0 0 9px #52d5f12f,0 0 8px #52d5f125;text-shadow:0 0 6px #45d9ff5c
+}
+html[data-skin=ion] button.red.active,html[data-skin=ion] button.amber.active{background:linear-gradient(#5e3829,#2e201a);border-color:#ffa062;color:#ffcca4;box-shadow:inset 0 0 12px #ff84343d,0 0 9px #ff8e3440}
+html[data-skin=ion] .head button.red{color:#ff987a}
+html[data-skin=ion] button:focus-visible,html[data-skin=ion] select:focus-visible{outline:2px solid var(--ion-cyan);outline-offset:2px}
+html[data-skin=ion] select option,html[data-skin=ion] select optgroup{background:#19212c!important;color:#dbeaf5!important}
+html[data-skin=ion] select option:checked{background:#24465a!important;color:#d2faff!important}
+html[data-skin=ion] .routepanel,html[data-skin=ion] .inputextras,html[data-skin=ion] .sam-tabs,html[data-skin=ion] .subTabs,html[data-skin=ion] .playpanel,html[data-skin=ion] .footer{
+ background:linear-gradient(180deg,#272e38,#1a202a);border-color:#3e4b58
+}
+html[data-skin=ion] .editor-workspace{background:linear-gradient(120deg,#1a2029,#10141b 75%);gap:7px}
+html[data-skin=ion] .panel,html[data-skin=ion] .sam-group,html[data-skin=ion] .quick-adsr,html[data-skin=ion] .stripbox{
+ background:linear-gradient(145deg,#29313b,#1b212a 38%,#1a2028);border:1px solid #414e5c;border-radius:7px;box-shadow:inset 0 1px #9fc3e51a,0 3px 5px #0006
+}
+html[data-skin=ion] .window>.quick-adsr{background:linear-gradient(145deg,#29313b,#19202a)}
+html[data-skin=ion] .panel-head,html[data-skin=ion] .wavefoot{background:linear-gradient(#242f3b,#19222c);border-color:#394f60}
+html[data-skin=ion] .file{color:#dcf1fa}
+html[data-skin=ion] .meta,html[data-skin=ion] .field,html[data-skin=ion] .sam-field,html[data-skin=ion] .param,html[data-skin=ion] .routepanel label,html[data-skin=ion] .inputextras label,
+html[data-skin=ion] .folder,html[data-skin=ion] .statusnote,html[data-skin=ion] .sam-note,html[data-skin=ion] .env-caption,html[data-skin=ion] .sam-page .sam-note{color:#b9ccdc}
+html[data-skin=ion] .folder strong,html[data-skin=ion] .wavefoot b,html[data-skin=ion] .peakinfo strong,html[data-skin=ion] .sectionhead b{color:var(--ion-cyan)}
+html[data-skin=ion] .sectionhead,html[data-skin=ion] .sam-group h3,html[data-skin=ion] .playtop .label{color:#c6dce9;letter-spacing:1.2px}
+html[data-skin=ion] #routingStatus,html[data-skin=ion] #bootStatus,html[data-skin=ion] #engineMode{color:#a0c3d4}
+html[data-skin=ion] #midiIngress,html[data-skin=ion] #dropDebug{color:#87cde7}
+html[data-skin=ion] .wavearea{padding:0 7px;background:#081d2a;border:2px solid #152432;border-radius:5px;box-shadow:inset 0 0 18px #000a,0 0 12px #39b7fa27}
+html[data-skin=ion] .wave-resize,html[data-skin=ion] .wave-drop-rail{color:#a9ddf0;background:#172632;border-color:#365465}
+html[data-skin=ion] .wave-resize:before,html[data-skin=ion] .wave-resize:after{background:#54a1ba}
+html[data-skin=ion] .wave-resize:hover,html[data-skin=ion] .wave-resize:focus-visible{background:#244653;color:#d2fcff;outline-color:var(--ion-cyan)}
+html[data-skin=ion] .wavearea.wav-hover::after{background:#071f2cbd;color:#c3f9ff}
+html[data-skin=ion] .wavearea.wav-hover{outline-color:var(--ion-cyan)}
+html[data-skin=ion] .panel-head{height:40px}
+html[data-skin=ion] .wavefoot{color:#aacdea}
+html[data-skin=ion] .peakinfo,html[data-skin=ion] .meter,html[data-skin=ion] .detail-envelope,html[data-skin=ion] #ampGraph,html[data-skin=ion] .rollingWave{background:#0b1f2c;border-color:#41647b;color:#b2d4e7;box-shadow:inset 0 2px 5px #0009}
+html[data-skin=ion] .metertrack,html[data-skin=ion] #captureSettings .metertrack{background:repeating-linear-gradient(90deg,#244050 0 3px,#0d1c26 3px 7px)}
+html[data-skin=ion] .meterfill{background:linear-gradient(90deg,#257c9d,#6deaff 68%,#ffb36b 86%,#ff745b)}
+html[data-skin=ion] .meterlabels .starttext{color:var(--ion-amber)}
+html[data-skin=ion] .meterlabels .stoptext{color:var(--ion-cyan)}
+html[data-skin=ion] .meter .scale{color:#a6bdcc}
+html[data-skin=ion] .history,html[data-skin=ion] .editbar,html[data-skin=ion] .quick-adsr{border-color:#3d4d5d}
+html[data-skin=ion] .sam-page>.sam-group{overflow:auto}
+html[data-skin=ion] .sam-pages{background:none;border-color:#394550}
+html[data-skin=ion] .sam-pads button,html[data-skin=ion] .rack-item,html[data-skin=ion] .zone-row{background:#202d3b;color:#bad6e6;border-color:#415467}
+html[data-skin=ion] .sam-pads button.active{background:#174b5b}
+html[data-skin=ion] .sam-result{color:#8de3ff}
+html[data-skin=ion] .export button.primary{background:linear-gradient(#439fb9,#256075);border-color:#75d5ed;color:#edfdff;text-shadow:0 1px #123744}
+html[data-skin=ion] dialog,html[data-skin=ion] #historyDialog{background:#212b36;border-color:#588399;color:var(--ion-text)}
+html[data-skin=ion] #historySearch{background:#101c28;color:#dce8f2;border-color:#466178}
+html[data-skin=ion] .keyboard{background:#101b24;border-color:#516170}
+html[data-skin=ion] .key.white{background:linear-gradient(#92a4b4,#e3eaf0);border-color:#728491;color:#273b47}
+html[data-skin=ion] .key.black{background:linear-gradient(#394959,#121922);color:#bad0e1;border-color:#4f6072}
+html[data-skin=ion] .key.playing{background:#52e5ff!important;color:#10333e;box-shadow:0 0 10px #57dfff,inset 0 0 10px #18495d}
+html[data-skin=ion] .key.root::before{background:#0cabc6}
+html[data-skin=ion] .editor-workspace::-webkit-scrollbar-thumb{background:#496476}
+html[data-skin=ion] .editor-workspace::-webkit-scrollbar-track{background:#17222c}
+/* Same interaction model, a true rotary face rather than ALLOY's fader. */
+html[data-skin=ion] .polar-knob.fader{
+ --dial-light:#45ddff;--dial-glow:#45ddff77;--dial-ring:#4f6478;
+ position:relative;display:block;isolation:isolate;box-sizing:border-box;
+ width:64px!important;height:64px!important;min-width:0;aspect-ratio:1;flex:none;border-radius:50%;margin:3px auto;
+ border:1px solid #52616d;
+ background:radial-gradient(circle at center,#111921 43%,transparent 45%),conic-gradient(from 225deg,var(--dial-light) 0deg var(--sweep),#455360 var(--sweep) 270deg,transparent 270deg),radial-gradient(circle,#1c232c 60%,#343e4a 73%,#121a21 100%);
+ box-shadow:0 3px 6px #000b,inset 0 0 5px #000a,0 0 7px var(--dial-glow);
+ touch-action:none;cursor:ns-resize
+}
+html[data-skin=ion] .polar-knob.fader:before{
+ content:'';position:absolute;inset:8px;top:8px;left:8px;right:8px;bottom:8px;transform:none;width:auto;height:auto;border-radius:50%;
+ background:radial-gradient(circle at 37% 24%,#53616e 0%,#39454f 21%,#26323c 48%,#1b232d 75%,#101820 100%);
+ box-shadow:inset 0 1px 2px #bad2e134,0 1px 5px #000b,inset 0 0 0 3px #1c2732;
+ border:1px solid #6d7b8766
+}
+html[data-skin=ion] .polar-knob.fader:after{
+ content:'';position:absolute;inset:10px;top:10px;left:10px;right:10px;bottom:10px;width:auto;height:auto;border:0;border-radius:50%;
+ background:linear-gradient(var(--dial-light),#d0faff) center 1px/3px 34% no-repeat;
+ filter:drop-shadow(0 0 4px var(--dial-glow));transform:rotate(var(--turn));box-shadow:none
+}
+html[data-skin=ion] .polar-knob.fader[data-accent=amber]{--dial-light:#ff9b49;--dial-glow:#ff851b88}
+html[data-skin=ion] .polar-knob.fader[data-accent=amber]:after{background:linear-gradient(#ffa15a,#fff0b9) center 1px/3px 34% no-repeat}
+html[data-skin=ion] .polar-knob.fader:hover{filter:brightness(1.17)}
+html[data-skin=ion] .polar-knob.fader:focus-visible{outline:2px solid var(--dial-light);outline-offset:3px}
+html[data-skin=ion] .polar-dial .dial-number,html[data-skin=ion] .sam-field input.dial-number,html[data-skin=ion] .meter .dial-number{background:#0c1721!important;color:#96dff9!important;border-color:#3c586c!important;font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;text-shadow:0 0 5px #44b6d840;box-shadow:inset 0 1px 3px #0009}
+html[data-skin=ion] .dial-number:not([readonly]){outline-color:var(--ion-cyan)!important}
+html[data-skin=ion] .quick-adsr .polar-knob.fader{width:42px!important;height:42px!important}
+html[data-skin=ion] .editbar .polar-knob.fader,html[data-skin=ion] .inputextras .polar-knob.fader{width:38px!important;height:38px!important}
+html[data-skin=ion] .quick-adsr .polar-knob.fader:before,html[data-skin=ion] .inputextras .polar-knob.fader:before,html[data-skin=ion] .editbar .polar-knob.fader:before{inset:5px}
+html[data-skin=ion] .quick-adsr .polar-knob.fader:after,html[data-skin=ion] .inputextras .polar-knob.fader:after,html[data-skin=ion] .editbar .polar-knob.fader:after{inset:7px}
+html[data-skin=ion] #captureSettings .polar-knob.fader{width:48px!important;height:48px!important}
+html[data-skin=ion] #captureSettings .polar-knob.fader:before{inset:6px}
+html[data-skin=ion] #captureSettings .polar-knob.fader:after{inset:8px}
+html[data-skin=ion] #captureSettings .paramgrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;min-width:0}
+html[data-skin=ion] .sam-field:has(.polar-dial){min-width:74px;max-width:110px}
+html[data-skin=ion] .sam-controls{justify-content:space-evenly;align-items:center;column-gap:10px;row-gap:9px}
+html[data-skin=ion] .sam-field>span:first-child{min-height:19px}
+html[data-skin=ion] .sam-page>.sam-group{min-height:150px}
+html[data-skin=ion] .env-detail .sam-controls{flex-wrap:wrap}
+html[data-skin=ion] .env-detail .polar-knob.fader{width:52px!important;height:52px!important}
+html[data-skin=ion] .env-detail .polar-knob.fader:before{inset:6px}
+html[data-skin=ion] .env-detail .polar-knob.fader:after{inset:8px}
+html[data-skin=ion] .window[data-tab=env] .editor-workspace>.sam-pages{flex-basis:310px}
+html[data-skin=ion] .metertrack input[type=range]{display:none}
+html[data-skin=ion] #captureSettings .meter{grid-template-rows:15px 22px 12px auto;align-content:start}
+html[data-skin=ion] .ion-thresholds{display:flex;justify-content:space-around;gap:8px;margin-top:2px}
+html[data-skin=ion] .ion-thresholds label{min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:#afd5e7;font-size:10px}
+html[data-skin=ion] .meter .ion-thresholds input{position:static;appearance:auto;pointer-events:auto;width:57px!important;height:auto;top:auto;margin:0;padding:2px}
+html[data-skin=ion] #captureSettings .ion-thresholds .polar-knob.fader{width:43px!important;height:43px!important}
+html[data-skin=ion] #skinSelect{background:linear-gradient(#314955,#192b37);border-color:#69b5ce;color:#c5f7ff}
+@media(max-width:1050px){
+ html[data-skin=ion] .editor-workspace .main{grid-template-columns:minmax(0,1fr) 235px!important}
+ html[data-skin=ion] .sam-field:has(.polar-dial){min-width:67px}
+ html[data-skin=ion] #captureSettings .paramgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html[data-skin=ion] .env-detail .sam-controls{gap:5px}
+}
+@media(max-width:750px){
+ html[data-skin=ion] .editor-workspace .main {grid-template-columns:minmax(0,1fr)!important}
+ html[data-skin=ion] #captureSettings {grid-template-columns:minmax(0,1fr)!important}
+ html[data-skin=ion] #captureSettings>.sectionhead{grid-column:1}
+ html[data-skin=ion] #captureSettings .paramgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* Subtle machined finish, calibrated outer rim, and illuminated center indicators. */
+html[data-skin=ion] .head{background:repeating-linear-gradient(96deg,#ffffff02 0px,#ffffff02 1px,#00000003 2px,#00000003 4px),linear-gradient(176deg,#4b5460 0%,#2f3843 25%,#1d242f 72%,#303945)}
+html[data-skin=ion] .sam-group,html[data-skin=ion] .panel{background:repeating-linear-gradient(96deg,#ffffff01 0 1px,#00000002 2px 4px),linear-gradient(145deg,#303843,#1b212a 43%,#171c25)}
+html[data-skin=ion] .polar-knob.fader{
+ background:radial-gradient(circle at center,#111921 43%,transparent 45%),conic-gradient(from 225deg,var(--dial-light) 0deg var(--sweep),#455360 var(--sweep) 270deg,transparent 270deg),radial-gradient(circle,#1c232c 60%,#343e4a 73%,#121a21 100%);
+ border:2px solid #586571;outline:1px solid #1b242e;outline-offset:2px;box-shadow:0 3px 6px #000c,inset 0 0 5px #000b,0 0 11px var(--dial-glow)
+}
+html[data-skin=ion] .polar-knob.fader:before{background:radial-gradient(circle at 37% 24%,#73818c 0%,#45515d 17%,#2b3743 44%,#1a242f 74%,#101820 100%);box-shadow:inset 0 1px 2px #d0e7fa50,0 1px 5px #000c,inset 0 0 0 3px #1c2732}
+html[data-skin=ion] .polar-knob.fader:focus-visible{outline:2px solid var(--dial-light);outline-offset:4px}
+html[data-skin=ion] .sam-group h3{border-bottom:1px solid #455768;padding-bottom:5px;font-size:11px;font-weight:750}
+html[data-skin=ion] .sam-group .polar-knob.fader{width:78px!important;height:78px!important}
+html[data-skin=ion] .sam-field:has(.polar-dial){min-width:83px;max-width:125px}
+html[data-skin=ion] .sam-field>span:first-child{font-weight:600;letter-spacing:.15px}
+html[data-skin=ion] .env-detail .polar-knob.fader{width:57px!important;height:57px!important}
+html[data-skin=ion] .sam-page>.sam-group{min-height:165px}
+html[data-skin=ion] .editor-workspace>.sam-pages{flex-basis:clamp(228px,35vh,324px)}
+html[data-skin=ion] .window[data-tab=env] .editor-workspace>.sam-pages{flex-basis:324px}
+@media(max-width:1050px){html[data-skin=ion] .sam-group .polar-knob.fader{width:60px!important;height:60px!important}html[data-skin=ion] .sam-field:has(.polar-dial){min-width:68px}}
+
  </style><style>#pinWindow,#keyBridgeState{display:none!important}</style></head><body><div class="window"><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">ALLOY JUCE J05</span></div>
 <div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; ALLOY JUCE J05</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
-<div class="routepanel"><label>Audio source<select id="audioType"><option value="-1">Choose input…</option></select></label><label>Input<select id="audioChannel"><option value="-1">Choose channel</option></select></label><button id="refreshRouting" title="Refresh Live audio inputs">↻</button><span id="routingStatus">Choose input audio routing</span></div><div class="inputextras"><label>Input gain <input id="inputGain" type="number" min="-36" max="18" step="0.5" value="0"> dB</label><button id="inputMonitor">MONITOR OFF</button><button id="captureFX" title="Enable capture sound engine">CAPTURE FX OFF</button><span id="engineMode">DRY PLAYBACK</span><button id="panic">ALL NOTES OFF</button><button id="prepareProcessed">PREPARE PROCESSED WAV</button><button id="processedExport" disabled>DRAG PROCESSED</button><button id="pinWindow" class="active" title="Cycle: PIN ON (floating), PIN ALT (normal always-on-top), PIN OFF (unpinned)">PIN ON</button><label>UI scale <select id="uiScale"><option>75</option><option>90</option><option selected>100</option><option>110</option><option>125</option><option>150</option></select>%</label><span id="bootStatus">Starting engine…</span></div><div id="workspace" class="editor-workspace"><div class="main"><div class="panel"><div class="panel-head"><div><div class="file">No recording yet</div><div class="meta">Arm or record to capture audio</div></div><div class="group"><button onclick="send('uiimport')" title="Import or drop a WAV on the waveform">Import WAV…</button><button id="fit">Fit</button><button id="zoom">Zoom selection</button><button id="all">Select all</button></div></div>
+<div class="routepanel"><label>Audio source<select id="audioType"><option value="-1">Choose input…</option></select></label><label>Input<select id="audioChannel"><option value="-1">Choose channel</option></select></label><button id="refreshRouting" title="Refresh Live audio inputs">↻</button><span id="routingStatus">Choose input audio routing</span></div><div class="inputextras"><label>Input gain <input id="inputGain" type="number" min="-36" max="18" step="0.5" value="0"> dB</label><button id="inputMonitor">MONITOR OFF</button><button id="captureFX" title="Enable capture sound engine">CAPTURE FX OFF</button><span id="engineMode">DRY PLAYBACK</span><button id="panic">ALL NOTES OFF</button><button id="prepareProcessed">PREPARE PROCESSED WAV</button><button id="processedExport" disabled>DRAG PROCESSED</button><button id="pinWindow" class="active" title="Cycle: PIN ON (floating), PIN ALT (normal always-on-top), PIN OFF (unpinned)">PIN ON</button><label>UI scale <select id="uiScale"><option>75</option><option>90</option><option selected>100</option><option>110</option><option>125</option><option>150</option></select>%</label><label>Skin <select id="skinSelect" aria-label="Interface skin"><option value="alloy">ALLOY</option><option value="ion">ION</option></select></label><span id="bootStatus">Starting engine…</span></div><div id="workspace" class="editor-workspace"><div class="main"><div class="panel"><div class="panel-head"><div><div class="file">No recording yet</div><div class="meta">Arm or record to capture audio</div></div><div class="group"><button onclick="send('uiimport')" title="Import or drop a WAV on the waveform">Import WAV…</button><button id="fit">Fit</button><button id="zoom">Zoom selection</button><button id="all">Select all</button></div></div>
 <div class="wavearea"><canvas id="wave" aria-label="Waveform: drag to select; two-finger scroll to zoom; horizontal scroll to pan"></canvas></div><div id="waveResize" class="wave-resize" role="separator" aria-label="Waveform display height" aria-orientation="horizontal" aria-valuemin="150" aria-valuemax="600" aria-valuenow="250" tabindex="0" title="Drag up or down to resize waveform; double-click to reset">↕ Resize waveform</div><div id="waveDropRail" class="wave-drop-rail">DROP WAV</div><div class="wavefoot"><span>START <b id="startRead">0.000 s</b></span><span>END <b id="endRead">0.000 s</b></span><span>SELECTION <b id="durationRead">0.000 s</b></span></div>
 <div class="editbar" id="editControls"><div class="group"><button id="normalize">NORMALISE</button><button id="snap">Zero snap</button></div><div class="param">Fade in <input id="fadein" type="number" value="5" min="0" max="5000">ms</div><div class="param">Fade out <input id="fadeout" type="number" value="12" min="0" max="5000">ms</div><div class="peakinfo">PEAK <span id="before">—</span> → <strong id="after">— dBFS</strong></div><button id="original">Original A/B</button></div></div>
 <div class="quick-adsr"><div class="sectionhead">AMPLITUDE ENVELOPE</div><canvas id="ampGraph"></canvas><div id="quickEnvelope"></div></div><div class="panel capture" id="captureSettings"><div class="sectionhead">CAPTURE <b id="livelevel">−∞ dB</b></div><div class="meter"><div class="meterlabels"><span class="starttext" id="startLabel">START −24 dB</span><span class="stoptext" id="stopLabel">STOP −48 dB</span></div><div class="metertrack"><div class="meterfill"></div><input id="on" aria-label="Start threshold" type="range" min="-90" max="0" value="-24"><input id="off" aria-label="Stop threshold" class="stop" type="range" min="-90" max="0" value="-48"></div><div class="scale"><span>−90</span><span>−60</span><span>−30</span><span>0 dB</span></div></div>
@@ -137,7 +294,7 @@ function makeDial(input,opts={}){
  if(!input||input.type!=='number'||input.dialSync||!input.parentElement)return;
  const min=Number(input.min),max=Number(input.max),step=Number(input.step)||1;if(!Number.isFinite(min)||!Number.isFinite(max)||max<=min)return;
  const def=Number(opts.def??input.value),map=dialMapping(min,max,step,!!opts.log);
- const knob=document.createElement('span');knob.className='polar-knob fader';knob.tabIndex=0;knob.setAttribute('role','slider');knob.setAttribute('aria-orientation','vertical');knob.setAttribute('aria-label',opts.label||input.id);knob.setAttribute('aria-valuemin',min);knob.setAttribute('aria-valuemax',max);knob.title='Drag up/down • Shift fine • Double-click reset • Arrow keys';
+ const knob=document.createElement('span');knob.className='polar-knob fader';if(/attack|release|decay|hold|threshold|drive|resonance|feedback|fade|send|tail/i.test(opts.label||input.id))knob.dataset.accent='amber';knob.tabIndex=0;knob.setAttribute('role','slider');knob.setAttribute('aria-orientation','vertical');knob.setAttribute('aria-label',opts.label||input.id);knob.setAttribute('aria-valuemin',min);knob.setAttribute('aria-valuemax',max);knob.title='Drag up/down • Shift fine • Double-click reset • Arrow keys';
  const wrapper=document.createElement('span');wrapper.className='polar-dial';input.parentElement.insertBefore(wrapper,input);wrapper.append(knob,input);input.classList.add('dial-number');
  let drag=null,last=0,timer=null;
  function paint(){const v=map.round(Number(input.value));knob.style.setProperty('--position',((1-map.toUnit(v))*100)+'%');knob.style.setProperty('--turn',(-135+map.toUnit(v)*270)+'deg');knob.style.setProperty('--sweep',(map.toUnit(v)*270)+'deg');knob.setAttribute('aria-valuenow',v);}
@@ -153,11 +310,32 @@ function makeDial(input,opts={}){
 }
 
 const $=id=>document.getElementById(id),send=(...args)=>window.tgDispatch?.(...args);
+// Skin is a per-plugin-instance presentation property, not a synthesis parameter.
+function normalizeSkin(value){return value==='ion'?'ion':'alloy';}
+function applySkin(value){
+ const skin=normalizeSkin(value),root=document.documentElement;
+ const changed=root.dataset.skin!==skin;root.dataset.skin=skin;
+ const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION':'TWISTED GENETICS  /   ALLOY JUCE J05';
+ if(changed&&typeof drawAll==='function')requestAnimationFrame(drawAll);
+}
+const ionCanvasColours={
+ '#181b16':'#071f2d','#191c17':'#071f2d','#414436':'#25536b','#5f604d':'#366681','#535548':'#366681','#484b40':'#29536b',
+ '#b8b7a4':'#a6dbee','#b7b6a5':'#a6dbee','#c0b69f':'#a6dbee','#64502c99':'#22779b4d','#7a623f88':'#22779b66','#8f6b3450':'#2cc6ea30',
+ '#f2ca82':'#8cf0ff','#a18a5c':'#37abd4','#edb65d':'#ffb05f','#edc480':'#50d9fa','#f8d18a':'#ffb16d','#b6e3a1':'#7cf1ff','#20221e':'#0c1e2b'
+};
+function canvasColour(value){return document.documentElement.dataset.skin==='ion'?(ionCanvasColours[value]||value):value;}
+function syncIonThresholds(){
+ for(const [id,key] of [['on','threshold'],['off','off']]){
+  const input=$('ion_'+id),v=Number(S[key]);
+  if(input&&Number.isFinite(v)&&!input.dialDragging)vset(input.id,v);
+ }
+}
+$('skinSelect').onchange=()=>{const skin=normalizeSkin($('skinSelect').value);applySkin(skin);send('uiskin',skin);};
 let S={state:'IDLE',duration:0,start:0,end:0,viewA:0,viewB:1,rootNote:60,scope:'selection',notes:[]},bins=[],waveSeq=-1,live=[],oct=0,down=null,held=new Map(),pointers=new Map(),currentLevel=-90,markerDrag=null;
 const set=(id,t)=>{if($(id))$(id).textContent=t},toggle=(id,b)=>{if($(id))$(id).classList.toggle('active',!!b)},vset=(id,x)=>{if($(id)&&!$(id).dialDragging&&!$(id).thresholdDragging&&(document.activeElement!==$(id)||id==='on'||id==='off')){$(id).value=x;if($(id).dialSync)$(id).dialSync()}};
 const sec=x=>(x/1000).toFixed(3)+' s',db=x=>x==null?'—':x>0?(20*Math.log10(x)).toFixed(1):'−∞';
 let lastStaticState='';
-function apply(raw){try{const old=S;S=JSON.parse(raw);if(down!==null||markerDrag){S.start=old.start;S.end=old.end;if(markerDrag)S.scope=old.scope;if(markerDrag?.kind?.startsWith('loop'))S.synth={...S.synth,loopStart:old.synth.loopStart,loopEnd:old.synth.loopEnd};}
+function apply(raw){try{const old=S;S=JSON.parse(raw);applySkin(S.skin);if(down!==null||markerDrag){S.start=old.start;S.end=old.end;if(markerDrag)S.scope=old.scope;if(markerDrag?.kind?.startsWith('loop'))S.synth={...S.synth,loopStart:old.synth.loopStart,loopEnd:old.synth.loopEnd};}
  const info=S.noteEvent;const mi=S.midiInput||{on:0,off:0};set('midiIngress','LIVE MIDI IN '+mi.on+'/'+mi.off+(mi.last?' · '+mi.last:''));set('dropDebug',S.dropStatus||'DROP: waiting for file');const eventText=info?info.type+' '+info.n+' · '+(info.source.startsWith('midi')?'MIDI '+info.source.slice(4):info.source.startsWith('ui-key')?'Keys':'Piano')+' · '+info.result:'No notes';
  set('noteStatus',(S.nativeMode?'HQ GATE · ':'COMPATIBILITY · ')+(S.synth?.direction||'forward')+' · '+eventText+' · '+(S.heldCount||0)+' held / '+(S.voiceCount||0)+' voices'+(S.noteCounts?' · '+'ON/OFF '+S.noteCounts.on+'/'+S.noteCounts.off:''));
  if($('noteStatus'))$('noteStatus').title=(info?info.source+' · '+eventText:'MIDI note status')+' · counters describe events, not measured audio';
@@ -174,6 +352,7 @@ function apply(raw){try{const old=S;S=JSON.parse(raw);if(down!==null||markerDrag
  if($('normalize')){$('normalize').disabled=S.state!=='READY'||!S.duration; $('normalize').title='Normalise highlighted region once to -0.3 dBFS';}toggle('original',S.original);
  set('before',db(S.peakBefore));set('after',db(S.original?S.peakBefore:S.peakAfter)+' dBFS');
  for(const [id,k] of Object.entries({on:'threshold',off:'off',prems:'preMs',tailms:'tailMs',hold:'hold',minms:'minMs',maxlen:'maxLength',volume:'monitorDb',fadein:'fadeIn',fadeout:'fadeOut',root:'rootNote',midi:'midiChannel',prefix:'prefix'}))vset(id,S[k]);
+ syncIonThresholds();
  if(!$('on')?.thresholdDragging)set('startLabel','START '+S.threshold+' dB');if(!$('off')?.thresholdDragging)set('stopLabel','STOP '+S.off+' dB');
  set('folderPath',S.folder);if($('folderPath'))$('folderPath').title=S.folder;
  if($('split'))$('split').checked=S.split;
@@ -189,12 +368,12 @@ function apply(raw){try{const old=S;S=JSON.parse(raw);if(down!==null||markerDrag
 }catch(e){console.warn(e)}}
 function draw(c,mini){if(!c)return;let W=c.clientWidth,H=c.clientHeight,dpr=devicePixelRatio||1;if(!W||!H)return;
  c.width=W*dpr;c.height=H*dpr;let ctx=c.getContext('2d');ctx.scale(dpr,dpr);const top=mini?8:23,bot=H-(mini?7:22),l=mini?5:30,r=W-7,v0=S.viewA||0,v1=Math.max(v0+1,S.viewB||1),x=t=>l+(t-v0)/(v1-v0)*(r-l),sa=Math.max(l,x(S.start)),sb=Math.min(r,x(S.end));
- ctx.fillStyle='#181b16';ctx.fillRect(0,0,W,H);ctx.font='10px Arial';ctx.fillStyle='#b8b7a4';for(let j=0;j<=8;j++){let p=l+j*(r-l)/8;ctx.strokeStyle='#414436';ctx.beginPath();ctx.moveTo(p,top);ctx.lineTo(p,bot);ctx.stroke();if(!mini)ctx.fillText(((v0+(v1-v0)*j/8)/1000).toFixed(2)+'s',Math.min(p+2,W-30),15)}
+ ctx.fillStyle=canvasColour('#181b16');if(document.documentElement.dataset.skin==='ion'){const glow=ctx.createLinearGradient(0,0,W,H);glow.addColorStop(0,'#113b52');glow.addColorStop(.6,'#0a2639');glow.addColorStop(1,'#081b2b');ctx.fillStyle=glow;}ctx.fillRect(0,0,W,H);ctx.font='10px Arial';ctx.fillStyle=canvasColour('#b8b7a4');for(let j=0;j<=8;j++){let p=l+j*(r-l)/8;ctx.strokeStyle=canvasColour('#414436');ctx.beginPath();ctx.moveTo(p,top);ctx.lineTo(p,bot);ctx.stroke();if(!mini)ctx.fillText(((v0+(v1-v0)*j/8)/1000).toFixed(2)+'s',Math.min(p+2,W-30),15)}
  const capturing=['ARMED','ARMING','RECORDING','FINALIZING'].includes(S.state);
- if(!capturing&&S.duration&&sb>sa){ctx.fillStyle='#64502c99';ctx.fillRect(sa,top,sb-sa,bot-top)}
+ if(!capturing&&S.duration&&sb>sa){ctx.fillStyle=canvasColour('#64502c99');ctx.fillRect(sa,top,sb-sa,bot-top)}
  for(let ch=0;ch<(mini?1:2);ch++){let band=(bot-top)/(mini?1:2),mid=top+(ch+.5)*band;
- ctx.strokeStyle='#5f604d';ctx.beginPath();ctx.moveTo(l,mid);ctx.lineTo(r,mid);ctx.stroke();if(!mini){ctx.fillStyle='#b7b6a5';ctx.fillText(ch?'R':'L',9,mid+3)}
- for(let px=Math.ceil(l);px<r;px++){let n=Math.min(511,Math.floor((px-l)/(r-l)*512)),lo=0,hi=0;if(capturing){hi=live[Math.min(live.length-1,Math.floor((px-l)/(r-l)*live.length))]||0;lo=-hi}else{lo=bins[n*4+ch*2]||0;hi=bins[n*4+ch*2+1]||0}let amp=band*.43;ctx.strokeStyle=!capturing&&px>=sa&&px<=sb?'#f2ca82':'#a18a5c';ctx.beginPath();ctx.moveTo(px,mid-Math.min(band*.48,Math.max(.35,hi*amp)));ctx.lineTo(px,mid+Math.min(band*.48,Math.max(.35,-lo*amp)));ctx.stroke()}}
+ ctx.strokeStyle=canvasColour('#5f604d');ctx.beginPath();ctx.moveTo(l,mid);ctx.lineTo(r,mid);ctx.stroke();if(!mini){ctx.fillStyle=canvasColour('#b7b6a5');ctx.fillText(ch?'R':'L',9,mid+3)}
+ for(let px=Math.ceil(l);px<r;px++){let n=Math.min(511,Math.floor((px-l)/(r-l)*512)),lo=0,hi=0;if(capturing){hi=live[Math.min(live.length-1,Math.floor((px-l)/(r-l)*live.length))]||0;lo=-hi}else{lo=bins[n*4+ch*2]||0;hi=bins[n*4+ch*2+1]||0}let amp=band*.43;ctx.strokeStyle=!capturing&&px>=sa&&px<=sb?canvasColour('#f2ca82'):canvasColour('#a18a5c');ctx.beginPath();ctx.moveTo(px,mid-Math.min(band*.48,Math.max(.35,hi*amp)));ctx.lineTo(px,mid+Math.min(band*.48,Math.max(.35,-lo*amp)));ctx.stroke()}}
  if(!capturing&&S.duration){
   const g=markerLayout(c,mini,ctx);
   // The same marker model is drawn in both editor and compact waveform.
@@ -210,15 +389,15 @@ function draw(c,mini){if(!c)return;let W=c.clientWidth,H=c.clientHeight,dpr=devi
   ctx.font=g.font;
   for(const f of g.flags){
    ctx.fillStyle=f.colour;ctx.fillRect(f.tagX,f.y,f.w,g.h);
-   ctx.fillStyle='#20221e';ctx.fillText(f.label,f.tagX+3,f.y+g.h-3);
+   ctx.fillStyle=canvasColour('#20221e');ctx.fillText(f.label,f.tagX+3,f.y+g.h-3);
    // Connect a shifted flag to its true time position.
    if(!f.off&&(f.x<f.tagX||f.x>f.tagX+f.w)){
     ctx.strokeStyle=f.colour;ctx.beginPath();ctx.moveTo(Math.max(f.tagX,Math.min(f.tagX+f.w,f.x)),f.y+g.h);ctx.lineTo(f.x,f.y+g.h+2);ctx.stroke();
    }
   }
  }
- if(!mini&&!capturing&&S.slices?.length&&S.rate){for(let i=0;i<S.slices.length;i++){let xx=x(S.slices[i].a/S.rate*1000);if(xx<l||xx>r)continue;ctx.strokeStyle='#edb65d';ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bot);ctx.stroke();ctx.fillStyle='#edb65d';ctx.fillText(String(i+1),xx+2,top+11);}}
- if(!mini){ctx.fillStyle='#b7b6a5';ctx.fillText(capturing?'LIVE INPUT ENVELOPE':S.original?'ORIGINAL RECORDING':'EDITED SAMPLE · PRE-FADE / FX',l,bot+15);ctx.fillText('Drag flags or select · Scroll to zoom',Math.max(l,W-205),bot+15)}
+ if(!mini&&!capturing&&S.slices?.length&&S.rate){for(let i=0;i<S.slices.length;i++){let xx=x(S.slices[i].a/S.rate*1000);if(xx<l||xx>r)continue;ctx.strokeStyle=canvasColour('#edb65d');ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bot);ctx.stroke();ctx.fillStyle=canvasColour('#edb65d');ctx.fillText(String(i+1),xx+2,top+11);}}
+ if(!mini){ctx.fillStyle=canvasColour('#b7b6a5');ctx.fillText(capturing?'LIVE INPUT ENVELOPE':S.original?'ORIGINAL RECORDING':'EDITED SAMPLE · PRE-FADE / FX',l,bot+15);ctx.fillText('Drag flags or select · Scroll to zoom',Math.max(l,W-205),bot+15)}
 }
 let waveHeight=250,waveResizeDrag=null,waveHeightLoaded=false;
 function setWaveHeight(value){
@@ -275,6 +454,18 @@ for(let id of ['on','off'])if($(id)){
  e.addEventListener('pointerdown',()=>e.thresholdDragging=true);
  for(const event of ['pointerup','pointercancel','lostpointercapture'])e.addEventListener(event,()=>{e.thresholdDragging=false;e.blur?.()});
 }
+// ION substitutes two rotaries for the threshold range controls; the meter remains read-only visual feedback.
+(()=>{
+ const host=document.querySelector('#captureSettings .meter');if(!host)return;
+ const row=document.createElement('div');row.className='ion-thresholds';
+ for(const [id,title,def] of [['on','START dB',-24],['off','STOP dB',-48]]){
+  const source=$(id),label=document.createElement('label'),input=document.createElement('input');
+  label.textContent=title;input.type='number';input.id='ion_'+id;input.min=source.min;input.max=source.max;input.step=1;input.value=source.value;input.setAttribute('aria-label',title);
+  label.append(input);row.append(label);makeDial(input,{label:title==='START dB'?'Start threshold':'Stop level',def});
+  input.onchange=()=>{source.value=input.value;source.oninput?.();source.onchange?.();};
+ }
+ host.append(row);
+})();
 click('newTake',()=>send('newtake'));click('resetMidiDiag',()=>send('mididiagreset'));
 click('previous',()=>send('historyselect',Math.min(S.history.length,(S.historyIndex||0)+1)));click('next',()=>send('historyselect',Math.max(1,S.historyIndex-1)));
 let historySignature=null;
@@ -341,7 +532,7 @@ function markerLayout(c,mini,ctx){
   }
   return flags;
  }
- const flags=[...row(['start','end'],['S','E'],top,'#f8d18a',false),...row(['loopStart','loopEnd'],mini?['LS','LE']:['L START','L END'],top+h+2,'#b6e3a1',true)];
+ const flags=[...row(['start','end'],['S','E'],top,canvasColour('#f8d18a'),false),...row(['loopStart','loopEnd'],mini?['LS','LE']:['L START','L END'],top+h+2,canvasColour('#b6e3a1'),true)];
  return{flags,h,font,loopVisible:m.loopEnd>=v0&&m.loopStart<=v1,l,r,v0,v1};
 }
 function bindWaveWheel(c,mini){
@@ -594,7 +785,7 @@ function restoreEditorGroups(saved,validTabs){if(!saved||typeof saved!=='object'
 function clampGroupChoice(value,count){return Math.max(0,Math.min(Number.isInteger(value)?value:0,Math.max(0,count-1)));}
 function showSubgroups(name){const page=document.querySelector('.sam-page[data-page="'+name+'"]'),nav=$('subTabs');if(!page||!nav)return;const groups=Array.from(page.children).filter(g=>g.tagName!=='P');for(const note of Array.from(page.children).filter(g=>g.tagName==='P')){if(groups.length)groups[groups.length-1].append(note);}const choice=clampGroupChoice(groupChoice[name],groups.length);groupChoice[name]=choice;nav.replaceChildren();groups.forEach((g,i)=>{const title=g.querySelector('h3')?.textContent|| (g.id==='captureSettings'?'Threshold & recording':g.id==='editControls'?'Selection edits':g.id==='slicePads'?'Slice pads':g.id==='zoneTable'?'Region list':'Regions');const b=btn(title,()=>{groupChoice[name]=i;send('uipage',{...groupChoice});showSubgroups(name)},i===choice?'active':'');nav.append(b);g.hidden=i!==choice;});drawEnvelopeDetail();}
 function bindRoll(c){const unit=e=>Math.max(0,Math.min(1,(e.clientX-c.getBoundingClientRect().left)/c.getBoundingClientRect().width));c.onpointerdown=e=>{if(!S.rollActive||S.rollJob)return;rollDrag=unit(e);rollSel=[rollDrag,rollDrag];c.setPointerCapture(e.pointerId);drawRoll()};c.onpointermove=e=>{if(rollDrag===null)return;const t=unit(e);rollSel=[Math.min(t,rollDrag),Math.max(t,rollDrag)];drawRoll()};c.onpointerup=e=>{if(rollDrag===null)return;c.onpointermove(e);rollDrag=null;if(rollSel[1]-rollSel[0]<.002)rollSel=[0,1];drawRoll()};c.onpointercancel=()=>{rollDrag=null;rollSel=[0,1];drawRoll()}}
-function drawRoll(){const c=$('rollingWave');if(!c||!c.clientWidth||!c.clientHeight)return;const W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);x.fillStyle='#191c17';x.fillRect(0,0,W,H);x.fillStyle='#7a623f88';x.fillRect(rollSel[0]*W,0,(rollSel[1]-rollSel[0])*W,H);const p=S.rollPeaks||[];for(let ch=0;ch<2;ch++){const mid=H*(.25+ch*.5);x.strokeStyle='#535548';x.beginPath();x.moveTo(0,mid);x.lineTo(W,mid);x.stroke();for(let j=0;j<p.length/2;j++){const v=p[j*2+ch]*H*.22,xx=j*W/(p.length/2);x.strokeStyle='#edc480';x.beginPath();x.moveTo(xx,mid-v);x.lineTo(xx,mid+v);x.stroke()}}}
+function drawRoll(){const c=$('rollingWave');if(!c||!c.clientWidth||!c.clientHeight)return;const W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);x.fillStyle=canvasColour('#191c17');x.fillRect(0,0,W,H);x.fillStyle=canvasColour('#7a623f88');x.fillRect(rollSel[0]*W,0,(rollSel[1]-rollSel[0])*W,H);const p=S.rollPeaks||[];for(let ch=0;ch<2;ch++){const mid=H*(.25+ch*.5);x.strokeStyle=canvasColour('#535548');x.beginPath();x.moveTo(0,mid);x.lineTo(W,mid);x.stroke();for(let j=0;j<p.length/2;j++){const v=p[j*2+ch]*H*.22,xx=j*W/(p.length/2);x.strokeStyle=canvasColour('#edc480');x.beginPath();x.moveTo(xx,mid-v);x.lineTo(xx,mid+v);x.stroke()}}}
 function envelopePoints(p,prefix,W,H){
  const at=n=>Math.log1p(Math.max(0,Number(n)||0))/Math.log(5001);
  const x0=16,x1=W-16,y0=H-14,y1=12,dx=x1-x0,dy=y0-y1;
@@ -603,12 +794,12 @@ function envelopePoints(p,prefix,W,H){
 }
 function paintEnvelope(c,prefix,detail){
  if(!c||!c.clientWidth||!c.clientHeight)return;const W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1,p=S.synth||{ampAttack:0,ampHold:0,ampDecay:0,ampSustain:100,ampRelease:20};
- c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);x.fillStyle='#191c17';x.fillRect(0,0,W,H);
+ c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);x.fillStyle=canvasColour('#191c17');x.fillRect(0,0,W,H);
  const points=envelopePoints(p,prefix,W,H);
- x.strokeStyle='#484b40';x.lineWidth=1;for(let i=0;i<=4;i++){const yy=12+i*(H-26)/4;x.beginPath();x.moveTo(16,yy);x.lineTo(W-16,yy);x.stroke()}for(let i=0;i<=4;i++){let xx=16+i*(W-32)/4;x.beginPath();x.moveTo(xx,12);x.lineTo(xx,H-14);x.stroke()}
- x.fillStyle='#8f6b3450';x.beginPath();points.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill();
- x.strokeStyle='#edc480';x.lineWidth=detail?2:1.5;x.beginPath();points.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();
- if(detail){x.fillStyle='#edc480';for(const [a,b] of points.slice(1,-1)){x.beginPath();x.arc(a,b,3.5,0,Math.PI*2);x.fill()}x.font='10px sans-serif';x.fillStyle='#c0b69f';x.fillText('SHAPE',18,H-3);}
+ x.strokeStyle=canvasColour('#484b40');x.lineWidth=1;for(let i=0;i<=4;i++){const yy=12+i*(H-26)/4;x.beginPath();x.moveTo(16,yy);x.lineTo(W-16,yy);x.stroke()}for(let i=0;i<=4;i++){let xx=16+i*(W-32)/4;x.beginPath();x.moveTo(xx,12);x.lineTo(xx,H-14);x.stroke()}
+ x.fillStyle=canvasColour('#8f6b3450');x.beginPath();points.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill();
+ x.strokeStyle=canvasColour('#edc480');x.lineWidth=detail?2:1.5;x.beginPath();points.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke();
+ if(detail){x.fillStyle=canvasColour('#edc480');for(const [a,b] of points.slice(1,-1)){x.beginPath();x.arc(a,b,3.5,0,Math.PI*2);x.fill()}x.font='10px sans-serif';x.fillStyle=canvasColour('#c0b69f');x.fillText('SHAPE',18,H-3);}
 }
 function bindEnvelopeGraph(c){
  const prefix={'Amplitude envelope':'amp','Filter envelope':'fe','Pitch envelope':'pe','Aux envelope':'aux'}[c.dataset.env];
@@ -751,7 +942,7 @@ bus.addEventListener('meter',([db,time,notes,h,v,on,off,pos])=>{
 });
 bus.addEventListener('rolling',([seconds,p])=>{S.rollSeconds=seconds;S.rollPeaks=p;drawRoll();document.querySelectorAll('.rollSave').forEach(b=>b.disabled=!S.rollActive||seconds<.05);set('rollingTime',seconds.toFixed(1)+' s')});
 bus.addEventListener('wave',data=>{peaks=bins=data;drawAll()});
-const map={uipage:'editorGroups',waveheight:'waveformHeight',prems:'preMs',tailms:'tailMs',minms:'minMs',maxlen:'maxLength',inputgain:'inputGainDb',inputmonitor:'inputMonitoring',autorearm:'autoEnabled',capturefx:'captureFX',uiroot:'rootNote',uichannel:'midiChannel',uivolume:'monitorDb',uiscope:'scope',uioriginal:'original',uitab:'editorTab',fadein:'fadeIn',fadeout:'fadeOut',hold:'hold',threshold:'threshold',off:'off',prefix:'prefix',rollenable:'rollActive',rollnorm:'rollNorm',rolllength:'rollLimit',resamplemode:'resampleMode',sliceenable:'sliceOn',zoneenable:'zoneOn'};
+const map={uiskin:'skin',uipage:'editorGroups',waveheight:'waveformHeight',prems:'preMs',tailms:'tailMs',minms:'minMs',maxlen:'maxLength',inputgain:'inputGainDb',inputmonitor:'inputMonitoring',autorearm:'autoEnabled',capturefx:'captureFX',uiroot:'rootNote',uichannel:'midiChannel',uivolume:'monitorDb',uiscope:'scope',uioriginal:'original',uitab:'editorTab',fadein:'fadeIn',fadeout:'fadeOut',hold:'hold',threshold:'threshold',off:'off',prefix:'prefix',rollenable:'rollActive',rollnorm:'rollNorm',rolllength:'rollLimit',resamplemode:'resampleMode',sliceenable:'sliceOn',zoneenable:'zoneOn'};
 const cfg=x=>{Object.assign(M,x);post('cfg',x)};
 const slice=(start,end)=>({start,end,a:start*M.rate/1000,pitch:0,pan:0,level:0,attack:0,release:20,choke:0,reverse:false});
 window.tgDispatch=(k,...args)=>{
