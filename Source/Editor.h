@@ -56,6 +56,11 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    {const ScopedLock lock(p.getCallbackLock());p.hwIndex=idx;p.hwChannel=j;p.changed=true;}
    return;
   }
+  if(k=="zonerelink"){
+   int slot=int(a);if(slot<0||slot>=16)return;
+   chooser=std::make_unique<FileChooser>("Relink mapped sample",p.folder,"*.wav;*.aif;*.aiff;*.flac");
+   chooser->launchAsync(FileBrowserComponent::openMode|FileBrowserComponent::canSelectFiles,[this,slot](const FileChooser& c){auto f=c.getResult();if(f!=File())p.relinkZone(slot,f);});return;
+  }
   if(k=="uiimport"||k=="uibrowse"||k=="relink"){
    bool dir=k=="uibrowse",relink=k=="relink";
    chooser=std::make_unique<FileChooser>(dir?"WAV destination":relink?"Relink original sample":"Import audio",p.folder,dir?"":"*.wav;*.aif;*.aiff;*.flac");
@@ -80,7 +85,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    p.changed=true;drop.reset();return;
   }
   if(k=="uidrag"){
-   auto [lo,hi]=p.selection();auto f=name=="full"?p.source:name=="processed"?p.processed:p.render(lo,hi,false,false);
+   auto [lo,hi]=p.selection();auto f=name=="full"?p.originalDragFile():name=="processed"?p.processed:p.render(lo,hi,false,false);
    if(f.existsAsFile())DragAndDropContainer::performExternalDragDropOfFiles({f.getFullPathName()},false,&browser);
    return;
   }
@@ -116,6 +121,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   if(!p.changed.exchange(false)&&mode==last)return;
   last=mode;
   auto info=JSON::parse("{}");auto* d=info.getDynamicObject();d->setProperty("types",strings(p.hw.names));d->setProperty("channels",strings(p.hw.channels));d->setProperty("type",p.hwIndex);d->setProperty("channel",p.hwChannel);d->setProperty("error",p.hwIndex==0&&!p.getTotalNumInputChannels()?"AU input unavailable. Choose hardware":p.hw.error);
+  Array<var> historyAvailable;auto history=m["history"];for(int i=0;i<history.size();i++)historyAvailable.add(File(history[i].toString()).existsAsFile());p.set("historyAvailable",var(historyAvailable));
   p.set("routingInfo",info);p.set("state",mode==1?"ARMED":mode==2||mode==3?"RECORDING":n?"READY":"IDLE");p.set("status",p.status);p.set("dropStatus",p.status);
   StringArray presets;for(auto f:p.home.getChildFile("Presets").findChildFiles(File::findFiles,false,"*.json"))presets.add(f.getFileNameWithoutExtension());
   p.set("presetNames",strings(presets));emit("snapshot",JSON::toString(m,true));
