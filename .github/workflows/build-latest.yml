@@ -1,0 +1,54 @@
+name: Build Latest Version - J05
+run-name: TG Capture J05 (v0.2.3) - manual build
+on:
+  workflow_dispatch:
+concurrency:
+  group: tg-capture-au
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Pinned to the exact reviewed J05 source; main stays on the recovery source.
+          ref: 7f92b50985560c2acec3951390f23df926ee57e3
+          persist-credentials: false
+      - name: Build and test sampler engine
+        run: |
+          cmake -S . -B unit -DENGINE_ONLY=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build unit --parallel 3
+          ctest --test-dir unit --output-on-failure
+      - name: Waveform resize regression
+        run: |
+          node Tests/WaveformResize.js
+          node Tests/ScreenRecall.js
+      - name: Build JUCE AU
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+          cmake --build build --config Release --target TGCapture_AU --parallel 3
+      - name: Verify and package Apple Silicon bundles
+        run: |
+          mkdir -p package
+          cp J05_Checklist.html README.md package/
+          for item in "AU/TG Capture.component"; do
+            bundle="build/TGCapture_artefacts/Release/$item"
+            lipo "$bundle/Contents/MacOS/TG Capture" -verify_arch arm64
+            codesign --force --sign - "$bundle"
+            codesign --verify --strict "$bundle"
+            ditto "$bundle" "package/${item#*/}"
+          done
+          ditto -c -k --keepParent package TG-Capture-J05-AU-arm64.zip
+      - name: Validate AU and open editor twice in disposable Mac host
+        timeout-minutes: 3
+        run: bash Tests/validate.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TG-Capture-J05-AU-macOS
+          path: TG-Capture-J05-AU-arm64.zip
+          if-no-files-found: error
+          retention-days: 7
+
