@@ -148,7 +148,7 @@ struct Instrument : AudioProcessor, private Timer {
             if(inputs&&(rolling||rec.mode!=tg::Recorder::idle||rec.pre>0))rec.frame(x,y,high,low);
         }
         elapsed=rec.length;
-        for(auto& v:engine.voices)if(v.note>=0)head=float(v.pos/engine.wave.size());
+        for(auto& v:engine.voices)if(v.note>=0&&v.region.zone<0&&engine.wave.size()>0)head=float(v.pos/engine.wave.size());
         cursor=head;state=int(rec.mode);meter=std::max(peak,meter.load()*.91f);midi.clear();
     }
     void timerCallback()override{
@@ -200,3 +200,4 @@ struct Instrument : AudioProcessor, private Timer {
 #include "Editor.h"
 AudioProcessorEditor* Instrument::createEditor(){return new AlloyEditor(*this);}
 AudioProcessor* JUCE_CALLTYPE createPluginFilter(){return new Instrument();}
+
