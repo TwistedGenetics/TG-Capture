@@ -1,7 +1,8 @@
 name: TG Capture Mac
 run-name: TG Capture J07 · ${{ github.ref_name }}
 on:
-  workflow_dispatch:
+  push:
+    branches: ['build/j07-arm64-0e0f370']
 concurrency:
   group: tg-capture-au
   cancel-in-progress: false
@@ -9,6 +10,7 @@ permissions:
   contents: read
 jobs:
   mac:
+    if: github.event.before == '0e0f370a43f3213004bfb8e93af7f1d41cbb9107'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
