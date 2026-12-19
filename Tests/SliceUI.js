@@ -24,6 +24,6 @@ nodes.slicePadsQuick.children[1].click();assert.deepEqual(events.at(-1),['slices
 assert(nodes.sliceCountStatus.textContent.includes('3 slices · Slice mode ON'));
 S.slices=[];S.sliceOn=false;vm.runInContext('samSync()',env);assert.equal(nodes.slicePadsQuick.children.length,0);
 assert(src.includes("g.append(quickPads,btn('Preview selected'"));
-assert(src.includes("sliceMarkerPositions(S.slices,S.rate,v0,v1,l,r)"));
+assert(src.includes("sliceMarkerPositions(movingCut?.next?.slices||S.slices,S.rate,v0,v1,l,r)"));
 assert(actions.includes('set("sliceOn",!list.isEmpty());set("zoneOn",false)'));
 console.log('Slice UI regression checks passed: native/legacy marker schema, zoom, visible pads, selection, mode feedback');

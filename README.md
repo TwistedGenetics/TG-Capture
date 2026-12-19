@@ -1,4 +1,4 @@
-# TG Capture J06 — Advanced Sampler
+# TG Capture J07 • AU development candidate 0.2.6
 
 Development build for Apple Silicon. JUCE 8.0.10, AU instrument only. No Max or helper required.
 
@@ -19,6 +19,16 @@ This is a development port. Selectable 4–32 voices, eight by default, up to 60
 GitHub Actions workflow_dispatch builds the AU. Portable tests can be run using CMake with ENGINE_ONLY=ON.
 
 
-J06: choose ALLOY or ION in the Skin selector; ION uses illuminated rotary dials. Use Edit → Sample-accurate selection for frame markers and stereo zero snap; use Playback → Audition loop / Stop audition. Slice generation uses full-resolution stereo audio independent of zoom. Use Update slice from selection or Delete selected slice for explicit changes. Settings → Embed sample audio and Relink original sample restore missing files; use Relink on each mapped zone. Relinking checks saved frame count/rate when available, not content identity. Removing a take history entry never deletes its WAV.
+## Layout 02
 
-J06a (0.2.5): generate slices on the Slices page; the number and pads appear immediately, as do numbered waveform boundaries. Slice mode switches on automatically. Pad labels show the actual MIDI note number; click to select and use Preview selected to hear it. In Multisample, highlight audio, enter root and key/velocity range (or Use root as single key), click Add highlighted audio; mapping switches on and View mapped zones shows the saved region list. Slice and multisample modes are mutually exclusive.
+The eight main tabs are Capture, Playback, Envelopes, Filters, Slice, Multisample, Modulation and FX. Presets are available in the footer. Playback contains Controls, Edit, Pitch & level, Loop and Engine. Edit opens Selection, Process, Frames and Analysis. Both skins share the same controls.
+
+Capture displays a rolling stereo peak history while armed or recording. MAX sets start and MIN sets stop. The full drag handle uses the original file. The other handle renders the selected edit. A recovered embedded source is written as a temporary WAV for full drag.
+
+Slice supports double-click to divide, drag to move, right-click or Delete to merge into the previous slice, and Undo marker. Shift-drag selects a range. The first marker is fixed. A marker needs at least four frames on each side.
+
+Multisample accepts one WAV per drop on the keyboard. For imported bytes the limit is 64 MiB per drop. Drop on an occupied key to inherit its range and root. Map selection adds the highlighted audio instead. Key limits and root changes are shared across a matching range. Velocity limits are per layer. Split velocity divides 1–127 evenly. Stack all restores the full range. There are 16 sample slots overall and up to three simultaneous layers per note. Layers share the existing voice budget. Use poly mode and at least four voices for a three-layer instrument. Mono plays the first match. Back up older sessions with overlapping zones before opening them, since all matching layers can now sound.
+
+## Verification
+
+The J07 checklist covers host acceptance. macOS compilation, auval and Live checks are pending. For a manual GitHub Actions build, select the J07 branch in the TG Capture Mac workflow. The pinned J06a workflow on main builds the older version.

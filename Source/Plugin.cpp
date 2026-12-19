@@ -2,6 +2,7 @@
 #include <juce_gui_extra/juce_gui_extra.h>
 #include "BinaryData.h"
 #include "Input.h"
+#include "InputTrace.h"
 
 #include "Engine.h"
 #include "ProjectState.h"
@@ -27,6 +28,7 @@ struct Instrument : AudioProcessor, private Timer {
     float threshold=-24, floorDb=-48;
     bool monitor=false,monitorWasAllowed=false;
     Hardware hw;
+    tg::InputTrace trace;
     var model=JSON::parse(R"tg({"scope":"selection","editorTab":"capture","editorGroups":{},"embedAudio":true,"uiScale":100,"waveformHeight":250,"inputMonitoring":true,"rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","edits":[],"history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
     File home=File::getSpecialLocation(File::userMusicDirectory).getChildFile("TG Capture");
     File folder=home,processed;
@@ -58,7 +60,7 @@ struct Instrument : AudioProcessor, private Timer {
         return b.getMainOutputChannelSet()==AudioChannelSet::stereo()&&b.getMainInputChannelSet().size()<=2;
     }
     void prepareToPlay(double sr,int)override{
-        engine.sr=sr;engine.reset();rec.setup(sr);configure();state=0;command=0;lastMidiBlocked=lastExternalCapture=false;
+        engine.sr=sr;engine.reset();rec.setup(sr);trace.setup(sr);configure();state=0;command=0;lastMidiBlocked=lastExternalCapture=false;
     }
     void releaseResources()override{engine.reset();}
     bool load(File path,bool keep=false){
@@ -207,7 +209,7 @@ struct Instrument : AudioProcessor, private Timer {
             }
             L[i]=jlimit(-1.f,1.f,L[i]);R[i]=jlimit(-1.f,1.f,R[i]);
             if(resample){x=L[i];y=R[i];}
-            peak=std::max(peak,std::max(std::abs(x),std::abs(y)));
+            trace.push(x,y);peak=std::max(peak,std::max(std::abs(x),std::abs(y)));
             if(inputs&&(rolling||rec.mode!=tg::Recorder::idle||rec.pre>0))rec.frame(x,y,high,low);
         }
         elapsed=rec.length;

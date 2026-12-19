@@ -76,12 +76,15 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    if(k=="favselect"&&int(a)>p.model["favourites"].size())return;
    p.folder=k=="defaultfolder"||int(a)<1?p.home:File(p.model["favourites"][int(a)-1].toString());p.set("folder",p.folder.getFullPathName());p.changed=true;return;
   }
-  if(k=="dropcandidate"){File f=name.startsWith("file:")?URL(name).getLocalFile():File(name);if(p.load(f))p.remember(f);p.changed=true;return;}
+  if(k=="dropcandidate"){File f=name.startsWith("file:")?URL(name).getLocalFile():File(name);if(v.size()>2&&int(v[2])>=0)p.dropZone(f,int(v[2]));else if(p.load(f))p.remember(f);p.changed=true;return;}
   if(k=="dropbegin"){drop.reset();return;}
   if(k=="dropchunk"){if(v.size()>=4&&drop.getDataSize()<67108864)Base64::convertFromBase64(drop,v[3].toString());return;}
   if(k=="dropend"){
    auto dir=p.home.getChildFile("Imports");dir.createDirectory();auto f=dir.getChildFile(Uuid().toString()+".wav");
-   if(f.replaceWithData(drop.getData(),drop.getDataSize())&&p.load(f))p.remember(f);else f.deleteFile();
+   if(f.replaceWithData(drop.getData(),drop.getDataSize())){
+    if(v.size()>2&&int(v[2])>=0){if(!p.dropZone(f,int(v[2])))f.deleteFile();}
+    else if(p.load(f))p.remember(f);else f.deleteFile();
+   }else f.deleteFile();
    p.changed=true;drop.reset();return;
   }
   if(k=="uidrag"){
@@ -99,6 +102,16 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   {const ScopedLock lock(p.getCallbackLock());for(auto& v:p.engine.voices)if(v.note>=0){++voices;if(v.held&&!v.preview){notes.add(v.note);++held;}}}
   Array<var> meter{Decibels::gainToDecibels(p.meter.load(),-90.f),mode==2||mode==3?double(p.elapsed)/p.engine.sr:double(m["duration"])*.001,var(notes),held,voices,p.midiOn.load(),p.midiOff.load(),p.cursor.load()};
   emit("meter",meter);
+  if(mode>=1&&mode<=3){
+   tg::InputTrace copy;
+   {const ScopedLock guard(p.getCallbackLock());copy=p.trace;}
+   Array<var> trace;trace.ensureStorageAllocated(2048);
+   for(int i=0;i<512;++i){
+    const auto& q=copy.columns[(copy.next+i)%512];
+    trace.add(q.lmin);trace.add(q.lmax);trace.add(q.rmin);trace.add(q.rmax);
+   }
+   emit("trace",trace);
+  }
   if(p.rolling&&++clock%6==0){
    Array<var> peaks;peaks.ensureStorageAllocated(512);double seconds=0;
    {const ScopedLock lock(p.getCallbackLock());auto& rec=p.rec;int length=jmin(rec.filled,int(double(m["rollLimit"])*p.engine.sr));seconds=length/p.engine.sr;

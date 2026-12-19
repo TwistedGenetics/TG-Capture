@@ -84,15 +84,27 @@ struct Engine {
     void reset(){voices={};fx.tail=0;for(auto& e:env)e.v=e.step=0,e.held=false;filt[0]={};filt[1]={};}
     void on(int n,float velocity,int ch=1,bool preview=false,bool loopPreview=false){
         Region reg;reg.a=p.start;reg.b=p.end;reg.root=p.root;reg.attack=p.attack;reg.release=p.release;reg.reverse=p.reverse;
-        if((mappingActive||nr)&&!preview){int i=0;for(;i<nr;i++){auto& q=regions[i];if(n>=q.low&&n<=q.high&&velocity*127+.01>=q.vmin&&velocity*127-.01<=q.vmax){reg=q;break;}}if(i==nr)return;}
-        if(reg.zone>=int(zones.size()))return;
-        auto& sample=reg.zone<0?wave:zones[reg.zone];if(sample.size()<4)return;
+        // Resolve all layers first. No allocation, sorting or sample copies on the audio thread.
+        std::array<Region,3> matches{};int layers=0;
+        if((mappingActive||nr)&&!preview){
+            for(int i=0;i<nr&&layers<3;++i){
+                const auto& q=regions[i];
+                if(n<q.low||n>q.high||velocity*127+.01<q.vmin||velocity*127-.01>q.vmax)continue;
+                if(q.zone>=int(zones.size())||(q.zone<0?wave:zones[q.zone]).size()<4)continue;
+                matches[layers++]=q;
+                if(q.zone<0)break;
+            }
+        }else if(wave.size()>=4)matches[layers++]=reg;
+        if(!layers)return;
+        const int voiceLimit=std::clamp(p.limit,1,maxVoices);
+        layers=std::min(layers,voiceLimit);
+        const int countUnison=preview?1:std::clamp(p.unison,1,voiceLimit/layers);
+        const uint64_t noteGroup=count+1;
         bool first=!keys();Voice prev;for(auto& u:voices)if(u.held&&u.age>=prev.age)prev=u;
         if(!preview){for(auto& l:lfos)if(l.retrig)l.phase=0;for(auto& e:env)e.on(first);lastKey=n-p.root;lastV=velocity;}
+        for(int layer=0;layer<layers;++layer){
+        reg=matches[layer];auto& sample=reg.zone<0?wave:zones[reg.zone];
         if(reg.choke)for(auto& u:voices)if(u.region.choke==reg.choke)u={};
-        const int voiceLimit=std::clamp(p.limit,1,maxVoices);
-        const int countUnison=preview?1:std::clamp(p.unison,1,voiceLimit);
-        const uint64_t noteGroup=count+1;
         for(int j=0;j<countUnison;j++){
         Voice* v=nullptr;
         for(auto& x:voices){
@@ -105,6 +117,7 @@ struct Engine {
         if(loopPreview){v->pos=std::clamp((reg.a+(reg.b-reg.a)*p.lo)*sample.size(),0.,double(sample.size()-2));v->dir=1;}
         v->speed=sample.rate/sr*(preview?1:std::exp2((n-reg.root+reg.tune+(j-(countUnison-1)*.5)*p.detune*.01)/12.));
         if(!preview&&!first&&!p.retrigger){v->amp=prev.amp;v->stage=prev.stage;v->elapsed=prev.elapsed;}else if(preview||reg.attack<=0){v->amp=1;v->stage=preview?2:1;}
+    }
     }
     }
     void off(int n,int ch=1){release(n,ch);if(!keys())for(auto& e:env)e.off(sr);}

@@ -82,6 +82,33 @@ File render(int a,int b,bool effects,bool save){
  if(!wr||!wr->writeFromAudioSampleBuffer(data,0,len))return {};
  return f;
 }
+bool layerAvailable(int low,int high){
+ auto zones=model["zones"];
+ if(zones.size()>=16){status="All 16 sample slots are occupied";changed=true;return false;}
+ for(int note=low;note<=high;++note){
+  int count=0;
+  for(int i=0;i<zones.size();++i)if(int(zones[i]["low"])<=note&&int(zones[i]["high"])>=note)++count;
+  if(count>=3){status="Three layers already assigned to MIDI "+String(note);changed=true;return false;}
+ }
+ return true;
+}
+bool dropZone(const File& f,int note){
+ if(note<0||note>127)return false;
+ int low=note,high=note,root=note;auto zones=model["zones"];
+ for(int i=0;i<zones.size();++i)if(int(zones[i]["low"])<=note&&note<=int(zones[i]["high"])){
+  low=zones[i]["low"];high=zones[i]["high"];root=zones[i]["root"];break;
+ }
+ if(low<0||high>127||!layerAvailable(low,high))return false;
+ tg::Sample sample;if(!readZone(f,sample)){status="Cannot read dropped WAV";changed=true;return false;}
+ int slot=0;for(int i=0;i<zones.size();++i)if(int(zones[i]["slot"])==slot){++slot;i=-1;}
+ auto z=JSON::parse(R"({"ready":true,"vlo":1,"vhi":127})");auto* d=z.getDynamicObject();
+ d->setProperty("slot",slot);d->setProperty("low",low);d->setProperty("high",high);d->setProperty("root",root);
+ d->setProperty("name",f.getFileName());d->setProperty("path",f.getFullPathName());
+ d->setProperty("frames",sample.size());d->setProperty("rate",sample.rate);
+ {const ScopedLock lock(getCallbackLock());engine.reset();engine.zones[slot]=std::move(sample);
+  zones.getArray()->add(z);set("zones",zones);set("zoneOn",true);set("sliceOn",false);configure();}
+ status="Layer mapped to MIDI "+String(low)+" – "+String(high);changed=true;return true;
+}
 void action(String k,var v){
  var a=argument(v,1),b=argument(v,2);String name=a.toString();
  auto [lo,hi]=selection();auto& w=engine.wave;
@@ -112,9 +139,10 @@ void action(String k,var v){
   if(!f.existsAsFile()){status="Cannot save WAV";return;}
   if(k=="newtake"){remember(f);load(f);}else{processed=f;set("processedReady",true);status="Drag prepared WAV";}return;
  }
- if(k=="zoneadd"&&v.size()==6&&model["zones"].size()<16){
+ if(k=="zoneadd"&&v.size()==6){
   int root=v[1],low=v[2],high=v[3],vlo=v[4],vhi=v[5];
   if(root<0||root>127||low<0||high>127||low>high||vlo<1||vhi>127||vlo>vhi){status="Invalid key or velocity range";return;}
+  if(!layerAvailable(low,high))return;
   auto f=render(lo,hi,false,true);if(!f.existsAsFile()){status="Cannot save mapped WAV; check selection and WAV destination";return;}
   tg::Sample stored;if(!readZone(f,stored)){status="Cannot read saved mapped WAV";return;}
   auto z=JSON::parse(R"({"ready":true})");int slot=0;

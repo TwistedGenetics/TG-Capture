@@ -56,6 +56,14 @@ int main(){
     // Mapped sample playback must not depend on the presence of a main WAV.
     e.zones[0]=e.wave;e.wave={};e.nr=1;e.regions[0].zone=0;
     e.on(60,1);CHECK(e.voices[0].note==60);tick(32);e.reset();
+    const auto savedUnison=e.p.unison;e.p.unison=1;
+    for(int i=0;i<4;++i){e.regions[i]=e.regions[0];e.zones[i]=e.zones[0];e.regions[i].zone=i;e.regions[i].vmin=1+i*20;}
+    e.nr=4;e.on(60,1);CHECK(e.voices[2].region.zone==2&&e.voices[3].note==-1);
+    CHECK(e.voices[0].group==e.voices[2].group);e.on(60,1);e.off(60);
+    CHECK(!e.voices[0].held&&!e.voices[2].held&&e.voices[3].held);e.off(60);CHECK(!e.keys());
+    e.reset();e.on(60,10.f/127);CHECK(e.voices[0].held&&!e.voices[1].held);
+    e.reset();e.p.unison=4;e.on(60,1);CHECK(e.voices[5].region.zone==2&&!e.voices[6].held);
+    e.reset();e.p.unison=savedUnison;
     e.wave=e.zones[0];e.nr=0;
     CHECK(e.wave.left==original);
     e.reset();e.p.limit=8;e.p.unison=4;e.p.mode=0;e.on(60,1);e.p.unison=1;e.off(60);
