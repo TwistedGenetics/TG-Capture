@@ -52,7 +52,8 @@ grep -Fq 'AU VALIDATION SUCCEEDED' "$RUNNER_TEMP/tg-auval.txt" || {
   echo "::error::auval did not report success"
   exit 1
 }
-xcrun clang++ -std=c++17 -fobjc-arc Tests/OpenAU.mm -framework Cocoa -framework AudioUnit -framework AudioToolbox -o "$RUNNER_TEMP/openAU"
+mkdir -p screens
+xcrun clang++ -std=c++17 -fobjc-arc Tests/OpenAU.mm -framework WebKit -framework Cocoa -framework AudioUnit -framework AudioToolbox -o "$RUNNER_TEMP/openAU"
 "$RUNNER_TEMP/openAU" | tee "$RUNNER_TEMP/tg-editor-test.txt"
 grep -Fq 'Editor cycle 1 completed' "$RUNNER_TEMP/tg-editor-test.txt"
 grep -Fq 'Editor cycle 2 completed' "$RUNNER_TEMP/tg-editor-test.txt"

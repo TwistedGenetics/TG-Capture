@@ -14,3 +14,27 @@ for(let hz of [44100,48000,96000]){
 const zones=Array.from({length:3},()=>({low:40,high:50}));
 assert(ctx.validLayers(zones));assert(!ctx.validLayers([...zones,{low:50,high:65}]));assert(ctx.validLayers([...zones,{low:51,high:65}]));
 console.log('J07 scripts, manual boundaries and overlap limits passed');
+// Regression: J07 drew before activeTab existed, aborting the entire first script.
+assert(s.indexOf("let activeTab=")<s.indexOf('function draw(c,mini)'));
+assert(!s.includes('bind();drawAll();'));
+assert(s.indexOf('arrangeStudio();')<s.indexOf("drawAll();post('init')"));
+const boot={};vm.createContext(boot);
+const state=fs.readFileSync(__dirname+'/CheckView.h','utf8');
+for(const [,code] of state.matchAll(/R"JS\(([\s\S]*?)\)JS"/g))new vm.Script(code);
+const wav=Buffer.alloc(96044);wav.write('RIFF');wav.write('WAVE',8);
+const chunks=[],nodes={};
+const env={send:(...a)=>chunks.push(a),set:()=>{},btoa:s=>Buffer.from(s,'binary').toString('base64'),setTimeout};
+vm.createContext(env);
+vm.runInContext(s.slice(s.indexOf('let dropInFlight='),s.indexOf("for(const id of ['wave','stripWave'])if($(id)){const w=")),env);
+(async()=>{
+for(const note of [-1,48]){
+ chunks.length=0;
+ await env.dropWav({preventDefault(){},dataTransfer:{files:[{name:'test.wav',size:wav.length,arrayBuffer:()=>wav}],getData:()=> 'file:///placeholder.wav'}},note);
+ assert.equal(chunks[0][0],'dropbegin');assert.equal(chunks.at(-1)[0],'dropend');assert.equal(chunks.at(-1)[2],note);
+ assert(Buffer.concat(chunks.slice(1,-1).map(a=>Buffer.from(a[3],'base64'))).equals(wav));
+}
+console.log('J07b startup sequence and WAV byte transfer passed');
+})().catch(e=>{console.error(e);process.exitCode=1});
+
+assert(s.indexOf("$('waveResize').after(rail)")>0);
+assert(s.indexOf("$('waveResize').after(rail)")<s.indexOf("rail.append("));

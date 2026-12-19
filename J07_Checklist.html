@@ -1,6 +1,6 @@
-<!doctype html><meta charset=utf-8><title>TG Capture • J07 AU checks</title>
+<!doctype html><meta charset=utf-8><title>TG Capture • J07b AU checks</title>
 <style>body{background:#10141b;color:#e0ebf3;max-width:820px;margin:40px auto;font:16px/1.55 system-ui;padding:0 24px}b,h2{color:#61dcfc}article{background:#1e2936;padding:14px;margin:9px 0;border-radius:8px}select,button,textarea{font:inherit;background:#293d50;border:1px solid #587087;color:white;padding:7px;border-radius:6px}select{float:right;margin-left:12px}textarea{width:96%;height:100px}header{position:sticky;top:0;background:#10141b;padding:15px 0}button{float:right;cursor:pointer}</style>
-<h1>TG Capture • J07 AU</h1>Use a disposable Live set and keep your J06a component backed up. Begin at 100% scale with an external input and a short drum break. These are new checks. All nine tests you reported for J06a passed.
+<h1>TG Capture • J07b AU</h1>Use a disposable Live set and keep your J06a component backed up. Begin at 100% scale with an external input and a short drum break. These are new checks. All nine tests you reported for J06a passed.
 <header><button onclick="report()">Save results</button><b id=total></b></header><main></main><textarea id=notes placeholder="Live and macOS versions, interface, steps to reproduce failures"></textarea>
 <script>
 const sections={
@@ -9,10 +9,10 @@ const sections={
 'Slice':['Generate equal slices and check pad numbers. Detect transients twice at different zoom levels. Compare the positions.','Double-click between markers. Drag the new boundary while zoomed. Right-click to remove, undo and test Delete. Verify neighbouring slices meet without gaps.','Preview a pad and play mapped keys. Check first and last slice boundaries and note-off.'],
 'Multisample':['Drop different WAVs onto two single keys. Check each plays its own sample. Extend one range and test the limits.','Drop two more WAVs on the first key. Use Stack all. With polyphony 8 and unison 1, confirm three voices start and release together. A fourth drop must preserve all three.','Split velocity and test 1, 42, 43, 84, 85 and 127. Adjust limits and repeat.','Save and reopen with embedded audio and the selected skin. Test external relink separately with embedding disabled and a temporary WAV moved.'],
 'Regression':['Test external MIDI, laptop keys, sustain, note-off and 32 voices. Check filters, envelopes, FX and presets.','Reopen with an embedded main sample and no source file. Confirm playback. Restore external files after testing.']};
-let rows=[],store='TG-J07-AU-v026',saved={};try{saved=JSON.parse(localStorage[store]||'{}')}catch{}
+let rows=[],store='TG-J07b-AU-v028',saved={};try{saved=JSON.parse(localStorage[store]||'{}')}catch{}
 const notes=document.getElementById('notes');notes.value=saved.notes||''
 function sync(){document.getElementById('total').textContent=rows.filter(x=>x[1].value=='PASS').length+' / '+rows.length+' passed • '+rows.filter(x=>x[1].value=='FAIL').length+' failed';try{localStorage[store]=JSON.stringify({notes:notes.value,values:rows.map(x=>x[1].value)})}catch{}}
 for(let [name,items] of Object.entries(sections)){let m=document.querySelector('main');m.append(Object.assign(document.createElement('h2'),{textContent:name}));for(let s of items){let a=document.createElement('article'),v=document.createElement('select');for(let t of ['Untested','PASS','FAIL'])v.add(new Option(t,t));v.value=saved.values?.[rows.length]||'Untested';v.onchange=sync;v.setAttribute('aria-label',s);rows.push([s,v]);a.append(v,rows.length+'. '+s);m.append(a)}}
 notes.oninput=sync;sync()
-function report(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['TG Capture J07 AU\n',...rows.map(([s,v])=>v.value+'  '+s+'\n'),notes.value],{type:'text/plain'}));a.download='TG-J07-results.txt';a.click()}
+function report(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['TG Capture J07b AU\n',...rows.map(([s,v])=>v.value+'  '+s+'\n'),notes.value],{type:'text/plain'}));a.download='TG-J07b-results.txt';a.click()}
 </script>

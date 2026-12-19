@@ -1,0 +1,77 @@
+#import <WebKit/WebKit.h>
+static WKWebView *findBrowser(NSView *root){
+ if([root isKindOfClass:WKWebView.class]) return (WKWebView*)root;
+ for(NSView *v in root.subviews){WKWebView *found=findBrowser(v);if(found)return found;}
+ return nil;
+}
+static bool evaluate(WKWebView *web, NSString *code){
+ __block bool done=false,passed=false;
+ [web evaluateJavaScript:code completionHandler:^(id value,NSError *error){
+    NSLog(@"J07b check %@ / %@",value,error);
+    passed=!error&&[value isKindOfClass:NSString.class]&&[value hasPrefix:@"PASS"];
+    done=true;
+ }];
+ for(int i=0;i<100&&!done;++i)pump(.05);
+ return passed;
+}
+static void photograph(WKWebView *web,NSString *name){
+ __block bool done=false;
+ [web takeSnapshotWithConfiguration:nil completionHandler:^(NSImage *image,NSError *error){
+   if(image){
+    NSBitmapImageRep *bitmap=[NSBitmapImageRep imageRepWithData:image.TIFFRepresentation];
+    NSData *png=[bitmap representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+    [png writeToFile:[@"screens/" stringByAppendingString:name] atomically:YES];
+   }else NSLog(@"Snapshot error %@",error);
+   done=true;
+ }];
+ for(int i=0;i<60&&!done;++i)pump(.05);
+}
+static bool checkView(NSView *root,int cycle){
+ WKWebView *web=findBrowser(root);
+ if(!web){NSLog(@"No embedded WebKit view");return false;}
+ NSString *probe=[NSString stringWithUTF8String:R"JS((()=>{
+ const visible=e=>!!e&&e.getBoundingClientRect().height>1&&e.getBoundingClientRect().width>1;
+ const tabs=[...document.querySelectorAll('#samTabs button')].filter(visible).map(x=>x.textContent);
+ const info={errors:window.editorErrors,tabs,boot:document.getElementById('bootStatus')?.textContent};
+ const good=tabs.join('|')==='Capture|Playback|Envelopes|Filters|Slice|Multisample|Modulation|FX' &&
+ ['wave','fullExport','sliceExport'].every(id=>visible(document.getElementById(id))) &&
+ !info.errors.length && typeof window.tgDispatch==='function' && info.boot!=='Starting engine…';
+ return (good?'PASS ':'FAIL ')+JSON.stringify(info);
+})())JS"];
+ if(!evaluate(web,probe)){photograph(web,@"startup-error.png");return false;}
+ if(cycle)return true;
+ photograph(web,@"01-alloy.png");
+ NSString *drop=[NSString stringWithUTF8String:R"JS((()=>{
+ const bytes=new Uint8Array(44+48000),v=new DataView(bytes.buffer);
+ for(const [offset,text] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']]) for(let i=0;i<text.length;i++)bytes[offset+i]=text.charCodeAt(i);
+ for(const [o,x] of [[4,bytes.length-8],[16,16],[24,48000],[28,96000],[40,48000]])v.setUint32(o,x,true);
+ for(const [o,x] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(o,x,true);
+ for(let i=0;i<24000;i++)v.setInt16(44+i*2,Math.sin(i*.05)*20000*Math.exp(-(i%4000)/950),true);
+ window.testDrop07=target=>{
+  const dt=new DataTransfer();dt.items.add(new File([bytes],'J07b-test.wav',{type:'audio/wav'}));
+  const ev=new Event('drop',{bubbles:true,cancelable:true});Object.defineProperty(ev,'dataTransfer',{value:dt});
+  target.dispatchEvent(ev);return ev.defaultPrevented;
+ };
+ return window.testDrop07(document.getElementById('wave'))?'PASS drop dispatched':'FAIL drop';
+})())JS"];
+ if(!evaluate(web,drop))return false;
+ pump(1.5);
+ if(!evaluate(web,@"(()=>{const d={ready:S.ready,rate:S.rate,duration:S.duration,errors:window.editorErrors,status:S.status};return (S.ready&&S.rate===48000&&Math.abs(S.duration-500)<.1?'PASS ':'FAIL ')+JSON.stringify(d)})()"))return false;
+ if(!evaluate(web,@"(()=>{const s=document.getElementById('skinSelect');s.value='ion';s.dispatchEvent(new Event('change',{bubbles:true}));return 'PASS skin requested'})()"))return false;
+ pump(.8);photograph(web,@"02-ion.png");
+ if(!evaluate(web,@"document.documentElement.dataset.skin==='ion'?'PASS ION':'FAIL skin'"))return false;
+ for(NSString *tab in @[@"playback",@"edit",@"env",@"filter",@"slice",@"map",@"mod",@"fx",@"capture"]){
+   NSString *code=[NSString stringWithFormat:@"(()=>{showTab('%@');return 'PASS '+activeTab})()",tab];
+   if(!evaluate(web,code))return false;
+   pump(.4);
+   if([tab isEqualToString:@"map"]){
+    if(!evaluate(web,@"window.testDrop07(document.querySelector('[data-pitch=\"48\"]'))?'PASS key drop':'FAIL key drop'"))return false;
+    pump(1.2);
+    if(!evaluate(web,@"S.zones.some(z=>z.ready&&z.root===48)?'PASS mapped WAV':'FAIL mapping '+S.status"))return false;
+   }
+   photograph(web,[tab stringByAppendingString:@".png"]);
+   if(!evaluate(web,@"(()=>{const p=document.querySelector('.sam-page:not([hidden]) > :not([hidden])');return (p&&p.clientHeight>0&&!window.editorErrors.length?'PASS ':'FAIL ')+JSON.stringify({tab:activeTab,errors:window.editorErrors,height:p?.clientHeight,content:p?.scrollHeight})})()"))return false;
+ }
+ printf("J07b WebKit tabs, skins, native waveform and keyboard WAV drops passed\n");
+ return true;
+}

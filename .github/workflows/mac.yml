@@ -1,5 +1,5 @@
 name: TG Capture Mac
-run-name: TG Capture J07 · ${{ github.ref_name }}
+run-name: TG Capture J07b · ${{ github.ref_name }}
 on:
   workflow_dispatch:
 concurrency:
@@ -41,16 +41,26 @@ jobs:
             codesign --verify --strict "$bundle"
             ditto "$bundle" "package/${item#*/}"
           done
-          ditto -c -k --keepParent package TG-Capture-J07-AU-arm64.zip
+
       - name: Validate AU and open editor twice in disposable Mac host
         timeout-minutes: 3
         run: |
           bash Tests/validate.sh
           grep -Fq "AU class-info round trip completed" "$RUNNER_TEMP/tg-editor-test.txt"
+          grep -Fq "native waveform and keyboard WAV drops passed" "$RUNNER_TEMP/tg-editor-test.txt"
+          ditto -c -k --keepParent package TG-Capture-J07b-AU-arm64.zip
+      - name: Editor evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: J07b-Screens
+          path: screens/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
-          name: TG-Capture-J07-AU-macOS
-          path: TG-Capture-J07-AU-arm64.zip
+          name: TG-Capture-J07b-AU-macOS
+          path: TG-Capture-J07b-AU-arm64.zip
           if-no-files-found: error
           retention-days: 7
 

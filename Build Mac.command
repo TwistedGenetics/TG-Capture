@@ -21,6 +21,6 @@ done
 mkdir -p "$dir/package"
 ditto "$dir/AU/TG Capture.component" "$dir/package/TG Capture.component"
 cp J07_Checklist.html README.md "$dir/package/"
-ditto -c -k --keepParent "$dir/package" "$dir/TG-Capture-J07-AU-$(uname -m).zip"
+ditto -c -k --keepParent "$dir/package" "$dir/TG-Capture-J07b-AU-$(uname -m).zip"
 echo "Build complete. No plug-ins installed."
 open "$dir"
