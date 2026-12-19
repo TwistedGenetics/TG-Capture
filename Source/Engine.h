@@ -70,7 +70,8 @@ struct Engine {
     bool keys()const{for(auto& v:voices)if(v.held&&!v.preview)return true;return false;}
     Settings p;
     double sr=48000;
-    std::array<Voice,8> voices{};
+    static constexpr int maxVoices=32;
+    std::array<Voice,maxVoices> voices{};
     uint64_t count=0,reads=0;
     double logFc=std::log(18000.),lfo=0,rate=1,depth=0,wet=0,res=.15,level=.32;
     struct SVF {
@@ -82,23 +83,24 @@ struct Engine {
     } filt[2];
     void reset(){voices={};fx.tail=0;for(auto& e:env)e.v=e.step=0,e.held=false;filt[0]={};filt[1]={};}
     void on(int n,float velocity,int ch=1,bool preview=false){
-        if(wave.size()<4)return;
         Region reg;reg.a=p.start;reg.b=p.end;reg.root=p.root;reg.attack=p.attack;reg.release=p.release;reg.reverse=p.reverse;
         if(nr&&!preview){int i=0;for(;i<nr;i++){auto& q=regions[i];if(n>=q.low&&n<=q.high&&velocity*127+.01>=q.vmin&&velocity*127-.01<=q.vmax){reg=q;break;}}if(i==nr)return;}
         auto& sample=reg.zone<0?wave:zones[reg.zone];if(sample.size()<4)return;
         bool first=!keys();Voice prev;for(auto& u:voices)if(u.held&&u.age>=prev.age)prev=u;
         if(!preview){for(auto& l:lfos)if(l.retrig)l.phase=0;for(auto& e:env)e.on(first);lastKey=n-p.root;lastV=velocity;}
         if(reg.choke)for(auto& u:voices)if(u.region.choke==reg.choke)u={};
-        for(int j=0;j<(preview?1:p.unison);j++){
+        const int voiceLimit=std::clamp(p.limit,1,maxVoices);
+        const int countUnison=preview?1:std::clamp(p.unison,1,voiceLimit);
+        for(int j=0;j<countUnison;j++){
         Voice* v=nullptr;
         for(auto& x:voices){
-            if(&x>=voices.data()+p.limit)break;if(x.note<0){v=&x;break;}
+            if(&x>=voices.data()+voiceLimit)break;if(x.note<0){v=&x;break;}
             if(!v||x.held<v->held||(x.held==v->held&&x.age<v->age))v=&x;
         }
         *v={};v->note=n;v->channel=ch;v->velocity=velocity;v->age=++count;v->held=true;
-        v->region=reg;v->velocity=(1-p.vel+p.vel*velocity)*reg.gain/(preview?1:std::sqrt(p.unison));
+        v->region=reg;v->velocity=(1-p.vel+p.vel*velocity)*reg.gain/(preview?1:std::sqrt(countUnison));
         v->preview=preview;v->dir=reg.reverse?-1:1;v->pos=reg.reverse?sample.size()*reg.b-1:sample.size()*reg.a;
-        v->speed=sample.rate/sr*(preview?1:std::exp2((n-reg.root+reg.tune+(j-(p.unison-1)*.5)*p.detune*.01)/12.));
+        v->speed=sample.rate/sr*(preview?1:std::exp2((n-reg.root+reg.tune+(j-(countUnison-1)*.5)*p.detune*.01)/12.));
         if(!preview&&!first&&!p.retrigger){v->amp=prev.amp;v->stage=prev.stage;v->elapsed=prev.elapsed;}else if(preview||reg.attack<=0){v->amp=1;v->stage=preview?2:1;}
     }
     }
@@ -129,7 +131,7 @@ struct Engine {
         for(auto& v:voices){
             if(v.note<0)continue;
             auto& q=v.region;auto& sample=q.zone<0?wave:zones[q.zone];const int N=sample.size();
-        if(N<4)return;
+        if(N<4){v={};continue;}
         const double end=std::clamp(q.b*N,2.,double(N));
         double a=std::clamp((q.a+(q.b-q.a)*p.lo)*N,0.,end-2),b=std::clamp((q.a+(q.b-q.a)*p.hi)*N,a+2,end);
             if(v.pos>=end||v.pos<0||(q.reverse&&v.pos<q.a*N)){v={};continue;}
@@ -204,4 +206,5 @@ struct Recorder {
     }
 };
 }
+
 
