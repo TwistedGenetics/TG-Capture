@@ -1,4 +1,5 @@
 name: TG Capture Mac
+run-name: TG Capture J05 · ${{ github.ref_name }}
 on:
   workflow_dispatch:
 concurrency:
@@ -19,6 +20,8 @@ jobs:
           cmake -S . -B unit -DENGINE_ONLY=ON -DCMAKE_BUILD_TYPE=Release
           cmake --build unit --parallel 3
           ctest --test-dir unit --output-on-failure
+      - name: Waveform resize regression
+        run: node Tests/WaveformResize.js
       - name: Build JUCE AU
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
