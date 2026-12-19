@@ -4,6 +4,7 @@
 #include "Input.h"
 
 #include "Engine.h"
+#include "ProjectState.h"
 using namespace juce;
 // juce::var::operator[](int) requires a valid array and an in-range index.
 static var argument(const var& message,int index){
@@ -16,6 +17,7 @@ struct Instrument : AudioProcessor, private Timer {
     tg::Recorder rec;
     AudioFormatManager formats;
     File source;
+    tg::Sample originalMain; // raw unedited audio, bounded for embedded recovery
     String status="Drop a WAV or record an input";
     std::atomic<float> meter{0},cursor{-1};
     std::atomic<bool> audition{false};
@@ -24,7 +26,7 @@ struct Instrument : AudioProcessor, private Timer {
     float threshold=-24, floorDb=-48;
     bool monitor=false,monitorWasAllowed=false;
     Hardware hw;
-    var model=JSON::parse(R"tg({"scope":"selection","editorTab":"capture","editorGroups":{},"uiScale":100,"waveformHeight":250,"inputMonitoring":true,"rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","edits":[],"history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
+    var model=JSON::parse(R"tg({"scope":"selection","editorTab":"capture","editorGroups":{},"embedAudio":true,"uiScale":100,"waveformHeight":250,"inputMonitoring":true,"rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","edits":[],"history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
     File home=File::getSpecialLocation(File::userMusicDirectory).getChildFile("TG Capture");
     File folder=home,processed;
     int midiChannel=0,hwIndex=0,hwChannel=0;
@@ -70,20 +72,44 @@ struct Instrument : AudioProcessor, private Timer {
         s.left.assign(data.getReadPointer(0),data.getReadPointer(0)+n);
         s.right.assign(data.getReadPointer(1),data.getReadPointer(1)+n);
         if(rd->numChannels==1)s.right=s.left;
-        s.analyse();
+        return installSample(std::move(s),path,keep,int(rd->bitsPerSample),int(rd->numChannels));
+    }
+    bool installSample(tg::Sample s,File path,bool keep,int bits,int channels){
+        if(s.size()<4||s.left.size()!=s.right.size()||!std::isfinite(s.rate)||s.rate<=0)return false;
+        s.analyse();int n=s.size();double rate=s.rate;
+        tg::Sample raw;
+        if(tg::archive::valid(s)&&size_t(n)<=(tg::archive::maxBytes-32)/8)raw=s;
         const ScopedLock lock(getCallbackLock());
-        engine.reset();std::swap(engine.wave,s);source=path;
-        double dur=1000.*n/rd->sampleRate;
+        engine.reset();std::swap(engine.wave,s);std::swap(originalMain,raw);source=path;
+        double dur=1000.*n/rate;
         if(!keep){
           int i=0;while(i<n-4&&std::max(std::abs(engine.wave.left[i]),std::abs(engine.wave.right[i]))<.001f)i++;
-          set("start",i>=n-4?0.:1000.*i/rd->sampleRate);set("end",dur);set("viewA",0);set("viewB",dur);set("original",false);set("norm",true);set("slices",var(Array<var>()));set("sliceOn",false);
+          set("start",i>=n-4?0.:1000.*i/rate);set("end",dur);set("viewA",0);set("viewB",dur);set("original",false);set("norm",true);set("slices",var(Array<var>()));set("sliceOn",false);
           auto q=model["synth"].getDynamicObject();q->setProperty("loopStart",0);q->setProperty("loopEnd",100);
           undo.clear();redo.clear();set("undoCount",0);set("redoCount",0);set("edits",var(Array<var>()));
         }
-        set("path",path.getFullPathName());set("file",path.getFileName());set("duration",dur);set("rate",rd->sampleRate);set("bits",int(rd->bitsPerSample));set("channels",int(rd->numChannels));set("ready",true);
+        set("path",path.getFullPathName());set("file",path.getFileName());set("duration",dur);set("rate",rate);set("bits",bits);set("channels",channels);set("ready",true);
         set("peakBefore",.966051/engine.wave.gain);set("peakAfter",.966051);
         set("processedReady",false);configure();changed=redraw=true;
-        status=path.getFileName()+"    /    "+String(n/rd->sampleRate,3)+" s";++revision;return true;
+        status=path.getFileName()+"    /    "+String(n/rate,3)+" s";++revision;return true;
+    }
+    bool relink(File path){
+        std::unique_ptr<AudioFormatReader> reader(formats.createReaderFor(path));
+        const auto frames=std::llround(double(model["duration"])*double(model["rate"])*.001);
+        if(!reader||reader->lengthInSamples!=frames||std::abs(reader->sampleRate-double(model["rate"]))>.01){
+            const ScopedLock lock(getCallbackLock());status="Relink requires the original WAV length and sample rate";changed=true;return false;
+        }
+        const auto oldPath=model["path"].toString();
+        if(!load(path,true))return false;
+        for(auto& entry:*model["history"].getArray())if(entry.toString()==oldPath)entry=path.getFullPathName();
+        auto ops=model["edits"];auto norm=model["norm"];
+        if(!bool(model["original"]))for(int i=0;i<ops.size();i++){auto r=ops[i];edit(r[0].toString(),r[1],r[2],r[3],true);}
+        {const ScopedLock lock(getCallbackLock());set("norm",norm);configure();status="Relinked "+path.getFileName();changed=redraw=true;}
+        return true;
+    }
+    bool reloadOriginal(){
+        if(originalMain.size()>=4)return installSample(originalMain,source,true,int(model["bits"]),int(model["channels"]));
+        return source.existsAsFile()&&load(source,true);
     }
     void processBlock(AudioBuffer<float>& b,MidiBuffer& midi)override{
         ScopedNoDenormals quiet;
@@ -183,17 +209,69 @@ struct Instrument : AudioProcessor, private Timer {
     File nextFile(){return folder.getNonexistentChildFile(File::createLegalFileName(model["prefix"].toString())+"_Take_"+Time::getCurrentTime().formatted("%Y%m%d_%H%M%S"),".wav",false);}
     void remember(File f){auto a=model["history"].getArray();a->insert(0,f.getFullPathName());set("historyIndex",1);}
     void getStateInformation(MemoryBlock& bytes)override{
-        const ScopedLock lock(getCallbackLock());MemoryOutputStream o(bytes,false);o.writeString(JSON::toString(model,true));
+        std::vector<tg::archive::Entry> samples;
+        std::string json;
+        {
+            const ScopedLock lock(getCallbackLock());
+            size_t used=16;bool all=true;
+            if(bool(model["embedAudio"])){
+                auto add=[&](unsigned slot,const tg::Sample& sample){
+                    if(!tg::archive::valid(sample)){all=false;return;}
+                    auto cost=16+8*sample.left.size();
+                    if(cost>tg::archive::maxBytes-used){all=false;return;}
+                    samples.push_back({slot,sample});used+=cost;
+                };
+                if(model["path"].toString().isNotEmpty())add(0,originalMain);
+                auto zs=model["zones"];
+                for(int i=0;i<zs.size();++i){
+                    int slot=zs[i]["slot"];if(slot>=0&&slot<16)add(unsigned(slot+1),engine.zones[slot]);
+                }
+            }
+            auto snapshot=JSON::parse(JSON::toString(model,true));
+            snapshot.getDynamicObject()->setProperty("embeddedAudioComplete",bool(model["embedAudio"])&&all);
+            json=JSON::toString(snapshot,true).toStdString();
+        }
+        std::vector<uint8_t> packed;
+        if(tg::project::encode(json,samples,packed)){
+            bytes.replaceAll(packed.data(),packed.size());
+        }else{
+            // Keep metadata recall available even if embedding fails.
+            auto fallback=JSON::parse(String::fromUTF8(json.c_str()));
+            fallback.getDynamicObject()->setProperty("embeddedAudioComplete",false);
+            MemoryOutputStream o(bytes,false);o.writeString(JSON::toString(fallback,true));
+        }
     }
     void setStateInformation(const void* data,int size)override{
-        auto x=JSON::parse(String::fromUTF8((const char*)data,size));
+        std::string json;std::vector<tg::archive::Entry> samples;
+        if(size<=0||!tg::project::decode(static_cast<const uint8_t*>(data),size_t(size),json,samples)){
+            const ScopedLock lock(getCallbackLock());status="Invalid project state";changed=true;return;
+        }
+        auto x=JSON::parse(String::fromUTF8(json.data(),int(json.size())));
         if(!x["synth"].isObject()||!x["history"].isArray()||!x["zones"].isArray()||x["fxOrder"].size()!=5)return;
+        if(x["zones"].size()>16)return;
+        unsigned seen=0;for(int i=0;i<x["zones"].size();++i){auto zone=x["zones"][i];int slot=zone["slot"];if(!zone.isObject()||!zone.hasProperty("slot")||slot<0||slot>=16||(seen&(1u<<slot)))return;seen|=1u<<slot;}
         if(!x["edits"].isArray())x.getDynamicObject()->setProperty("edits",var(Array<var>()));
         for(int i=0;i<x["edits"].size();i++)if(x["edits"][i].size()!=4)return;
-        undo.clear();redo.clear();redoOps.clear();
-        const ScopedLock lock(getCallbackLock());model=x;set("undoCount",0);set("redoCount",0);folder=File(x["folder"].toString());configure();
-        if(x["path"].toString().isNotEmpty()&&!load(File(x["path"].toString()),true)){set("ready",false);status="Missing WAV - import again";}
-        restore();changed=redraw=true;
+        if(!x.hasProperty("embedAudio"))x.getDynamicObject()->setProperty("embedAudio",true);
+        const ScopedLock lock(getCallbackLock());
+        undo.clear();redo.clear();redoOps.clear();engine.reset();engine.wave={};originalMain={};source=File();
+        for(auto& zone:engine.zones)zone={};
+        model=x;beforeAB=bool(model["originalNorm"]);if(!model.hasProperty("originalNorm"))beforeAB=bool(model["norm"]);set("undoCount",0);set("redoCount",0);set("ready",false);folder=File(x["folder"].toString());
+        status="Drop a WAV or record an input";
+        const auto path=model["path"].toString();
+        if(path.isNotEmpty()){
+            bool loaded=false;
+            for(auto& e:samples)if(e.slot==0){
+                loaded=installSample(std::move(e.sample),File(path),true,int(model["bits"]),int(model["channels"]));
+                break;
+            }
+            if(!loaded)loaded=load(File(path),true);
+            if(!loaded){set("ready",false);status="Missing WAV - relink required";}
+            else if(!File(path).existsAsFile())status="Restored embedded WAV";
+        }
+        restore(samples);
+        for(int i=0;i<model["zones"].size();++i){int slot=model["zones"][i]["slot"];if(engine.zones[slot].size()<4){status+=" | Missing mapped WAV";break;}}
+        changed=redraw=true;
     }
     #include "Actions.h"
 };
