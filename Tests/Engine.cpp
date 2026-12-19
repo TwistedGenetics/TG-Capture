@@ -58,6 +58,13 @@ int main(){
     e.on(60,1);CHECK(e.voices[0].note==60);tick(32);e.reset();
     e.wave=e.zones[0];e.nr=0;
     CHECK(e.wave.left==original);
+    e.reset();e.p.limit=8;e.p.unison=4;e.p.mode=0;e.on(60,1);e.p.unison=1;e.off(60);
+    for(auto& x:e.voices)CHECK(!x.held);
+    e.reset();e.mappingActive=true;e.nr=0;e.on(60,1);CHECK(e.voices[0].note<0);
+    e.mappingActive=false;e.p.mode=1;e.p.one=true;e.p.xf=4;e.on(60,1,0,true,true);
+    for(int i=0;i<rate;i++){tick(1);CHECK(e.voices[0].note>=0&&e.voices[0].pos>=11999&&e.voices[0].pos<24001);}
+    e.reset();e.p.one=false;e.p.xf=0;
+
     tg::Recorder rec;rec.setup(rate);
     for(int i=0;i<rate;i++)rec.frame(0,0,.1,.01);
     rec.mode=tg::Recorder::armed;rec.frame(.2,.3,.1,.01);
