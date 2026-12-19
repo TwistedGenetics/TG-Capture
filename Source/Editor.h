@@ -56,12 +56,13 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    {const ScopedLock lock(p.getCallbackLock());p.hwIndex=idx;p.hwChannel=j;p.changed=true;}
    return;
   }
-  if(k=="uiimport"||k=="uibrowse"){
-   bool dir=k=="uibrowse";
-   chooser=std::make_unique<FileChooser>(dir?"WAV destination":"Import audio",p.folder,dir?"":"*.wav;*.aif;*.aiff;*.flac");
-   chooser->launchAsync(FileBrowserComponent::openMode|(dir?FileBrowserComponent::canSelectDirectories:FileBrowserComponent::canSelectFiles),[this,dir](const FileChooser& c){
+  if(k=="uiimport"||k=="uibrowse"||k=="relink"){
+   bool dir=k=="uibrowse",relink=k=="relink";
+   chooser=std::make_unique<FileChooser>(dir?"WAV destination":relink?"Relink original sample":"Import audio",p.folder,dir?"":"*.wav;*.aif;*.aiff;*.flac");
+   chooser->launchAsync(FileBrowserComponent::openMode|(dir?FileBrowserComponent::canSelectDirectories:FileBrowserComponent::canSelectFiles),[this,dir,relink](const FileChooser& c){
     auto f=c.getResult();if(f==File())return;
     if(dir){p.folder=f;p.set("folder",f.getFullPathName());p.changed=true;}
+    else if(relink)p.relink(f);
     else if(p.load(f))p.remember(f);
    });return;
   }
@@ -99,7 +100,9 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
     for(int j=0;j<256&&length;j++){float x=0,y=0;for(int k=0;k<32;k++){int h=(rec.head+int(rec.l.size())-length+int((j+k/32.)*length/256))%int(rec.l.size());x=jmax(x,std::abs(rec.l[h]));y=jmax(y,std::abs(rec.r[h]));}peaks.add(x);peaks.add(y);}}
    emit("rolling",Array<var>{seconds,var(peaks)});
   }
-  if(p.redraw.exchange(false)&&n>3){
+  if(p.redraw.exchange(false)){
+   if(n<=3)emit("wave",Array<var>{});
+   else {
    auto& w=p.engine.wave;Array<var> bins;bins.ensureStorageAllocated(2048);
    int a=jlimit(0,n-1,int(double(m["viewA"])*w.rate*.001)),b=jlimit(a+1,n,int(double(m["viewB"])*w.rate*.001));
    for(int i=0;i<512;i++)for(auto* ch:{&w.left,&w.right}){
@@ -108,6 +111,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
     bins.add(l);bins.add(h);
    }
    emit("wave",bins);
+   }
   }
   if(!p.changed.exchange(false)&&mode==last)return;
   last=mode;
@@ -117,3 +121,4 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   p.set("presetNames",strings(presets));emit("snapshot",JSON::toString(m,true));
  }
 };
+
