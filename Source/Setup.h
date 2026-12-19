@@ -47,12 +47,13 @@ void configure(){
  auto& v=fx.verb;v.trim=0;v.model=3;v.wetpct=num("verb");v.character=num("verbSize");v.feedback=str("verbType")=="hall"?70:str("verbType")=="plate"?48:25;v.gatedrv=str("verbType")=="gated";v.glitchmode=pick("glitchType","off,stutter,reverse-grain,freeze");v.glitchmix=v.glitchmode?num("glitch"):0;v.grainms=num("grain");v.enabled=v.wetpct||v.glitchmix;
  StringArray blocks{"EQ + dynamics","distortion","modulation","delay","reverb + glitch"};
  for(int i=0;i<5;i++)fx.order[i]=jmax(0,blocks.indexOf(model["fxOrder"][i].toString()));
- e.nr=0;bool zone=model["zoneOn"];auto list=zone?model["zones"]:model["slices"];
+ e.nr=0;bool zone=model["zoneOn"];e.mappingActive=zone||bool(model["sliceOn"]);auto list=zone?model["zones"]:model["slices"];
  if(zone||bool(model["sliceOn"]))for(int i=0;i<jmin(zone?16:64,list.size());i++){
-  auto q=list[i];int z=q["slot"];if(zone&&(z<0||z>=16||!e.zones[z].size()))continue;
-  auto& r=e.regions[e.nr++];r={};r.zone=zone?z:-1;r.low=zone?int(q["low"]):36+i;r.high=zone?int(q["high"]):r.low;r.root=zone?int(q["root"]):r.low;
+  auto q=list[i];int z=q["slot"];if(zone&&(z<0||z>=16||e.zones[z].size()<4||int(q["low"])<0||int(q["high"])>127||int(q["low"])>int(q["high"])||int(q["root"])<0||int(q["root"])>127||int(q["vlo"])<1||int(q["vhi"])>127||int(q["vlo"])>int(q["vhi"])))continue;
+  if(!zone&&(p.root+i>127||double(q["start"])<0||double(q["end"])<=double(q["start"])||double(q["end"])>dur))continue;
+  auto& r=e.regions[e.nr++];r={};r.zone=zone?z:-1;r.low=zone?int(q["low"]):jmin(127,p.root+i);r.high=zone?int(q["high"]):r.low;r.root=zone?int(q["root"]):r.low;
   r.attack=p.attack;r.release=p.release;
-  if(zone){r.vmin=q["vlo"];r.vmax=q["vhi"];}else{r.a=double(q["start"])/dur;r.b=double(q["end"])/dur;r.tune=q["pitch"];r.pan=double(q["pan"])*.01;r.gain=std::pow(10.,double(q["level"])/20);r.reverse=q["reverse"];r.attack=q["attack"];r.release=q["release"];r.choke=q["choke"];}
+  if(zone){r.vmin=q["vlo"];r.vmax=q["vhi"];}else{r.a=double(q["start"])/dur;r.b=double(q["end"])/dur;r.tune=q["pitch"];r.pan=double(q["pan"])*.01;r.gain=std::pow(10.,double(q["level"])/20);r.reverse=q["reverse"];r.attack=double(q["attack"])<0?p.attack:double(q["attack"]);r.release=double(q["release"])<0?p.release:double(q["release"]);r.choke=q["choke"];}
  }
 }
 
