@@ -24,11 +24,11 @@ struct Instrument : AudioProcessor, private Timer {
     float threshold=-24, floorDb=-48;
     bool monitor=false;
     Hardware hw;
-    var model=JSON::parse(R"tg({"scope":"selection","editorTab":"capture","rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","edits":[],"history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
+    var model=JSON::parse(R"tg({"scope":"selection","editorTab":"capture","uiScale":100,"rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","edits":[],"history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
     File home=File::getSpecialLocation(File::userMusicDirectory).getChildFile("TG Capture");
     File folder=home,processed;
     int midiChannel=0,hwIndex=0,hwChannel=0;
-    bool resample=false,rolling=false;float gainIn=1,monitorGain=.25;
+    bool resample=false,rolling=false,capturePage=true,lastMidiBlocked=false,lastExternalCapture=false;float gainIn=1,monitorGain=.25;
     std::atomic<int> midiOn{0},midiOff{0},elapsed{0};
     std::atomic<bool> changed{true},redraw{true};
     var defaults(){return JSON::parse(String::fromUTF8(BinaryData::defaults_json,BinaryData::defaults_jsonSize));}
@@ -55,7 +55,7 @@ struct Instrument : AudioProcessor, private Timer {
         return b.getMainOutputChannelSet()==AudioChannelSet::stereo()&&b.getMainInputChannelSet().size()<=2;
     }
     void prepareToPlay(double sr,int)override{
-        engine.sr=sr;engine.reset();rec.setup(sr);configure();state=0;command=0;
+        engine.sr=sr;engine.reset();rec.setup(sr);configure();state=0;command=0;lastMidiBlocked=lastExternalCapture=false;
     }
     void releaseResources()override{engine.reset();}
     bool load(File path,bool keep=false){
@@ -97,12 +97,6 @@ struct Instrument : AudioProcessor, private Timer {
             rec.first=(rec.head+int(rec.l.size())-rec.length)%int(rec.l.size());
             rec.mode=tg::Recorder::ready;
         }
-        const bool down=audition.load();
-        if(down!=lastAudition){
-            if(down)engine.on(engine.p.root,1,17);else engine.off(engine.p.root,17);
-            lastAudition=down;
-        }
-        if(cmd==5){engine.reset();engine.on(engine.p.root,1,0,true);}
         if(rec.mode!=tg::Recorder::ready){
             if(cmd==3)rec.stop();
             if(inputs>0&&(rec.mode==tg::Recorder::idle||rec.mode==tg::Recorder::armed)){
@@ -110,6 +104,20 @@ struct Instrument : AudioProcessor, private Timer {
                 if(cmd==2)rec.begin(false);
             }
         }
+        const bool externalCapture=tg::Recorder::externalCaptureActive(resample,rec.mode);
+        const bool midiBlocked=tg::Recorder::blocksIncomingMidi(capturePage,resample,rec.mode);
+        // Stop previous sample voices on entry; never replay blocked MIDI notes on exit.
+        if((midiBlocked&&!lastMidiBlocked)||(externalCapture&&!lastExternalCapture)){
+            engine.reset();audition=false;lastAudition=false;
+        }
+        lastMidiBlocked=midiBlocked;lastExternalCapture=externalCapture;
+        if(externalCapture)audition=false;
+        const bool down=audition.load();
+        if(down!=lastAudition){
+            if(down)engine.on(engine.p.root,1,17);else engine.off(engine.p.root,17);
+            lastAudition=down;
+        }
+        if(cmd==5&&!externalCapture){engine.reset();engine.on(engine.p.root,1,0,true);}
         auto it=midi.begin();float peak=0,head=-1;
         const auto high=Decibels::decibelsToGain(threshold),low=Decibels::decibelsToGain(std::min(threshold-1,floorDb));
         for(int i=0;i<b.getNumSamples();++i){
@@ -119,7 +127,7 @@ struct Instrument : AudioProcessor, private Timer {
                 if(midiChannel>0&&midiChannel!=ch)continue;
                 if(type==224)engine.bend=((d[1]+128*d[2])-8192)/4096.;
                 if(type==176&&d[1]==1)engine.wheel=d[2]/127.;
-                if(type==144&&d[2]){++midiOn;engine.on(d[1],d[2]/127.f,ch);}
+                if(type==144&&d[2]){++midiOn;if(!midiBlocked)engine.on(d[1],d[2]/127.f,ch);}
                 else if(type==128||type==144){++midiOff;engine.off(d[1],ch);}
                 else if(type==176&&(d[1]==123||d[1]==120))engine.reset();
             }
