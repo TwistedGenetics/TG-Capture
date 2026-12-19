@@ -72,6 +72,11 @@ static bool checkView(NSView *root,int cycle){
    photograph(web,[tab stringByAppendingString:@".png"]);
    if(!evaluate(web,@"(()=>{const p=document.querySelector('.sam-page:not([hidden]) > :not([hidden])');return (p&&p.clientHeight>0&&!window.editorErrors.length?'PASS ':'FAIL ')+JSON.stringify({tab:activeTab,errors:window.editorErrors,height:p?.clientHeight,content:p?.scrollHeight})})()"))return false;
  }
- printf("J07b WebKit tabs, skins, native waveform and keyboard WAV drops passed\n");
+ if(!evaluate(web,@"(()=>{groupChoice.capture=3;showTab('capture',false);return document.getElementById('aTest').offsetWidth?'PASS hardware controls':'FAIL Auto Sampler'})()"))return false;
+ pump(.4);photograph(web,@"auto-sampler.png");
+ if(!evaluate(web,@"(()=>{groupChoice.map=3;showTab('map',false);return document.getElementById('mapEdit8').offsetWidth?'PASS mapped controls':'FAIL region'})()"))return false;
+ pump(.4);photograph(web,@"region-editor.png");
+ if(!evaluate(web,@"(()=>{navigate8('slice');const d=document.querySelector('.modal8');if(!d)return 'FAIL no guard';d.querySelector('button').click();return activeTab==='map'&&S.zones.length?'PASS protected map':'FAIL lost mapping'})()"))return false;
+ printf("J08 WebKit tabs, skins, native waveform and keyboard WAV drops passed\n");
  return true;
 }

@@ -17,7 +17,7 @@ struct Sample {
         gain=peak>1.e-7f?0.966051f/peak:1;
     }
 };
-struct Region {double a=0,b=1,tune=0,pan=0,gain=1;int low=0,high=127,root=60,vmin=1,vmax=127,zone=-1,choke=0;bool reverse=false;float attack=0,release=20;};
+struct Region {double a=0,b=1,tune=0,pan=0,gain=1;int low=0,high=127,root=60,vmin=1,vmax=127,zone=-1,choke=0;bool reverse=false;float attack=0,release=20;int loop=-1,normal=-1;double lo=0,hi=1,xf=0,fadeIn=0,fadeOut=0;float decay=-1,sustain=-1;};
 struct Lfo {int shape=0,dest=0;double hz=1,amt=0,phase=0,offset=0,r=1,d=0;bool retrig=true;};
 struct Env {
  int curve=0;double a=0,h=0,d=0,s=1,r=20,t=0,v=0,step=0,amt=0;int dest=0;bool retrig=true,held=false;
@@ -65,7 +65,7 @@ struct Voice {
     int stage=0;
 };
 struct Engine {
-    Sample wave;std::array<Sample,16> zones;std::array<Region,64> regions;int nr=0;bool mappingActive=false;
+    Sample wave;std::array<Sample,384> zones;std::array<Region,384> regions;int nr=0;bool mappingActive=false;
     Rack fx;Lfo lfos[4];Env env[3];double bend=0,wheel=0,pressure=0,lastKey=0,lastV=0,m[8]{};
     bool keys()const{for(auto& v:voices)if(v.held&&!v.preview)return true;return false;}
     Settings p;
@@ -82,11 +82,11 @@ struct Engine {
         }
     } filt[2];
     void reset(){voices={};fx.tail=0;for(auto& e:env)e.v=e.step=0,e.held=false;filt[0]={};filt[1]={};}
-    void on(int n,float velocity,int ch=1,bool preview=false,bool loopPreview=false){
+    void on(int n,float velocity,int ch=1,bool preview=false,bool loopPreview=false,const Region* solo=nullptr){
         Region reg;reg.a=p.start;reg.b=p.end;reg.root=p.root;reg.attack=p.attack;reg.release=p.release;reg.reverse=p.reverse;
         // Resolve all layers first. No allocation, sorting or sample copies on the audio thread.
         std::array<Region,3> matches{};int layers=0;
-        if((mappingActive||nr)&&!preview){
+        if(solo)matches[layers++]=*solo;else if((mappingActive||nr)&&!preview){
             for(int i=0;i<nr&&layers<3;++i){
                 const auto& q=regions[i];
                 if(n<q.low||n>q.high||velocity*127+.01<q.vmin||velocity*127-.01>q.vmax)continue;
@@ -128,7 +128,7 @@ struct Engine {
         for(auto& v:voices)if(v.held&&v.group==group){
             v.held=false;
             if(p.one)continue;
-            if(p.mode&&p.through){v.exitLoop=true;v.dir=1;continue;}
+            if((v.region.loop<0?p.mode:v.region.loop)&&p.through){v.exitLoop=true;v.dir=1;continue;}
             v.stage=3;v.step=float(v.amp/std::max(1.,v.region.release*.001*sr));
         }
     }
@@ -150,31 +150,34 @@ struct Engine {
             if(v.note<0)continue;
             auto& q=v.region;if(q.zone>=int(zones.size())){v={};continue;}auto& sample=q.zone<0?wave:zones[q.zone];const int N=sample.size();
         if(N<4){v={};continue;}
+        const bool local=q.loop>=0;const int mode=local?q.loop:p.mode;
+        const float sustain=q.sustain<0?p.sustain:q.sustain,decay=q.decay<0?p.decay:q.decay;
+        const double fadeIn=local?q.fadeIn:p.fadeIn,fadeOut=local?q.fadeOut:p.fadeOut;
         const double end=std::clamp(q.b*N,2.,double(N));
-        double a=std::clamp((q.a+(q.b-q.a)*p.lo)*N,0.,end-2),b=std::clamp((q.a+(q.b-q.a)*p.hi)*N,a+2,end);
+        double a=std::clamp((q.a+(q.b-q.a)*(local?q.lo:p.lo))*N,0.,end-2),b=std::clamp((q.a+(q.b-q.a)*(local?q.hi:p.hi))*N,a+2,end);
             if(v.pos>=end||v.pos<0||(q.reverse&&v.pos<q.a*N)){v={};continue;}
             v.elapsed+=1000/sr;
             if(v.stage==0){v.amp+=float(1/std::max(1.,q.attack*.001*sr));if(v.amp>=1){v.amp=1;v.stage=1;}}
-            if(v.stage==1&&v.elapsed>=q.attack+p.hold){v.amp=std::max(p.sustain,v.amp-float((1-p.sustain)/std::max(1.,p.decay*.001*sr)));if(v.amp<=p.sustain)v.stage=2;}
+            if(v.stage==1&&v.elapsed>=q.attack+p.hold){v.amp=std::max(sustain,v.amp-float((1-sustain)/std::max(1.,decay*.001*sr)));if(v.amp<=sustain)v.stage=2;}
             if(v.stage==3){v.amp-=v.step;if(v.amp<=1.e-6f){v={};continue;}}
             any=true;++reads;
             int i=int(v.pos);float t=float(v.pos-i),gain=(p.curve==1?v.amp*v.amp:p.curve==2?std::sqrt(v.amp):v.amp)*v.velocity;
-            bool repeat=p.mode&&!v.exitLoop&&(v.loopPreview||(!p.one&&!v.preview));
-            if(!repeat)gain*=float(std::min(1.,(end-v.pos)/(v.speed*sr*.001)));
+            bool repeat=mode&&!v.exitLoop&&(v.loopPreview||(!p.one&&!v.preview));
+            if(!repeat)gain*=float(std::min(1.,(q.reverse?v.pos-q.a*N:end-v.pos)/(v.speed*sr*.001)));
             auto read=[&](const std::vector<float>& data,double pos){
                 int j=std::clamp(int(pos),0,N-1);float frac=pos-j;
                 if(!p.quality)return float(data[j]+frac*(data[std::min(N-1,j+1)]-data[j]));
                 if(p.quality==2){double sum=0,w=0,fc=1/std::max(1.,v.speed*pitch);for(int k=-7;k<=8;k++){double x=k-frac,y=3.14159265*x*fc,c=(std::abs(y)<1e-8?1:std::sin(y)/y)*(.5+.5*std::cos(.39269908*x));sum+=c*data[std::clamp(j+k,0,N-1)];w+=c;}return float(sum/w);}
                 return cubic(data,j,frac);};
-            double cross=repeat&&p.mode==1?std::min((b-a)*.45,p.xf*.001*sample.rate):0;
+            double cross=repeat&&mode==1?std::min((b-a)*.45,(local?q.xf:p.xf)*.001*sample.rate):0;
             auto readX=[&](const std::vector<float>& data){float x=read(data,v.pos);if(cross>0&&v.pos>b-cross)x+=(read(data,a+v.pos-b+cross)-x)*(v.pos-b+cross)/cross;return x;};
-            if(p.fadeIn>0)gain*=std::min(1.,v.elapsed/p.fadeIn);
-            if(p.fadeOut>0)gain*=std::min(1.,(end-v.pos)*1000/sample.rate/p.fadeOut);
-            if(p.norm)gain*=sample.gain;
+            if(fadeIn>0)gain*=std::min(1.,v.elapsed/fadeIn);
+            if(fadeOut>0)gain*=std::min(1.,(end-v.pos)*1000/sample.rate/fadeOut);
+            if(q.normal<0?p.norm:q.normal)gain*=sample.gain;
             L+=gain*readX(sample.left)*std::min(1.,1-q.pan);R+=gain*readX(sample.right)*std::min(1.,1+q.pan);
             v.pos+=v.dir*v.speed*pitch;
-            if(repeat&&p.mode==1&&v.pos>=b)v.pos=a+cross+std::fmod(v.pos-b,b-a-cross);
-            if(repeat&&p.mode==2&&(v.pos>=b-1||(v.dir<0&&v.pos<=a))){
+            if(repeat&&mode==1&&v.pos>=b)v.pos=a+cross+std::fmod(v.pos-b,b-a-cross);
+            if(repeat&&mode==2&&(v.pos>=b-1||(v.dir<0&&v.pos<=a))){
                 double span=b-1-a, phase=std::fmod((v.dir>0?v.pos-a:2*span-(v.pos-a)),2*span);
                 v.dir=phase<span?1:-1;v.pos=a+span-std::abs(phase-span);
             }

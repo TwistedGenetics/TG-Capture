@@ -10,8 +10,8 @@ inline bool encode(const std::string& json,const std::vector<archive::Entry>& sa
     std::vector<uint8_t> audio;
     if(!archive::encode(samples,audio))return false;
     std::vector<uint8_t> out;out.reserve(20+json.size()+audio.size());
-    archive::put(out,magic,4);archive::put(out,1,4);
-    archive::put(out,json.size(),4);archive::put(out,audio.size(),4);
+    archive::put(out,magic,4);archive::put(out,3,4);
+    archive::put(out,json.size(),4);archive::put(out,audio.size()>>32,4);
     out.insert(out.end(),json.begin(),json.end());
     out.insert(out.end(),audio.begin(),audio.end());
     archive::put(out,archive::hash(out.data(),out.size()),4);
@@ -28,10 +28,10 @@ inline bool decode(const uint8_t* data,size_t size,std::string& json,std::vector
         if(text.find('\0')!=std::string::npos)return false;
         json.swap(text);samples.clear();return true;
     }
-    if(size<20||size>20+maxMetadata+archive::maxBytes)return false;
+    if(size<20)return false;
     pos=0;auto get=[&](){uint32_t x=0;for(unsigned i=0;i<4;++i)x|=uint32_t(data[pos++])<<(8*i);return x;};
-    if(get()!=magic||get()!=1)return false;
-    size_t m=get(),a=get();
+    if(get()!=magic)return false;auto version=get();if(version!=1&&version!=3)return false;
+    size_t m=get(),a=get();if(m>size-20)return false;if(version==3){if(a!=((size-20-m)>>32))return false;a=size-20-m;}
     if(!m||m>maxMetadata||a>archive::maxBytes||m+a!=size-20)return false;
     pos=size-4;if(get()!=archive::hash(data,size-4))return false;
     std::string text(reinterpret_cast<const char*>(data+16),m);

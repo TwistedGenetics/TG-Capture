@@ -1,3 +1,5 @@
+#include "AutoPlan.h"
+#include <climits>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_gui_extra/juce_gui_extra.h>
 #include "BinaryData.h"
@@ -41,9 +43,9 @@ struct Instrument : AudioProcessor, private Timer {
     #include "Setup.h"
     Instrument():AudioProcessor(BusesProperties().withInput("Capture",AudioChannelSet::stereo(),true)
                                   .withOutput("Main",AudioChannelSet::stereo(),true)){
-        formats.registerBasicFormats();set("synth",defaults());set("folder",home.getFullPathName());configure();startTimerHz(10);
+        formats.registerBasicFormats();set("synth",defaults());set("folder",home.getFullPathName());configure();startTimerHz(50);
     }
-    ~Instrument() override{stopTimer();}
+    ~Instrument() override{stopTimer();noteOff();}
     const String getName()const override{return "TG Capture";}
     bool acceptsMidi()const override{return true;}
     bool producesMidi()const override{return false;}
@@ -105,7 +107,7 @@ struct Instrument : AudioProcessor, private Timer {
         sample.analyse();return true;
     }
     bool relinkZone(int slot,File path){
-        if(slot<0||slot>=16)return false;
+        if(slot<0||slot>=384)return false;
         auto list=model["zones"];var zone;
         for(int i=0;i<list.size();++i)if(int(list[i]["slot"])==slot){zone=list[i];break;}
         if(!zone.isObject())return false;
@@ -216,7 +218,9 @@ struct Instrument : AudioProcessor, private Timer {
         for(auto& v:engine.voices)if(v.note>=0&&v.region.zone<0&&engine.wave.size()>0)head=float(v.pos/engine.wave.size());
         cursor=head;state=int(rec.mode);meter=std::max(peak,meter.load()*.91f);midi.clear();
     }
+    #include "AutoSampler.h"
     void timerCallback()override{
+        if(phase!=inactive){autoTick();return;}
         if(state!=tg::Recorder::ready)return;
         int n,offset;double sr;
         {const ScopedLock lock(getCallbackLock());if(rec.mode!=tg::Recorder::ready)return;
@@ -248,54 +252,90 @@ struct Instrument : AudioProcessor, private Timer {
     File nextFile(){return folder.getNonexistentChildFile(File::createLegalFileName(model["prefix"].toString())+"_Take_"+Time::getCurrentTime().formatted("%Y%m%d_%H%M%S"),".wav",false);}
     void remember(File f){auto a=model["history"].getArray();auto path=f.getFullPathName();int index=a->indexOf(var(path));if(index>=0)a->remove(index);a->insert(0,path);set("historyIndex",1);}
     void getStateInformation(MemoryBlock& bytes)override{
+        bool embed;{const ScopedLock lock(getCallbackLock());embed=bool(model["embedAudio"]);}
+        try{saveState(bytes,embed,false);}catch(const std::bad_alloc&){linkedFallback(bytes);}
+    }
+    void linkedFallback(MemoryBlock& bytes){
+        const ScopedLock lock(getCallbackLock());
+        auto fallback=JSON::parse(JSON::toString(model,true));fallback.getDynamicObject()->setProperty("embeddedAudioComplete",false);
+        bytes.reset();MemoryOutputStream o(bytes,false);o.writeString(JSON::toString(fallback,true));
+        status="Incomplete embedding. Host memory or state size exceeded. Saved references only.";changed=true;
+    }
+    bool saveState(MemoryBlock& bytes,bool embed,bool preset){
+        bool all=true;
         std::vector<tg::archive::Entry> samples;
         std::string json;
         {
             const ScopedLock lock(getCallbackLock());
-            size_t used=16;bool all=true;
-            if(bool(model["embedAudio"])){
+            size_t used=16;
+            if(embed){
                 auto add=[&](unsigned slot,const tg::Sample& sample){
                     if(!tg::archive::valid(sample)){all=false;return;}
                     auto cost=16+8*sample.left.size();
                     if(cost>tg::archive::maxBytes-used){all=false;return;}
+                    if(!preset&&used+cost>size_t(INT_MAX)-tg::project::maxMetadata-20){used=size_t(INT_MAX);all=false;return;}
                     samples.push_back({slot,sample});used+=cost;
                 };
                 if(model["path"].toString().isNotEmpty())add(0,originalMain);
                 auto zs=model["zones"];
                 for(int i=0;i<zs.size();++i){
-                    int slot=zs[i]["slot"];if(slot>=0&&slot<16)add(unsigned(slot+1),engine.zones[slot]);
+                    int slot=zs[i]["slot"];if(slot>=0&&slot<384)add(unsigned(slot+1),engine.zones[slot]);
                 }
             }
             auto snapshot=JSON::parse(JSON::toString(model,true));
-            snapshot.getDynamicObject()->setProperty("embeddedAudioComplete",bool(model["embedAudio"])&&all);
+            if(!preset&&embed&&used>size_t(INT_MAX)-tg::project::maxMetadata-20){linkedFallback(bytes);return false;}
+            auto* meta=snapshot.getDynamicObject();
+            meta->setProperty("embeddedAudioComplete",embed&&all);
+            meta->setProperty("autoBusy",false);meta->removeProperty("midiPorts");
+            if(preset){
+                if(embed&&!all)return false;
+                meta->setProperty("history",var(Array<var>()));meta->setProperty("historyIndex",0);
+                meta->setProperty("favourites",var(Array<var>()));meta->setProperty("embedAudio",true);
+                meta->setProperty("instrumentType",embed?"portable":"linked");
+            }
+            if(embed&&!all){status="Incomplete embedding. Check missing samples and state size.";changed=true;}
             json=JSON::toString(snapshot,true).toStdString();
         }
         std::vector<uint8_t> packed;
         if(tg::project::encode(json,samples,packed)){
-            bytes.replaceAll(packed.data(),packed.size());
+            if(!preset&&packed.size()>size_t(INT_MAX)){const ScopedLock lock(getCallbackLock());linkedFallback(bytes);return false;}
+            bytes.replaceAll(packed.data(),packed.size());return true;
         }else{
-            // Keep metadata recall available even if embedding fails.
+            if(preset)return false;
+            const ScopedLock lock(getCallbackLock());status="Embedding failed. Saved references only.";changed=true;
             auto fallback=JSON::parse(String::fromUTF8(json.c_str()));
             fallback.getDynamicObject()->setProperty("embeddedAudioComplete",false);
-            MemoryOutputStream o(bytes,false);o.writeString(JSON::toString(fallback,true));
+            MemoryOutputStream o(bytes,false);o.writeString(JSON::toString(fallback,true));return false;
         }
     }
     void setStateInformation(const void* data,int size)override{
+        if(size>0)readState(data,size_t(size),false);
+    }
+    bool readState(const void* data,size_t size,bool preset){
         std::string json;std::vector<tg::archive::Entry> samples;
         if(size<=0||!tg::project::decode(static_cast<const uint8_t*>(data),size_t(size),json,samples)){
-            const ScopedLock lock(getCallbackLock());status="Invalid project state";changed=true;return;
+            const ScopedLock lock(getCallbackLock());status="Invalid project state";changed=true;return false;
         }
         auto x=JSON::parse(String::fromUTF8(json.data(),int(json.size())));
-        if(!x["synth"].isObject()||!x["history"].isArray()||!x["zones"].isArray()||x["fxOrder"].size()!=5)return;
-        if(x["zones"].size()>16)return;
-        unsigned seen=0;for(int i=0;i<x["zones"].size();++i){auto zone=x["zones"][i];int slot=zone["slot"];if(!zone.isObject()||!zone.hasProperty("slot")||slot<0||slot>=16||(seen&(1u<<slot)))return;seen|=1u<<slot;}
+        if(!x["synth"].isObject()||!x["history"].isArray()||!x["zones"].isArray()||x["fxOrder"].size()!=5)return false;
+        if(x["zones"].size()>384)return false;
+        std::array<bool,384> seen{};for(int i=0;i<x["zones"].size();++i){auto zone=x["zones"][i];int slot=zone["slot"];if(!zone.isObject()||!zone.hasProperty("slot")||slot<0||slot>=384||seen[slot])return false;seen[slot]=true;}
         if(!x["edits"].isArray())x.getDynamicObject()->setProperty("edits",var(Array<var>()));
-        for(int i=0;i<x["edits"].size();i++)if(x["edits"][i].size()!=4)return;
+        for(int i=0;i<x["edits"].size();i++)if(x["edits"][i].size()!=4)return false;
         if(!x.hasProperty("embedAudio"))x.getDynamicObject()->setProperty("embedAudio",true);
         const ScopedLock lock(getCallbackLock());
+        if(preset){
+            auto* obj=x.getDynamicObject();
+            for(auto k:{"history","historyIndex","folder","favourites","skin","uiScale","prefix","inputMonitoring","rollActive","autoEnabled"})obj->setProperty(k,model[k]);
+            if(x["instrumentType"].toString()=="portable"){
+                auto has=[&](unsigned slot){return std::any_of(samples.begin(),samples.end(),[slot](const auto& a){return a.slot==slot;});};
+                if(x["path"].toString().isNotEmpty()&&!has(0))return false;
+                for(int i=0;i<x["zones"].size();++i)if(!has(unsigned(int(x["zones"][i]["slot"])+1)))return false;
+            }else if(x["instrumentType"].toString()!="linked")return false;
+        }
         undo.clear();redo.clear();redoOps.clear();engine.reset();engine.wave={};originalMain={};source=File();
         for(auto& zone:engine.zones)zone={};
-        model=x;beforeAB=bool(model["originalNorm"]);if(!model.hasProperty("originalNorm"))beforeAB=bool(model["norm"]);set("undoCount",0);set("redoCount",0);set("ready",false);folder=File(x["folder"].toString());
+        auto ports=model["midiPorts"];model=x;set("midiPorts",ports);set("autoBusy",false);beforeAB=bool(model["originalNorm"]);if(!model.hasProperty("originalNorm"))beforeAB=bool(model["norm"]);set("undoCount",0);set("redoCount",0);set("ready",false);folder=File(x["folder"].toString());
         status="Drop a WAV or record an input";
         const auto path=model["path"].toString();
         if(path.isNotEmpty()){
@@ -309,9 +349,11 @@ struct Instrument : AudioProcessor, private Timer {
             else if(!File(path).existsAsFile())status="Restored embedded WAV";
         }
         restore(samples);
+        if(model.hasProperty("embeddedAudioComplete")&&bool(model["embedAudio"])&&!bool(model["embeddedAudioComplete"]))status+=" | Incomplete embedding, check external WAVs";
         for(int i=0;i<model["zones"].size();++i){int slot=model["zones"][i]["slot"];if(engine.zones[slot].size()<4){status+=" | Missing mapped WAV";break;}}
-        changed=redraw=true;
+        changed=redraw=true;return true;
     }
+    #include "InstrumentFiles.h"
     #include "Actions.h"
 };
 #include "Editor.h"

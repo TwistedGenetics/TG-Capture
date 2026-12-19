@@ -35,7 +35,7 @@ void restore(std::vector<tg::archive::Entry>& samples){
  set("norm",norm);
  auto zs=model["zones"];
  for(int i=0;i<zs.size();i++){
-  int z=zs[i]["slot"];if(z<0||z>=16)continue;
+  int z=zs[i]["slot"];if(z<0||z>=384)continue;
   auto embedded=std::find_if(samples.begin(),samples.end(),[&](const auto& e){return e.slot==unsigned(z+1);});
   if(embedded!=samples.end()){engine.zones[z]=std::move(embedded->sample);auto* d=zs[i].getDynamicObject();d->setProperty("ready",true);d->setProperty("frames",engine.zones[z].size());d->setProperty("rate",engine.zones[z].rate);continue;}
   auto* d=zs[i].getDynamicObject();d->setProperty("ready",false);
@@ -45,11 +45,11 @@ void restore(std::vector<tg::archive::Entry>& samples){
  }
  configure();
 }
-File render(int a,int b,bool effects,bool save){
+File render(int a,int b,bool effects,bool save,bool mapped=false){
  auto& w=engine.wave;if(a<0||b>w.size()||b-a<4)return {};
- auto dir=save?folder:File::getSpecialLocation(File::tempDirectory).getChildFile("TG Capture");
+ auto dir=mapped?File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Application Support/Twisted Genetics/TG Capture/Regions").getChildFile(Uuid().toString()):save?folder:File::getSpecialLocation(File::tempDirectory).getChildFile("TG Capture");
  if(!dir.createDirectory().wasOk())return {};
- auto f=save?nextFile():dir.getChildFile("TG_"+Uuid().toString()+".wav");
+ auto f=mapped?dir.getChildFile(source.getFileNameWithoutExtension()+".wav"):save?nextFile():dir.getChildFile("TG_"+Uuid().toString()+".wav");
  auto synth=model["synth"];String style=synth["engine"].toString();
  int bits=style=="8bit"?8:style=="12bit"?12:jlimit(2,24,int(synth["bits"]));
  int step=jmax(1,int(synth["downsample"]));double scale=std::exp2(bits-1);
@@ -84,7 +84,7 @@ File render(int a,int b,bool effects,bool save){
 }
 bool layerAvailable(int low,int high){
  auto zones=model["zones"];
- if(zones.size()>=16){status="All 16 sample slots are occupied";changed=true;return false;}
+ if(zones.size()>=384){status="All 384 sample slots are occupied";changed=true;return false;}
  for(int note=low;note<=high;++note){
   int count=0;
   for(int i=0;i<zones.size();++i)if(int(zones[i]["low"])<=note&&int(zones[i]["high"])>=note)++count;
@@ -106,14 +106,14 @@ bool dropZone(const File& f,int note){
  d->setProperty("name",f.getFileName());d->setProperty("path",f.getFullPathName());
  d->setProperty("frames",sample.size());d->setProperty("rate",sample.rate);
  {const ScopedLock lock(getCallbackLock());engine.reset();engine.zones[slot]=std::move(sample);
-  zones.getArray()->add(z);set("zones",zones);set("zoneOn",true);set("sliceOn",false);configure();}
+  zones.getArray()->add(z);set("zones",zones);set("zoneSelected",slot);set("instrumentMode","map");set("zoneOn",true);set("sliceOn",false);configure();}
  status="Layer mapped to MIDI "+String(low)+" – "+String(high);changed=true;return true;
 }
 void action(String k,var v){
  var a=argument(v,1),b=argument(v,2);String name=a.toString();
  auto [lo,hi]=selection();auto& w=engine.wave;
  changed=true;
- if(k=="uiimported"){File f(name);if(load(f))remember(f);return;}
+ if(k=="uiimported"){File f(name);load(f);return;}
  if(k=="historyremove"){
   auto* list=model["history"].getArray();int i=list?list->indexOf(a):-1;
   if(i>=0){int selected=int(model["historyIndex"])-1;list->remove(i);if(selected==i)set("historyIndex",0);else if(selected>i)set("historyIndex",selected);status="Removed history entry (WAV kept)";}return;
@@ -143,14 +143,14 @@ void action(String k,var v){
   int root=v[1],low=v[2],high=v[3],vlo=v[4],vhi=v[5];
   if(root<0||root>127||low<0||high>127||low>high||vlo<1||vhi>127||vlo>vhi){status="Invalid key or velocity range";return;}
   if(!layerAvailable(low,high))return;
-  auto f=render(lo,hi,false,true);if(!f.existsAsFile()){status="Cannot save mapped WAV; check selection and WAV destination";return;}
+  auto f=render(lo,hi,false,true,true);if(!f.existsAsFile()){status="Cannot save mapped WAV; check selection and WAV destination";return;}
   tg::Sample stored;if(!readZone(f,stored)){status="Cannot read saved mapped WAV";return;}
   auto z=JSON::parse(R"({"ready":true})");int slot=0;
   for(int i=0;i<model["zones"].size();i++)if(int(model["zones"][i]["slot"])==slot){slot++;i=-1;}
   auto* d=z.getDynamicObject();d->setProperty("slot",slot);d->setProperty("name",source.getFileName());d->setProperty("path",f.getFullPathName());
   int i=1;for(auto key:{"root","low","high","vlo","vhi"})d->setProperty(key,v[i++]);
   Lock lock(getCallbackLock());model["zones"].getArray()->add(z);
-  auto& q=engine.zones[slot];engine.reset();q=std::move(stored);d->setProperty("frames",q.size());d->setProperty("rate",q.rate);set("zoneOn",true);set("sliceOn",false);status="Mapped "+String(low)+"-"+String(high)+" | Mapping ON";
+  auto& q=engine.zones[slot];set("zoneSelected",slot);set("instrumentMode","map");engine.reset();q=std::move(stored);d->setProperty("frames",q.size());d->setProperty("rate",q.rate);set("zoneOn",true);set("sliceOn",false);status="Mapped "+String(low)+"-"+String(high)+" | Mapping ON";
  }
  if(k=="sliceexportall"){
   auto ss=model["slices"];for(int i=0;i<ss.size();i++)render(tg::editing::frame(double(ss[i]["start"]),w.rate,w.size()),tg::editing::frame(double(ss[i]["end"]),w.rate,w.size()),false,true);
@@ -176,7 +176,7 @@ void action(String k,var v){
    item.getDynamicObject()->setProperty("a",cuts[i-1]);
    item.getDynamicObject()->setProperty("end",cuts[i]*1000./w.rate);list.add(item);
   }
-  Lock lock(getCallbackLock());engine.reset();set("slices",var(list));set("sliceSelected",0);set("sliceOn",!list.isEmpty());set("zoneOn",false);status=String(list.size())+" slices created | Slice mode ON";configure();changed=redraw=true;return;
+  Lock lock(getCallbackLock());engine.reset();set("instrumentMode","slice");set("slices",var(list));set("sliceSelected",0);set("sliceOn",!list.isEmpty());set("zoneOn",false);status=String(list.size())+" slices created | Slice mode ON";configure();changed=redraw=true;return;
  }
  if(k=="analyse"&&hi>lo){
   double sum=0,peak=0;int crosses=0;

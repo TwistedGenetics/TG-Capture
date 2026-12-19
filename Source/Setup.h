@@ -48,12 +48,25 @@ void configure(){
  StringArray blocks{"EQ + dynamics","distortion","modulation","delay","reverb + glitch"};
  for(int i=0;i<5;i++)fx.order[i]=jmax(0,blocks.indexOf(model["fxOrder"][i].toString()));
  e.nr=0;bool zone=model["zoneOn"];e.mappingActive=zone||bool(model["sliceOn"]);auto list=zone?model["zones"]:model["slices"];
- if(zone||bool(model["sliceOn"]))for(int i=0;i<jmin(zone?16:64,list.size());i++){
-  auto q=list[i];int z=q["slot"];if(zone&&(z<0||z>=16||e.zones[z].size()<4||int(q["low"])<0||int(q["high"])>127||int(q["low"])>int(q["high"])||int(q["root"])<0||int(q["root"])>127||int(q["vlo"])<1||int(q["vhi"])>127||int(q["vlo"])>int(q["vhi"])))continue;
+ if(zone||bool(model["sliceOn"]))for(int i=0;i<jmin(zone?384:64,list.size());i++){
+  auto q=list[i];int z=q["slot"];if(zone&&(z<0||z>=384||e.zones[z].size()<4||int(q["low"])<0||int(q["high"])>127||int(q["low"])>int(q["high"])||int(q["root"])<0||int(q["root"])>127||int(q["vlo"])<1||int(q["vhi"])>127||int(q["vlo"])>int(q["vhi"])))continue;
   if(!zone&&(p.root+i>127||double(q["start"])<0||double(q["end"])<=double(q["start"])||double(q["end"])>dur))continue;
   auto& r=e.regions[e.nr++];r={};r.zone=zone?z:-1;r.low=zone?int(q["low"]):jmin(127,p.root+i);r.high=zone?int(q["high"]):r.low;r.root=zone?int(q["root"]):r.low;
   r.attack=p.attack;r.release=p.release;
   if(zone){r.vmin=q["vlo"];r.vmax=q["vhi"];}else{r.a=double(q["start"])/dur;r.b=double(q["end"])/dur;r.tune=q["pitch"];r.pan=double(q["pan"])*.01;r.gain=std::pow(10.,double(q["level"])/20);r.reverse=q["reverse"];r.attack=double(q["attack"])<0?p.attack:double(q["attack"]);r.release=double(q["release"])<0?p.release:double(q["release"]);r.choke=q["choke"];}
+  auto value=[&](const char* k,double def,double low,double high){return q.hasProperty(k)?jlimit(low,high,double(q[k])):def;};
+  const double start=r.a,span=r.b-start;
+  r.a=start+span*value("trimA",0,0,.999999);r.b=start+span*value("trimB",1,0,1);
+  if(r.b<=r.a){--e.nr;continue;}
+  if(zone){
+    r.tune=value("pitch",0,-48,48);r.reverse=q["reverse"];r.gain=std::pow(10.,value("level",0,-90,90)/20);
+    r.attack=value("attack",p.attack,0,30000);r.release=value("release",p.release,0,30000);
+  }
+  r.decay=value("decay",-1,0,30000);r.sustain=value("sustain",-1,0,1);
+  r.loop=int(value("localLoop",-1,0,2));r.lo=value("braceA",0,0,.999);r.hi=value("braceB",1,r.lo+.001,1);
+  r.xf=value("xf",0,0,2000);r.fadeIn=value("inMs",0,0,30000);r.fadeOut=value("outMs",0,0,30000);
+  if(q.hasProperty("localNorm"))r.normal=bool(q["localNorm"]);
+
  }
 }
 

@@ -34,10 +34,10 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   browser.setBounds(area);
   if(ready){const ScopedLock lock(p.getCallbackLock());p.set("uiScale",jlimit(75,150,roundToInt(getWidth()*100.0/baseWidth)));}
  }
- MemoryOutputStream drop;
+ MemoryOutputStream drop; String importName;
  int last=-1,clock=0;
  ~AlloyEditor()override{
-  stopTimer();ready=false;chooser.reset();
+  stopTimer();if(p.phase!=Instrument::inactive)p.autoEnd("Auto Sampler stopped when editor closed");ready=false;chooser.reset();
   const ScopedLock lock(p.getCallbackLock());
   for(auto& voice:p.engine.voices)if(voice.channel>=17)voice={};
  }
@@ -45,8 +45,59 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  void handle(var v){
   if(!v.isArray()||v.size()==0||!v[0].isString())return;
   String k=v[0].toString();var a=argument(v,1);String name=a.toString();
-  if(k=="init"||k=="routingrefresh"){
+  if((k=="init"||k=="routingrefresh")&&p.phase==Instrument::inactive){
+   p.scanPorts();
    ready=true;p.hw.scan();if(p.hw.channels.isEmpty())p.hw.choose(0,0,p.engine.sr);p.changed=p.redraw=true;return;
+  }
+  if(k=="instrument"&&p.phase==Instrument::inactive){
+   bool writing=name!="open",linked=name=="linked";auto next=argument(v,2).toString();
+   chooser=std::make_unique<FileChooser>(writing?"Save instrument":"Open instrument",p.home.getChildFile("Instrument.tgcap"),"*.tgcap");
+   int flags=writing?(FileBrowserComponent::saveMode|FileBrowserComponent::warnAboutOverwriting):(FileBrowserComponent::openMode|FileBrowserComponent::canSelectFiles);
+   chooser->launchAsync(flags,[this,writing,linked,next](const FileChooser& c){
+    auto f=c.getResult();if(f==File())return;
+    if(writing&&!f.hasFileExtension("tgcap")){f=f.withFileExtension("tgcap");if(f.exists()){p.status="Choose a new .tgcap filename";p.changed=true;return;}}
+    bool ok=p.instrumentFile(f,writing,linked);
+    if(!ok)p.status="Instrument failed. Check files, available memory and disk space.";
+    else if(writing)p.status="Saved "+f.getFileName();
+    p.changed=true;
+    if(ok)emit("instrumentDone",writing?next:"open-"+p.model["editorTab"].toString());
+   });return;
+  }
+  if((k=="uiimport"||k=="dropcandidate"||k=="dropbegin"||k=="newtake")&&(p.model["slices"].size()||p.model["zones"].size())){
+   const bool keyDrop=(k=="dropcandidate"&&int(argument(v,2))>=0)||(k=="dropbegin"&&v.size()>4&&int(v[4])>=0);
+   if(!keyDrop||p.model["slices"].size()){p.status="Switch to Capture or Playback before replacing the sample";p.changed=true;drop.reset();importName.clear();return;}
+  }
+  if(k=="autoRun"||k=="autoTest"){p.startBank(a,k=="autoTest");return;}
+  if(k=="autoControl"){p.autoControl(name);return;}
+  if(p.phase!=Instrument::inactive){if(k=="panic"||k=="stop")p.autoControl("cancel");return;}
+  if(k=="regionPeaks"||k=="regionListen"||k=="regionStop"||k=="clearBank"){
+   Array<var> points;
+   {
+    const ScopedLock lock(p.getCallbackLock());auto& e=p.engine;
+    if(k=="clearBank"){e.reset();for(auto& s:e.zones)s={};p.configure();p.changed=true;return;}
+    if(k=="regionStop"){for(auto& u:e.voices)if(u.channel==19)u={};return;}
+    int slot=int(a),index=int(argument(v,2));
+    if(slot< -1||slot>=int(e.zones.size())||index<0)return;
+    if(k=="regionListen"){
+     for(int i=0;i<e.nr;i++){
+      auto region=e.regions[i];
+      if(region.zone!=slot||(slot==-1&&region.root!=e.p.root+index))continue;
+      e.on(region.root,1.f,19,false,false,&region);break;
+     }return;
+    }
+    auto& s=slot<0?e.wave:e.zones[slot];int lo=0,hi=s.size();
+    if(slot<0){
+     auto list=p.model["slices"];if(index>=list.size())return;
+     lo=tg::editing::frame(double(list[index]["start"]),s.rate,hi);
+     hi=tg::editing::frame(double(list[index]["end"]),s.rate,hi);
+    }
+    if(hi>lo)for(int i=0;i<512;++i){
+     int l=lo+int((hi-lo)*(i/512.)),h=lo+int((hi-lo)*((i+1)/512.));float peak=0;
+     for(int n=l;n<jmax(l+1,h);n+=jmax(1,(h-l)/128))peak=jmax(peak,std::abs(s.left[n]),std::abs(s.right[n]));
+     points.add(peak);
+    }
+   }
+   emit("regionWave",var(points));return;
   }
   if(k=="uiscale"){resizeToPercent(int(a));return;}
   if(k=="inputtype"||k=="inputchannel"){
@@ -57,7 +108,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    return;
   }
   if(k=="zonerelink"){
-   int slot=int(a);if(slot<0||slot>=16)return;
+   int slot=int(a);if(slot<0||slot>=384)return;
    chooser=std::make_unique<FileChooser>("Relink mapped sample",p.folder,"*.wav;*.aif;*.aiff;*.flac");
    chooser->launchAsync(FileBrowserComponent::openMode|FileBrowserComponent::canSelectFiles,[this,slot](const FileChooser& c){auto f=c.getResult();if(f!=File())p.relinkZone(slot,f);});return;
   }
@@ -68,7 +119,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
     auto f=c.getResult();if(f==File())return;
     if(dir){p.folder=f;p.set("folder",f.getFullPathName());p.changed=true;}
     else if(relink)p.relink(f);
-    else if(p.load(f))p.remember(f);
+    else p.load(f);
    });return;
   }
   if(k=="openfolder"){p.folder.createDirectory();p.folder.startAsProcess();return;}
@@ -76,14 +127,16 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    if(k=="favselect"&&int(a)>p.model["favourites"].size())return;
    p.folder=k=="defaultfolder"||int(a)<1?p.home:File(p.model["favourites"][int(a)-1].toString());p.set("folder",p.folder.getFullPathName());p.changed=true;return;
   }
-  if(k=="dropcandidate"){File f=name.startsWith("file:")?URL(name).getLocalFile():File(name);if(v.size()>2&&int(v[2])>=0)p.dropZone(f,int(v[2]));else if(p.load(f))p.remember(f);p.changed=true;return;}
-  if(k=="dropbegin"){drop.reset();return;}
-  if(k=="dropchunk"){if(v.size()>=4&&drop.getDataSize()<67108864)Base64::convertFromBase64(drop,v[3].toString());return;}
-  if(k=="dropend"){
-   auto dir=p.home.getChildFile("Imports");dir.createDirectory();auto f=dir.getChildFile(Uuid().toString()+".wav");
+  if(k=="dropcandidate"){File f=name.startsWith("file:")?URL(name).getLocalFile():File(name);if(v.size()>2&&int(v[2])>=0)p.dropZone(f,int(v[2]));else p.load(f);p.changed=true;return;}
+  if(k=="dropbegin"){drop.reset();importName=File::createLegalFileName(v[2].toString());return;}
+  if(k=="dropchunk"){if(!importName.isEmpty()&&v.size()>=4)Base64::convertFromBase64(drop,v[3].toString());return;}
+  if(k=="dropend"){if(importName.isEmpty())return;
+   auto dir=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Application Support/Twisted Genetics/TG Capture/Imports").getChildFile(Uuid().toString());
+   if(importName.isEmpty()||importName=="."||importName=="..")importName="Imported.wav";
+   dir.createDirectory();auto f=dir.getChildFile(importName);importName.clear();
    if(f.replaceWithData(drop.getData(),drop.getDataSize())){
     if(v.size()>2&&int(v[2])>=0){if(!p.dropZone(f,int(v[2])))f.deleteFile();}
-    else if(p.load(f))p.remember(f);else f.deleteFile();
+    else if(!p.load(f))f.deleteFile();
    }else f.deleteFile();
    p.changed=true;drop.reset();return;
   }
