@@ -18,9 +18,13 @@ void configure(){
  double dur=jmax(1.,double(model["duration"]));bool full=model["scope"].toString()=="full";
  p.start=full?0:jlimit(0.,.999999,double(model["start"])/dur);p.end=full?1:jlimit(double(p.start),1.,double(model["end"])/dur);
  p.lo=num("loopStart")*.01;p.hi=num("loopEnd")*.01;p.fadeIn=model["fadeIn"];p.fadeOut=model["fadeOut"];
- threshold=model["threshold"];floorDb=model["off"];monitor=model["inputMonitoring"];gainIn=Decibels::decibelsToGain(float(model["inputGainDb"]));monitorGain=Decibels::decibelsToGain(float(model["monitorDb"]));
+ threshold=model["threshold"];floorDb=model["off"];
+ resample=model["resampleMode"];
+ const bool canMonitor=tg::Recorder::permitsInputMonitoring(capturePage,resample);
+ monitor=tg::Recorder::autoInputMonitoring(canMonitor,monitorWasAllowed,bool(model["inputMonitoring"]));
+ monitorWasAllowed=canMonitor;set("inputMonitoring",monitor);gainIn=Decibels::decibelsToGain(float(model["inputGainDb"]));monitorGain=Decibels::decibelsToGain(float(model["monitorDb"]));
  rec.pre=int(engine.sr*.001*double(model["preMs"]));rec.hold=jmax(1,int(engine.sr*.001*(double(model["hold"])+double(model["tailMs"]))));rec.maximum=int(engine.sr*double(model["maxLength"]));
- midiChannel=model["midiChannel"];resample=model["resampleMode"];rolling=model["rollActive"];
+ midiChannel=model["midiChannel"];rolling=model["rollActive"];
  auto dest=[&](String k){return pick(k,"none,pitch,cutoff1,volume,pan,cutoff2,resonance,drive");};
  for(int i=0;i<4;i++){
   auto& l=e.lfos[i];String n(i+1);l.shape=pick("lfoShape"+n,"sine,triangle,saw,square");
