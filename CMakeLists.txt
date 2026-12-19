@@ -6,6 +6,8 @@ add_executable(TGTests Tests/Engine.cpp)
 add_test(NAME playback COMMAND TGTests)
 add_executable(RackTests Tests/Rack.cpp)
 add_test(NAME rack COMMAND RackTests)
+add_executable(SampleArchiveTests Tests/SampleArchive.cpp)
+add_test(NAME sample_archive COMMAND SampleArchiveTests)
 option(ENGINE_ONLY "Build portable tests alone" OFF)
 if(ENGINE_ONLY)
  return()
@@ -23,4 +25,5 @@ juce_add_plugin(TGCapture
 target_sources(TGCapture PRIVATE Source/Plugin.cpp)
 target_compile_definitions(TGCapture PUBLIC JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(TGCapture PRIVATE juce::juce_audio_utils juce::juce_gui_extra AlloyData)
+
 
