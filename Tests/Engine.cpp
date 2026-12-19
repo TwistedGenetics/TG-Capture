@@ -3,6 +3,14 @@
 #include <cstdlib>
 #define CHECK(x) do{if(!(x)){std::cerr<<"FAIL line "<<__LINE__<<" "<<#x<<"\n";std::exit(1);}}while(false)
 int main(){
+ for(auto mode:{tg::Recorder::idle,tg::Recorder::armed,tg::Recorder::manual,tg::Recorder::automatic,tg::Recorder::ready}){
+    CHECK(tg::Recorder::blocksIncomingMidi(true,false,mode));
+    CHECK(tg::Recorder::blocksIncomingMidi(false,false,mode)==(mode!=tg::Recorder::idle));
+    CHECK(!tg::Recorder::blocksIncomingMidi(true,true,mode));
+    CHECK(!tg::Recorder::blocksIncomingMidi(false,true,mode));
+    CHECK(tg::Recorder::externalCaptureActive(false,mode)==(mode!=tg::Recorder::idle));
+    CHECK(!tg::Recorder::externalCaptureActive(true,mode));
+ }
  for(double rate:{44100.,48000.,96000.}){
     tg::Engine e;e.sr=rate;e.wave.rate=48000;
     for(int n=0;n<48000;n++)e.wave.left.push_back(.5f*std::sin(n*.03425));
