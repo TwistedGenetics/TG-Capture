@@ -5,6 +5,7 @@
 
 #include "Engine.h"
 #include "ProjectState.h"
+#include "Editing.h"
 using namespace juce;
 // juce::var::operator[](int) requires a valid array and an in-range index.
 static var argument(const var& message,int index){
@@ -93,6 +94,28 @@ struct Instrument : AudioProcessor, private Timer {
         set("processedReady",false);configure();changed=redraw=true;
         status=path.getFileName()+"    /    "+String(n/rate,3)+" s";++revision;return true;
     }
+    bool readZone(File path,tg::Sample& sample){
+        std::unique_ptr<AudioFormatReader> rd(formats.createReaderFor(path));
+        if(!rd||rd->lengthInSamples<4||rd->lengthInSamples>30000000||rd->sampleRate<=0)return false;
+        int n=int(rd->lengthInSamples);AudioBuffer<float> data(2,n);if(!rd->read(&data,0,n,0,true,true))return false;
+        sample.rate=rd->sampleRate;sample.left.assign(data.getReadPointer(0),data.getReadPointer(0)+n);
+        sample.right.assign(data.getReadPointer(1),data.getReadPointer(1)+n);if(rd->numChannels==1)sample.right=sample.left;
+        sample.analyse();return true;
+    }
+    bool relinkZone(int slot,File path){
+        if(slot<0||slot>=16)return false;
+        auto list=model["zones"];var zone;
+        for(int i=0;i<list.size();++i)if(int(list[i]["slot"])==slot){zone=list[i];break;}
+        if(!zone.isObject())return false;
+        tg::Sample sample;if(!readZone(path,sample)){status="Cannot open mapped WAV";changed=true;return false;}
+        if((zone.hasProperty("frames")&&int(zone["frames"])!=sample.size())||(zone.hasProperty("rate")&&std::abs(double(zone["rate"])-sample.rate)>.01)){
+            status="Mapped WAV length or rate differs";changed=true;return false;
+        }
+        const ScopedLock lock(getCallbackLock());engine.reset();engine.zones[slot]=std::move(sample);
+        auto* d=zone.getDynamicObject();d->setProperty("path",path.getFullPathName());d->setProperty("ready",true);
+        d->setProperty("frames",engine.zones[slot].size());d->setProperty("rate",engine.zones[slot].rate);
+        status="Relinked mapped WAV: "+path.getFileName();configure();changed=redraw=true;return true;
+    }
     bool relink(File path){
         std::unique_ptr<AudioFormatReader> reader(formats.createReaderFor(path));
         const auto frames=std::llround(double(model["duration"])*double(model["rate"])*.001);
@@ -106,6 +129,19 @@ struct Instrument : AudioProcessor, private Timer {
         if(!bool(model["original"]))for(int i=0;i<ops.size();i++){auto r=ops[i];edit(r[0].toString(),r[1],r[2],r[3],true);}
         {const ScopedLock lock(getCallbackLock());set("norm",norm);configure();status="Relinked "+path.getFileName();changed=redraw=true;}
         return true;
+    }
+    File originalDragFile(){
+        if(source.existsAsFile())return source;
+        if(originalMain.size()<4)return {};
+        auto dir=File::getSpecialLocation(File::tempDirectory).getChildFile("TG Capture");
+        if(!dir.createDirectory().wasOk())return {};
+        auto f=dir.getChildFile("Recovered_"+Uuid().toString()+".wav");
+        AudioBuffer<float> b(2,originalMain.size());
+        b.copyFrom(0,0,originalMain.left.data(),originalMain.size());b.copyFrom(1,0,originalMain.right.data(),originalMain.size());
+        std::unique_ptr<OutputStream> stream=f.createOutputStream();if(!stream)return {};
+        WavAudioFormat wav;auto writer=wav.createWriterFor(stream,AudioFormatWriterOptions{}.withSampleRate(originalMain.rate).withNumChannels(2).withBitsPerSample(24));
+        if(!writer||!writer->writeFromAudioSampleBuffer(b,0,b.getNumSamples()))return {};
+        writer.reset();return f;
     }
     bool reloadOriginal(){
         if(originalMain.size()>=4)return installSample(originalMain,source,true,int(model["bits"]),int(model["channels"]));
@@ -144,6 +180,7 @@ struct Instrument : AudioProcessor, private Timer {
             lastAudition=down;
         }
         if(cmd==5&&!externalCapture){engine.reset();engine.on(engine.p.root,1,0,true);}
+        if(cmd==7&&!externalCapture&&!capturePage&&engine.p.mode){engine.reset();engine.on(engine.p.root,1,0,true,true);}
         auto it=midi.begin();float peak=0,head=-1;
         const auto high=Decibels::decibelsToGain(threshold),low=Decibels::decibelsToGain(std::min(threshold-1,floorDb));
         for(int i=0;i<b.getNumSamples();++i){
@@ -207,7 +244,7 @@ struct Instrument : AudioProcessor, private Timer {
     }
     std::vector<tg::Sample> undo,redo;
     File nextFile(){return folder.getNonexistentChildFile(File::createLegalFileName(model["prefix"].toString())+"_Take_"+Time::getCurrentTime().formatted("%Y%m%d_%H%M%S"),".wav",false);}
-    void remember(File f){auto a=model["history"].getArray();a->insert(0,f.getFullPathName());set("historyIndex",1);}
+    void remember(File f){auto a=model["history"].getArray();auto path=f.getFullPathName();int index=a->indexOf(var(path));if(index>=0)a->remove(index);a->insert(0,path);set("historyIndex",1);}
     void getStateInformation(MemoryBlock& bytes)override{
         std::vector<tg::archive::Entry> samples;
         std::string json;
