@@ -24,6 +24,21 @@ int main(){@autoreleasepool{
  AudioUnit au=nullptr;
  if(AudioComponentInstanceNew(component,&au)||!au)return 2;
  if(AudioUnitInitialize(au))return 3;
+ // Exercise real AU class-info state round-trip into an independent instance.
+ CFPropertyListRef state=nullptr;UInt32 stateSize=sizeof(state);
+ if(AudioUnitGetProperty(au,kAudioUnitProperty_ClassInfo,kAudioUnitScope_Global,0,&state,&stateSize)||!state)return 8;
+ AudioUnit second=nullptr;
+ if(AudioComponentInstanceNew(component,&second)||!second){CFRelease(state);return 9;}
+ if(AudioUnitInitialize(second)){CFRelease(state);AudioComponentInstanceDispose(second);return 10;}
+ OSStatus restored=AudioUnitSetProperty(second,kAudioUnitProperty_ClassInfo,kAudioUnitScope_Global,0,&state,sizeof(state));
+ CFRelease(state);
+ if(restored){AudioUnitUninitialize(second);AudioComponentInstanceDispose(second);return 11;}
+ CFPropertyListRef secondState=nullptr;stateSize=sizeof(secondState);
+ OSStatus recalled=AudioUnitGetProperty(second,kAudioUnitProperty_ClassInfo,kAudioUnitScope_Global,0,&secondState,&stateSize);
+ if(secondState)CFRelease(secondState);
+ AudioUnitUninitialize(second);AudioComponentInstanceDispose(second);
+ if(recalled||!secondState)return 12;
+ printf("AU class-info round trip completed\n");
  UInt32 size=0;
  if(AudioUnitGetPropertyInfo(au,kAudioUnitProperty_CocoaUI,kAudioUnitScope_Global,0,&size,nullptr)||size<sizeof(AudioUnitCocoaViewInfo))return 4;
  std::vector<char> bytes(size);
@@ -52,3 +67,4 @@ int main(){@autoreleasepool{
  pump(.5);AudioUnitUninitialize(au);AudioComponentInstanceDispose(au);pump(.5);
  return 0;
 }}
+
