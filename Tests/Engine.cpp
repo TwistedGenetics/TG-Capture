@@ -3,6 +3,16 @@
 #include <cstdlib>
 #define CHECK(x) do{if(!(x)){std::cerr<<"FAIL line "<<__LINE__<<" "<<#x<<"\n";std::exit(1);}}while(false)
 int main(){
+ CHECK(tg::Recorder::permitsInputMonitoring(true,false));
+ CHECK(!tg::Recorder::permitsInputMonitoring(false,false));
+ CHECK(!tg::Recorder::permitsInputMonitoring(true,true));
+ CHECK(!tg::Recorder::permitsInputMonitoring(false,true));
+ CHECK(tg::Recorder::autoInputMonitoring(true,false,false)); // enter external Capture
+ CHECK(tg::Recorder::autoInputMonitoring(true,true,true));  // no change
+ CHECK(!tg::Recorder::autoInputMonitoring(true,true,false)); // manual mute remains
+ CHECK(!tg::Recorder::autoInputMonitoring(false,true,true)); // leave Capture
+ CHECK(!tg::Recorder::autoInputMonitoring(false,false,false));
+ CHECK(tg::Recorder::autoInputMonitoring(true,false,false)); // return to Capture
  for(auto mode:{tg::Recorder::idle,tg::Recorder::armed,tg::Recorder::manual,tg::Recorder::automatic,tg::Recorder::ready}){
     CHECK(tg::Recorder::blocksIncomingMidi(true,false,mode));
     CHECK(tg::Recorder::blocksIncomingMidi(false,false,mode)==(mode!=tg::Recorder::idle));
