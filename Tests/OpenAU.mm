@@ -16,6 +16,7 @@ static void pump(double seconds){
    }
  }
 }
+#include "CheckView.h"
 int main(){@autoreleasepool{
  [NSApplication sharedApplication];[NSApp finishLaunching];
  AudioComponentDescription desc={'aumu','TgCj','TwGe',0,0};
@@ -53,6 +54,7 @@ int main(){@autoreleasepool{
    if(!view)return 6;
    NSWindow *win=[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,1220,872) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
    [win setReleasedWhenClosed:NO];[win setContentView:view];[win makeKeyAndOrderFront:nil];pump(4);
+   if(!checkView(view,i))return 13;
    // Exercise Cocoa host resize requests at 75%, 125% and 100%.
    // This is a programmatic smoke test, not a physical corner-drag acceptance test.
    [view setAutoresizingMask:NSViewWidthSizable|NSViewHeightSizable];

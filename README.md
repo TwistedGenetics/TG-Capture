@@ -1,4 +1,4 @@
-# TG Capture J07 • AU development candidate 0.2.6
+# TG Capture J07a • Editor recovery 0.2.7
 
 Development build for Apple Silicon. JUCE 8.0.10, AU instrument only. No Max or helper required.
 
@@ -31,4 +31,4 @@ Multisample accepts one WAV per drop on the keyboard. For imported bytes the lim
 
 ## Verification
 
-The J07 checklist covers host acceptance. macOS compilation, auval and Live checks are pending. For a manual GitHub Actions build, select the J07 branch in the TG Capture Mac workflow. The pinned J06a workflow on main builds the older version.
+This build tests the running AU editor in a disposable Mac host. Test physical file drops and audio routing in a copied Live set before using the plug-in in production.
