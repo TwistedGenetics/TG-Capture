@@ -1,5 +1,5 @@
-name: Build Latest Version - J06
-run-name: TG Capture J06 (v0.2.4) - manual build
+name: Build Latest Version - J06a
+run-name: TG Capture J06a (v0.2.5) - manual build
 on:
   workflow_dispatch:
 concurrency:
@@ -14,8 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Pin the exact reviewed J06 candidate, independent of main.
-          ref: 2c018b76c9be21eed1cace510945e0e8c89bb214
+          ref: 2477d6a6992be3d3e823edecc9f80c147ca82aa8
           persist-credentials: false
       - name: Build and test sampler engine
         run: |
@@ -26,6 +25,7 @@ jobs:
         run: |
           node Tests/WaveformResize.js
           node Tests/ScreenRecall.js
+          node Tests/SliceUI.js
       - name: Build JUCE AU
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
@@ -33,7 +33,7 @@ jobs:
       - name: Verify and package Apple Silicon bundles
         run: |
           mkdir -p package
-          cp J06_Checklist.html README.md package/
+          cp J06a_Checklist.html README.md package/
           for item in "AU/TG Capture.component"; do
             bundle="build/TGCapture_artefacts/Release/$item"
             lipo "$bundle/Contents/MacOS/TG Capture" -verify_arch arm64
@@ -41,7 +41,7 @@ jobs:
             codesign --verify --strict "$bundle"
             ditto "$bundle" "package/${item#*/}"
           done
-          ditto -c -k --keepParent package TG-Capture-J06-AU-arm64.zip
+          ditto -c -k --keepParent package TG-Capture-J06a-AU-arm64.zip
       - name: Validate AU and open editor twice in disposable Mac host
         timeout-minutes: 3
         run: |
@@ -49,8 +49,8 @@ jobs:
           grep -Fq "AU class-info round trip completed" "$RUNNER_TEMP/tg-editor-test.txt"
       - uses: actions/upload-artifact@v4
         with:
-          name: TG-Capture-J06-AU-macOS
-          path: TG-Capture-J06-AU-arm64.zip
+          name: TG-Capture-J06a-AU-macOS
+          path: TG-Capture-J06a-AU-arm64.zip
           if-no-files-found: error
           retention-days: 7
 
