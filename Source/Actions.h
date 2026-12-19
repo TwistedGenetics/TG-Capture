@@ -149,7 +149,7 @@ void action(String k,var v){
  if(k=="stop")command=3;
  if(k=="panic"||k=="audstop")command=4;
  if(k=="uipreviewdown")command=5;
- if(k=="uikeydown"||k=="uinote")engine.on(k=="uinote"?int(a):int(b),1,k=="uinote"?18:17);
+ if((k=="uikeydown"||k=="uinote")&&!tg::Recorder::externalCaptureActive(resample,rec.mode)&&!(!resample&&(command==1||command==2)))engine.on(k=="uinote"?int(a):int(b),1,k=="uinote"?18:17);
  if(k=="uikeyup"||k=="uioff")engine.off(k=="uioff"?int(a):int(b),k=="uioff"?18:17);
  if(k=="uikeyclear")for(auto& u:engine.voices)if(u.channel>=17)u={};
  if(k=="mididiagreset")midiOn=midiOff=0;
