@@ -20,6 +20,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    auto* data=reinterpret_cast<const std::byte*>(BinaryData::Alloy_html);
    return Web::Resource{std::vector<std::byte>(data,data+BinaryData::Alloy_htmlSize),"text/html"};
  })){
+  p.liveDispatch=[this](var q){liveSend(q);};
   setResizable(true,true);
   setResizeLimits(baseWidth*75/100,baseHeight*75/100,baseWidth*150/100,baseHeight*150/100);
   if(auto* limiter=getConstrainer())limiter->setFixedAspectRatio(double(baseWidth)/baseHeight);
@@ -41,7 +42,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  MemoryOutputStream drop; String importName;
  int last=-1,clock=0;
  ~AlloyEditor()override{
-  stopTimer();if(p.phase!=Instrument::inactive)p.autoEnd("Auto Sampler stopped when editor closed");ready=false;chooser.reset();
+  stopTimer();if(p.phase!=Instrument::inactive)p.autoEnd("Auto Sampler stopped when editor closed");p.liveDispatch=nullptr;p.directRevision=-1;ready=false;chooser.reset();
   const ScopedLock lock(p.getCallbackLock());
   for(auto& voice:p.engine.voices)if(voice.channel>=17)voice={};
  }
@@ -182,8 +183,9 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  }
  void emit(String k,var value){browser.emitEventIfBrowserIsVisible(Identifier(k),value);}
  void timerCallback()override{
-  if(!ready||!browser.isShowing())return;
-  pollLive();
+  if(!ready)return;
+  if(browser.isShowing()||p.direct)pollLive();
+  if(!browser.isShowing())return;
   int mode=p.state;int n=p.engine.wave.size();auto& m=p.model;
   Array<var> notes;int held=0,voices=0;
   {const ScopedLock lock(p.getCallbackLock());for(auto& v:p.engine.voices)if(v.note>=0){++voices;if(v.held&&!v.preview){notes.add(v.note);++held;}}}

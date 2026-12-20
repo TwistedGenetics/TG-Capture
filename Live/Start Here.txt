@@ -1,36 +1,9 @@
-TG CAPTURE   /   J10 Ableton Edition   /   development preview
-Needs the J10 Apple Silicon AU for in-editor routing. Back up J09 and save your .tgcap first.
-Keep the Max devices and both JS files in the same folder. Use a new Set for testing.
-The J10 wrapper can also run with J09 using the device-strip menus only.
+TG Capture J11 • Apple Silicon • Live test
+Quit Live and back up your previous AU before replacing TG Capture.component in ~/Library/Audio/Plug-Ins/Components. Restart Live. Keep the entire Live folder together in your User Library.
 
-PLAY
-Drop TG Capture J10.amxd on a new MIDI track, open TG Capture and open a bank.
-Use Monitor Auto and arm for live playing. Disarm for clips. The test MIDI clip
-triggers D#2 at 32, 80 and 127. No helper is required for bank playback.
-Choose a specific keyboard input to exclude the IAC bus.
+Use a new Set. Put a synth on Keys with its usual output to Main. Add TG Capture J11.amxd to a second empty MIDI track. Open TG Capture from that device. Leave the editor open during sampling.
 
-HARDWARE
-Keep using Capture → Multi Sample. Refresh ports and choose your hardware MIDI
-output, channel, audio interface and return channel. The Live dialog is optional.
-For example choose Peak MIDI out and the connected ES-9 pair. Start with a C3 test.
-To print Live effects, choose the hardware MIDI port, then Live routing → Keep
-hardware MIDI / audio only, choose the effects track and Apply. Choose Post FX
-after the first Apply. This changes audio return to the host and keeps MIDI out.
-Avoid routing the sampler output back to its own input.
+Capture > Multi Sample > Live routing… > Refresh. Choose Keys as MIDI destination and audio return. With Keys unarmed on Auto, enable Temporary Monitor In to let the device change monitoring during notes and restore it after the tail. Otherwise set Keys to In yourself. Apply, then Close. Check MIDI OUT reads Live • Keys and Audio return is AU input (host routing), stereo. No IAC or helper track needed. Use Test note first. Try Low C3, High C3, velocity 100, hold 2 seconds, tail 1 second. Start sampling and audition C3 in Multisample. Verify Keys monitoring afterward, especially after interruption. Panic releases a held note. Apply again after Panic.
 
-LIVE AUDIO
-In Capture → Capture source choose Selected audio input and Live routing.
-Pick a uniquely named source and Apply. Pick the capture point and Apply again.
-Keep input monitoring off if you already hear the source via Live.
-
-LIVE INSTRUMENT AUTO-SAMPLING
-Put TG MIDI.amxd alone on one other MIDI track. Leave the synth on its own track.
-Use the IAC Driver TG Capture bus with input Track enabled and Live output disabled.
-Use one auto-sampling job at a time. Disarm other tracks monitoring that bus.
-In Multi Sample click Live routing, Refresh, select the synth, check its matching
-return and Apply. Wait for IAC connected. Check MIDI OUT and AU input before
-running a single C3 pass. Stop sampling before changing sources.
-If Live routing is missing, check the J10 AU and that Live's audio engine is
-running. The Max strip remains available if Node for Max cannot start or pair.
-A local loopback socket exchanges track names and routing choices only.
-Recheck routes on recall and keep portable .tgcap backups.
+For ordinary recording use Capture source > Live routing… and choose the audio return. Avoid routing the sampler output into its own source. Turn monitoring off if you hear doubling.
+For hardware use the actual MIDI output and interface return in Multi Sample. The regular AU can be loaded separately for hardware. Live track selection requires the Max device.

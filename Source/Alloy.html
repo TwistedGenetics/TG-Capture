@@ -368,8 +368,8 @@ html[data-skin=alloy] #studio #senseDial .polar-knob.fader:after{inset:4px;width
 window.editorErrors=[];
 window.editorError=function(msg){window.editorErrors.push(String(msg));const b=document.getElementById('errorBanner');if(b){b.hidden=false;b.textContent='Editor error • '+msg}};
 window.addEventListener('error',e=>window.editorError(e.message+' at '+e.lineno));
-</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J10 • AU</span></div>
-<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J10 • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
+</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J11 • AU</span></div>
+<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J11 • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
 <div class="routepanel"><label>Audio source<select id="audioType"><option value="-1">Choose input…</option></select></label><label>Input<select id="audioChannel"><option value="-1">Choose channel</option></select></label><button id="refreshRouting" title="Refresh Live audio inputs">↻</button><span id="routingStatus">Choose input audio routing</span></div><div class="inputextras"><label>Input gain <input id="inputGain" type="number" min="-36" max="18" step="0.5" value="0"> dB</label><button id="inputMonitor">MONITOR OFF</button><button id="captureFX" title="Enable capture sound engine">CAPTURE FX OFF</button><span id="engineMode">DRY PLAYBACK</span><button id="panic">ALL NOTES OFF</button><button id="prepareProcessed">PREPARE PROCESSED WAV</button><button id="processedExport" disabled>DRAG PROCESSED</button><button id="pinWindow" class="active" title="Cycle: PIN ON (floating), PIN ALT (normal always-on-top), PIN OFF (unpinned)">PIN ON</button><label>UI scale <select id="uiScale"><option>75</option><option>90</option><option selected>100</option><option>110</option><option>125</option><option>150</option></select>%</label><label>Skin <select id="skinSelect" aria-label="Interface skin"><option value="alloy">ALLOY</option><option value="ion">ION</option></select></label><span id="bootStatus">Starting engine…</span></div><div id="workspace" class="editor-workspace"><div class="main"><div class="panel"><div class="panel-head"><div><div class="file">No recording yet</div><div class="meta">Arm or record to capture audio</div></div><div class="group"><button onclick="send('uiimport')" title="Import or drop a WAV on the waveform">Import WAV…</button><button id="fit">Fit</button><button id="zoom">Zoom selection</button><button id="all">Select all</button></div></div>
 <div class="wavearea"><canvas id="wave" aria-label="Waveform: drag to select; two-finger scroll to zoom; horizontal scroll to pan"></canvas></div><div id="waveResize" class="wave-resize" role="separator" aria-label="Waveform display height" aria-orientation="horizontal" aria-valuemin="150" aria-valuemax="600" aria-valuenow="250" tabindex="0" title="Drag up or down to resize waveform; double-click to reset">↕ Resize waveform</div><div id="waveDropRail" class="wave-drop-rail">DROP WAV</div><div class="wavefoot"><span>START <b id="startRead">0.000 s</b></span><span>END <b id="endRead">0.000 s</b></span><span>SELECTION <b id="durationRead">0.000 s</b></span></div>
 <div class="editbar" id="editControls"><div class="group"><button id="normalize">NORMALISE</button><button id="snap">Zero snap</button></div><div class="param">Fade in <input id="fadein" type="number" value="5" min="0" max="5000">ms</div><div class="param">Fade out <input id="fadeout" type="number" value="12" min="0" max="5000">ms</div><div class="peakinfo">PEAK <span id="before">—</span> → <strong id="after">— dBFS</strong></div><button id="original">Original A/B</button></div></div>
@@ -425,7 +425,7 @@ function normalizeSkin(value){return value==='ion'?'ion':'alloy';}
 function applySkin(value){
  const skin=normalizeSkin(value),root=document.documentElement;
  const changed=root.dataset.skin!==skin;root.dataset.skin=skin;
- const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION · J10':'TWISTED GENETICS  /   J10 • AU';
+ const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION · J11':'TWISTED GENETICS  /   J11 • AU';
  if(changed&&typeof drawAll==='function')requestAnimationFrame(drawAll);
 }
 const ionCanvasColours={
@@ -1029,7 +1029,7 @@ function autoPanel8(page){
  for(const [label,key] of [['Pause','pause'],['Retry / Resume','retry'],['Skip','skip'],['Cancel','cancel']])$('aActions').append(btn(label,()=>send('autoControl',key)));
 }
 function sync8(){
- const ports=S.midiPorts||[],p=$('aPort');if(p&&p.dataset.sig!==JSON.stringify(ports)){let old=p.value;p.dataset.sig=JSON.stringify(ports);p.replaceChildren(new Option('Choose hardware…',''),...ports.map(x=>new Option(x.name,x.id)));p.value=old}
+ const ports=[...(S.midiPorts||[])],p=$('aPort');if(window.directLabel11)ports.unshift({id:'@live11',name:window.directLabel11});if(p&&p.dataset.sig!==JSON.stringify(ports)){let old=p.value;p.dataset.sig=JSON.stringify(ports);p.replaceChildren(new Option('Choose hardware…',''),...ports.map(x=>new Option(x.name,x.id)));p.value=old}
  set('aStatus',S.status||'');
  if($('aType'))for(const [dest,src] of [['aType','audioType'],['aInput','audioChannel']]){
  const to=$(dest),from=$(src);if(to.innerHTML!==from.innerHTML)to.innerHTML=from.innerHTML;to.value=from.value
@@ -1482,37 +1482,37 @@ function installLiveFocus9(win,doc,enabled,request){
  schedule(200)
 }
 let liveInfo10=null,pending10=null;
-function livePorts10(ports){return ports.filter(p=>/IAC/i.test(p.name)&&/TG Capture/i.test(p.name))}
+
 function liveSelect10(info,m){
  if(!m)return info.a;
  return info.audio.findIndex((name,i)=>i>0&&name===info.midi[m])
 }
 function livePanel10(){
  const d=el('dialog','modal8');d.id='liveRoutes10';
- d.innerHTML='<h3>ABLETON LIVE</h3><label>MIDI destination<select id="liveMidi10"></select></label><label>Audio return<select id="liveAudio10"></select></label><label>Capture point<select id="liveTap10"></select></label><p id="liveReport10"></p>';
+ d.innerHTML='<h3>ABLETON LIVE</h3><label>MIDI destination<select id="liveMidi10"></select></label><label>Audio return<select id="liveAudio10"></select></label><label>Capture point<select id="liveTap10"></select></label><label>Temporary Monitor In<input type="checkbox" id="monitor11"></label><p id="liveReport10"></p>';
  document.body.append(d);
  const m=$('liveMidi10'),a=$('liveAudio10'),t=$('liveTap10');
  const report=s=>set('liveReport10',s);
  const busy=()=>S.autoBusy||S.rollActive||S.rollJob||!['READY','IDLE'].includes(S.state);
  const update=()=>{
   const info=liveInfo10;
-  if(!info){report('Live bridge unavailable. Reopen the J10 Max instrument.');return}
+  if(!info){report('Live bridge unavailable. Reopen the J11 Max instrument.');return}
   for(const [sel,items,i] of [[m,info.midi,info.m],[a,info.audio,info.a],[t,info.taps,info.t]]){
    sel.replaceChildren(...items.map((v,j)=>new Option(v,j)));sel.value=i
   }
   if(m.options.length)m.options[0].text='Keep hardware MIDI / audio only';
   m.disabled=d.dataset.multi!=='yes';if(m.disabled)m.value=0;
-  report(info.message)
+  $('monitor11').checked=!!info.autoMonitor;report(info.message)
  };
  a.onchange=()=>{t.disabled=+a.value!==liveInfo10?.a;t.value=t.disabled?0:liveInfo10.t;if(t.disabled)report('Apply this return first to load its capture points.')};
  m.onchange=()=>{if(+m.value&&liveInfo10){a.value=Math.max(0,liveSelect10(liveInfo10,+m.value));a.onchange()}};
  const apply=btn('Apply',()=>{
   if(!liveInfo10||busy()||S.resampleMode)return report('Stop recording and rolling capture. Use Selected audio input.');
   if(!+a.value)return report('Choose an audio return.');
-  const ports=livePorts10(S.midiPorts||[]);
-  if(+m.value&&ports.length!==1)return report('Enable one IAC bus named TG Capture, then refresh.');
-  pending10={rev:liveInfo10.rev,a:+a.value,m:+m.value,port:+m.value?ports[0].id:null};
-  post('liveRoute10',{op:'apply',rev:liveInfo10.rev,a:+a.value,m:+m.value,t:+t.value});
+
+  if(+m.value&&!liveInfo10.one)return report('Load TG Capture J11.amxd for direct MIDI.');
+  pending10={rev:liveInfo10.rev,a:+a.value,m:+m.value,port:+m.value?'@live11':null};
+  post('liveRoute10',{op:'apply',monitor:!!$('monitor11').checked,rev:liveInfo10.rev,a:+a.value,m:+m.value,t:+t.value});
   report('Checking Live routing…');
   const q=pending10;setTimeout(()=>{if(pending10===q){pending10=null;report('No confirmation. Refresh and check the Live device.')}},2500)
  },'active');
@@ -1525,11 +1525,18 @@ function livePanel10(){
  bus.addEventListener('live10',info=>{
   liveInfo10=info?.audio?info:null;
   document.querySelectorAll('.liveButton10').forEach(b=>b.hidden=!liveInfo10);
+  window.directLabel11=info?.one&&info.direct?'Live • '+info.midi[info.m]:'';
+  const port=$('aPort');
+  if(port){
+   const old=port.value;port.querySelector?.('option[value="@live11"]')?.remove();
+   if(window.directLabel11)port.add(new Option(window.directLabel11,'@live11'));
+   port.value=old;port.dataset.sig=''
+  }
   const pending=pending10;pending10=null;
   if(d.open){t.disabled=false;update()}
-  if(!pending||!liveInfo10||busy()||info.rev<=pending.rev||info.a!==pending.a||info.m!==pending.m||!info.message.startsWith('Audio • '))return;
+  if(!pending||!liveInfo10||busy()||info.rev<=pending.rev||info.a!==pending.a||info.m!==pending.m||!info.message.includes('Audio • '))return;
   if(pending.port){
-   if(!info.message.includes('IAC connected')||!livePorts10(S.midiPorts||[]).some(p=>p.id===pending.port))return;
+   if(!info.direct||!info.one)return;
    $('aPort').value=pending.port
   }
   send('inputtype',0)

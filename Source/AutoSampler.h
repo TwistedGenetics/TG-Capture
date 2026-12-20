@@ -10,12 +10,30 @@ double due=0,watchdog=0;
 File bankFolder;
 String bankTitle;
 bool pauseNext=false;
+std::function<void(var)> liveDispatch;
+int directRevision=-1,bankRevision=-1,noteSerial=0,pendingAck=0;
+double ackDeadline=0;
+bool direct=false,ackFailed=false;
+void sendDirect(int velocity,int ms){
+ if(!liveDispatch){ackFailed=true;return;}
+ auto q=JSON::parse("{}");auto* d=q.getDynamicObject();
+ pendingAck=++noteSerial;ackDeadline=Time::getMillisecondCounterHiRes()+1100;
+ d->setProperty("op","note");d->setProperty("seq",pendingAck);d->setProperty("rev",bankRevision);
+ d->setProperty("n",sounding);d->setProperty("v",velocity);d->setProperty("ch",channelOut);
+ d->setProperty("limit",ms);liveDispatch(q);
+}
+void startNote(int n,int velocity,int ms){
+ sounding=n;
+ if(direct)sendDirect(velocity,ms);
+ else if(port)port->sendMessageNow(MidiMessage::noteOn(channelOut,n,uint8(velocity)));
+}
 void noteOff(){
+ if(direct&&sounding>=0)sendDirect(0,phase==holding?roundToInt(1000*double(recipe["tail"])):0);
  if(port&&sounding>=0)port->sendMessageNow(MidiMessage::noteOff(channelOut,sounding));
  sounding=-1;
 }
 void autoEnd(String reason){
- noteOff();port.reset();
+ noteOff();port.reset();direct=false;pendingAck=0;ackFailed=false;
  if(phase!=testing&&phase!=inactive){
   const ScopedLock lock(getCallbackLock());rec.mode=tg::Recorder::idle;state=0;command=0;configure();
  }
@@ -37,10 +55,17 @@ void startBank(var a,bool test){
  double hold=a["hold"],tail=a["tail"],gap=a["gap"];channelOut=a["channel"];
  if(schedule.empty()||channelOut<1||channelOut>16||bankTitle.isEmpty()||bankTitle=="."||bankTitle==".."||!(hold>=.1&&tail>=0&&hold+tail<=55&&gap>=0&&gap<=30)){status="Invalid Auto Sampler settings";return;}
  if(!test&&!(hwIndex>0?bool(hw.active):getTotalNumInputChannels()>0)){status="Select an active audio return";return;}
- port=MidiOutput::openDevice(a["port"].toString());if(!port){status="Cannot open MIDI output";return;}
+ const bool useLive=a["port"].toString()=="@live11";
+ if(useLive){
+  if(!liveDispatch||directRevision<0||hwIndex!=0){status="Apply a Live instrument and host audio return first";return;}
+  bankRevision=directRevision;
+ }else{
+  port=MidiOutput::openDevice(a["port"].toString());if(!port){status="Cannot open MIDI output";return;}
+ }
+ direct=useLive;ackFailed=false;pendingAck=0;
  recipe=a;stepIndex=0;pauseNext=false;accepted.clear();recorded.clear();
  due=Time::getMillisecondCounterHiRes();set("autoBusy",true);
- if(test){sounding=schedule[0].note;port->sendMessageNow(MidiMessage::noteOn(channelOut,sounding,uint8(schedule[0].velocity)));phase=testing;due+=500;status="Test note";return;}
+ if(test){startNote(schedule[0].note,schedule[0].velocity,500);phase=testing;due+=500;status="Test note";return;}
  bankFolder=folder.getChildFile(bankTitle);
  if(bankFolder.createDirectory().failed()){autoEnd("Cannot create instrument folder");return;}
  phase=waiting;status="Starting Auto Sampler";
@@ -82,6 +107,12 @@ void autoControl(String action){
 }
 void autoTick(){
  auto now=Time::getMillisecondCounterHiRes();
+ if(direct){
+  if(ackFailed||directRevision!=bankRevision||(pendingAck&&now>ackDeadline)){
+   autoEnd("Live route lost or rejected. Check Monitor In and Apply again.");return;
+  }
+  if(pendingAck)return;
+ }
  if(phase==testing){if(now>=due)autoEnd("Test note finished");return;}
  if(phase==paused)return;
  if(phase==waiting){
@@ -93,12 +124,12 @@ void autoTick(){
    if(rec.l.empty()||rec.mode!=tg::Recorder::idle){autoEnd("Audio engine unavailable");return;}
    rec.maximum=int(rec.l.size());rec.pre=0;rec.begin(false);
   }
-  sounding=q.note;port->sendMessageNow(MidiMessage::noteOn(channelOut,sounding,uint8(q.velocity)));
+  startNote(q.note,q.velocity,roundToInt(1000*double(recipe["hold"])));
   phase=holding;due=now+1000*double(recipe["hold"]);watchdog=due+1000*double(recipe["tail"])+2000;
   status="Recording "+String(stepIndex+1)+" / "+String(int(schedule.size()))+"  "+MidiMessage::getMidiNoteName(q.note,true,true,3)+" v"+String(q.velocity);changed=true;return;
  }
  if(now>watchdog){autoEnd("Audio timeout. Check return routing");return;}
- if(phase==holding&&now>=due){noteOff();phase=releasing;due=now+1000*double(recipe["tail"]);}
+ if(phase==holding&&now>=due){noteOff();phase=releasing;due=now+1000*double(recipe["tail"]);if(direct)return;}
  if(phase!=releasing||now<due)return;
  int n,offset;double sr;
  {const ScopedLock lock(getCallbackLock());if(rec.length<4)return;rec.stop();n=rec.length;offset=rec.first;sr=engine.sr;}

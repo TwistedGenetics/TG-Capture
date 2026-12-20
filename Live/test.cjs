@@ -1,42 +1,29 @@
-const vm=require('vm'),fs=require('fs'),assert=require('assert');
-let tracks=[],writes=[],status;
-const item=name=>({identifier:name,display_name:name});
-function track(name,a,m){
- let t={id:tracks.length+1,name,has_audio_input:a,has_audio_output:a,has_midi_input:m,has_midi_output:1-a,is_grouped:0,
- getcount:()=>1,get(k){return typeof this[k]=='object'?JSON.stringify({[k]:this[k]}):[this[k]]},
- set(k,v){writes.push(this.id);this[k]=typeof v==='string'?JSON.parse(v)[k]:v}};
- tracks.push(t);return t
+const vm=require('vm'),assert=require('assert'),fs=require('fs');
+let outputs=1,messages=[],status,off;
+const row=name=>({display_name:name,identifier:name});
+function io(id,route,tap){return {id,available_routing_types:[row('Keys')],routing_type:row(route),routing_channel:row(tap),available_routing_channels:[row(tap)],get(k){return JSON.stringify({[k]:this[k]})},set(k,v){this[k]=JSON.parse(v)[k]}}}
+const audio=io(30,'none','Post FX'),dest=io(40,'none','Track In');
+const tracks=['TG','Keys'].map((name,i)=>({id:1+i,get(k){return k==='name'?name:1}}));
+const ctx={LiveAPI:function(_,p){return ({'this_device':{getcount:k=>k==='audio_inputs'?2:outputs},'this_device canonical_parent':tracks[0],'this_device audio_inputs 1':audio,'this_device midi_outputs 0':dest,live_set:{getcount:()=>2}})[p]||tracks[p.split(' ')[2]]},Task:function(f){this.schedule=ms=>{assert.equal(ms,500);off=f}},outlet(n,v,s){if(n===5)messages.push(v);if(n===3)status=s}};
+vm.createContext(ctx);vm.runInContext(fs.readFileSync('TGOne.js','utf8'),ctx);
+ctx.init();ctx.target(1);ctx.apply();assert.equal(audio.routing_type.identifier,'Keys');assert.equal(dest.routing_type.identifier,'Keys');ctx.probe();ctx.probe();off();assert.deepEqual(messages,[144,60,90,128,60,0]);ctx.refresh();assert.equal(ctx.mi,1);ctx.apply();dest.routing_type=row('None');ctx.probe();assert.equal(messages.length,6);
+outputs=0;ctx.refresh();assert.match(status,/MIDI outputs 0/);ctx.target(1);ctx.apply();ctx.probe();assert.equal(messages.length,6);
+console.log('Mock direct routing, C3 release, stale and unavailable destinations passed')
+outputs=1;ctx.refresh();let monitor=1,acks=[],scheduled=[];
+tracks[1].get=k=>k==='name'?'Keys':k==='current_monitoring_state'?monitor:1;
+tracks[1].set=(k,v)=>{assert.equal(k,'current_monitoring_state');monitor=v};
+ctx.Task=function(f){this.schedule=ms=>scheduled.push({f,ms});this.cancel=()=>{}};
+ctx.outlet=(o,k,...args)=>{if(o===5)messages.push(k);if(o===6&&k==='ack')acks.push(args)};
+ctx.route10(ctx.revision11,1,1,0,1);
+messages=[];let seq=0;
+for(let n=48;n<=72;n+=3)for(let velocity of [32,80,127]){
+ ctx.play11(++seq,ctx.revision11,n,velocity,1,2000);assert.equal(monitor,0);
+ ctx.play11(++seq,ctx.revision11,n,0,1,1000);
+ assert.equal(scheduled.at(-1).ms,1250);scheduled.at(-1).f();assert.equal(monitor,1);
+ assert.deepEqual(messages.slice(-6),[144,n,velocity,128,n,0]);
 }
-let h=track('Bridge',1,1),d=track('TG MIDI',0,1),s=track('Peak',1,1),a=track('Break',1,0);
-h.available_routing_types=tracks.map(t=>item(t.name));h.routing_type=item('None');
-h.available_routing_channels=[item('Post FX'),item('Pre FX')];h.routing_channel=item('Post FX');
-d.available_output_routing_types=[item('Peak')];d.available_input_routing_types=[];
-let pairs=2,selected;
-let io=Object.create(h);io.set=function(k,v){assert(['routing_type','routing_channel'].includes(k));h.set(k,v)};
-let ctx={LiveAPI:function(_,p){if(p==='this_device')return {getcount:()=>pairs};
-if(p.startsWith('this_device audio_inputs')){assert.equal(p,'this_device audio_inputs '+(pairs-1));return io}
-return p==='live_set'?{getcount:()=>tracks.length}:p.startsWith('this_device')?h:tracks[p.split(' ')[2]]},outlet(n,_,s){if(n===3)status=s;if(n===4)selected=_}};
-vm.createContext(ctx);vm.runInContext(fs.readFileSync('TGBridgeJ10.js','utf8'),ctx);
-ctx.refresh();assert.equal(ctx.audio.length,3);assert.equal(ctx.midi.length,2);
-ctx.target(1);ctx.apply();assert.match(status,/Test only/);assert.equal(h.routing_type.identifier,'Peak');assert.equal(d.current_monitoring_state,2);
-d.available_input_routing_types=[item('IAC Driver TG Capture')];ctx.tap(2);ctx.apply();assert.match(status,/connected/);assert.equal(h.routing_channel.identifier,'Pre FX');assert.equal(d.current_monitoring_state,0);
-ctx.source(2);ctx.apply();assert.equal(h.routing_type.identifier,'Break');assert.equal(d.output_routing_type.identifier,'Peak');
-ctx.target(0);ctx.apply();assert.equal(d.current_monitoring_state,0);
-ctx.target(1);writes.forEach(id=>assert(id<=2));writes=[];tracks.pop();tracks.pop();ctx.apply();assert(!writes.length);assert.match(status,/changed/);
-tracks.push(s,a);track('Peak',1,1);ctx.refresh();assert.equal(ctx.midi.length,1);
-console.log('Mock Live routing passed')
-tracks.pop();d.name="2-MIDI";ctx.refresh();assert.equal(ctx.midi[1].name,"Peak");assert.match(status,/Add TG MIDI/);ctx.target(1);ctx.apply();assert.equal(writes.length,0);
-const original=ctx.LiveAPI;
-ctx.LiveAPI=function(_,p){if(p.endsWith('devices 0'))return {get:()=>['TG MIDI.amxd']};return new original(_,p)};
-ctx.refresh();assert(ctx.helper);ctx.target(1);ctx.apply();assert.match(status,/connected/);
-d.available_output_routing_types=[];writes=[];ctx.refresh();ctx.target(1);ctx.apply();assert.match(status,/unavailable/);assert.equal(writes.length,0);
-console.log('Helper discovery and missing routes passed')
-d.available_output_routing_types=[item('Peak')];ctx.refresh();assert.equal(ctx.mi,1);assert.equal(ctx.ai,1);assert.equal(writes.length,0);
-console.log('Live route readback passed')
-
-assert.equal(selected,2);pairs=1;ctx.refresh();assert.equal(selected,1);
-pairs=0;ctx.refresh();assert.match(status,/No device audio inputs/);assert.equal(writes.length,0);
-console.log('Device IO selection and playback fallback passed')
-pairs=2;ctx.refresh();const rev=ctx.revision10;writes=[];ctx.route10(rev-1,1,1,0);assert(!writes.length);
-ctx.route10(rev,1,1,0);assert.match(status,/connected/);assert(writes.length>0);
-console.log('Editor routing and stale selection checks passed')
+assert.equal(messages.length,162);assert.equal(acks.length,54);assert(acks.every(x=>x[1]===1));
+ctx.play11(++seq,ctx.revision11,51,32,2,500);ctx.panic11();assert.deepEqual(messages.slice(-3),[129,51,0]);assert.equal(monitor,1);
+ctx.apply();ctx.play11(++seq,ctx.revision11,60,90,1,300);scheduled.at(-1).f();assert.deepEqual(messages.slice(-3),[128,60,0]);monitor=2;scheduled.at(-1).f();assert.equal(monitor,2);
+ctx.route10(ctx.revision11,1,1,0,0);ctx.play11(++seq,ctx.revision11,60,90,1,100);assert.equal(acks.at(-1)[1],0);assert.equal(monitor,2);
+console.log('27 direct notes, velocity, panic, timeout and monitor restoration passed')
