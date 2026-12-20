@@ -1,7 +1,8 @@
 name: TG Capture Mac
-run-name: TG Capture J07b · ${{ github.ref_name }}
+run-name: TG Capture J10 · ${{ github.ref_name }}
 on:
-  workflow_dispatch:
+  push:
+    branches: ['build/j10-verified-9997c48']
 concurrency:
   group: tg-capture-au
   cancel-in-progress: false
@@ -9,6 +10,7 @@ permissions:
   contents: read
 jobs:
   mac:
+    if: github.event.before == '9997c4863a26d3a3151a58597a7d1814acf38093'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -26,6 +28,12 @@ jobs:
           node Tests/ScreenRecall.js
           node Tests/SliceUI.js
           node Tests/J07.js
+          node Tests/J08.js
+          node Tests/J09.cjs
+          node Tests/LiveFocus.cjs
+          node Tests/Routes10.cjs
+          node Tests/Dialog10.cjs
+          (cd Live && node test.cjs && node link-test.cjs && python3 build.py && python3 verify.py)
       - name: Build JUCE AU
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
@@ -33,7 +41,9 @@ jobs:
       - name: Verify and package Apple Silicon bundles
         run: |
           mkdir -p package
-          cp J07_Checklist.html README.md package/
+          mkdir -p package/Live
+          cp Live/*.amxd Live/*.js Live/*.mid Live/*.txt package/Live/
+          echo "TG Capture J10 0.2.12 Apple Silicon AU. Quit Live and back up your previous component, then install TG Capture.component in ~/Library/Audio/Plug-Ins/Components. See Live/Start Here.txt for setup." > package/Readme.txt
           for item in "AU/TG Capture.component"; do
             bundle="build/TGCapture_artefacts/Release/$item"
             lipo "$bundle/Contents/MacOS/TG Capture" -verify_arch arm64
@@ -48,19 +58,19 @@ jobs:
           bash Tests/validate.sh
           grep -Fq "AU class-info round trip completed" "$RUNNER_TEMP/tg-editor-test.txt"
           grep -Fq "native waveform and keyboard WAV drops passed" "$RUNNER_TEMP/tg-editor-test.txt"
-          ditto -c -k --keepParent package TG-Capture-J07b-AU-arm64.zip
+          ditto -c -k --keepParent package TG-Capture-J10-AU-arm64.zip
       - name: Editor evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: J07b-Screens
+          name: J10-Screens
           path: screens/*.png
           if-no-files-found: warn
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
-          name: TG-Capture-J07b-AU-macOS
-          path: TG-Capture-J07b-AU-arm64.zip
+          name: TG-Capture-J10-AU-macOS
+          path: TG-Capture-J10-AU-arm64.zip
           if-no-files-found: error
           retention-days: 7
 
