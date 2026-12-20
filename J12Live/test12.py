@@ -1,5 +1,5 @@
 from types import SimpleNamespace as N
-import sys,types,tempfile,os,socket,json
+import select,time,sys,types,tempfile,os,socket,json
 class Base:
     def __init__(self,x):self.song=lambda:x
     def update_display(self):pass
@@ -21,9 +21,18 @@ with tempfile.TemporaryDirectory() as root:
  with open(s.path12) as f:cfg=json.load(f)
  def request(op='poll',**q):
     packet=json.dumps(dict(token=cfg['token'],op=op,**q)).encode()
-    c.sendto(packet,('127.0.0.1',cfg['port']))
-    for i in range(3):s.update_display()
-    return json.loads(c.recv(65535))['state']
+    # Live continues to pump callbacks while the OS delivers loopback datagrams.
+    # Exercise a late first delivery even on hosts with synchronous loopback.
+    deadline=time.monotonic()+2
+    ticks=0
+    while time.monotonic()<deadline:
+        s.update_display()
+        ticks+=1
+        if ticks==5:
+            c.sendto(packet,('127.0.0.1',cfg['port']))
+        if select.select([c],[],[],0.002)[0]:
+            return json.loads(c.recv(65535))['state']
+    raise AssertionError('No response while pumping '+op)
  def connect(midi=1):
     return request('apply',rev=request()['rev'],a=1,m=midi,monitor=True,virtual=True)
  assert request()['audio'][1]==k.name
