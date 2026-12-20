@@ -7,7 +7,7 @@ static WKWebView *findBrowser(NSView *root){
 static bool evaluate(WKWebView *web, NSString *code){
  __block bool done=false,passed=false;
  [web evaluateJavaScript:code completionHandler:^(id value,NSError *error){
-    NSLog(@"J07b check %@ / %@",value,error);
+    NSLog(@"J08a check %@ / %@",value,error);
     passed=!error&&[value isKindOfClass:NSString.class]&&[value hasPrefix:@"PASS"];
     done=true;
  }];
@@ -26,8 +26,26 @@ static void photograph(WKWebView *web,NSString *name){
  }];
  for(int i=0;i<60&&!done;++i)pump(.05);
 }
+// Allow the editor to publish its first native snapshot before the full check.
+// Retry only pending startup, never a JS failure or a failed layout check.
+static bool waitForSnapshot(WKWebView *web){
+ NSDate *deadline=[NSDate dateWithTimeIntervalSinceNow:15];
+ while([deadline timeIntervalSinceNow]>0){
+  __block int result=0;
+  [web evaluateJavaScript:@"(()=>{if(window.editorErrors?.length)return 'errors';const boot=document.getElementById('bootStatus');return boot&&boot.textContent==='Engine ready'&&typeof window.tgDispatch==='function'?'ready':'pending'})()"
+      completionHandler:^(id value,NSError *error){
+       if(error||![value isKindOfClass:NSString.class]||[value isEqualToString:@"errors"]){NSLog(@"Startup error %@ %@",value,error);result=-1;}
+       else result=[value isEqualToString:@"ready"]?1:2;
+      }];
+  while(!result&&[deadline timeIntervalSinceNow]>0)pump(.05);
+  if(result!=2)return result==1;
+  pump(.15);
+ }
+ return false;
+}
 static bool checkView(NSView *root,int cycle){
  WKWebView *web=findBrowser(root);
+ for(int i=0;i<30&&!web;++i){pump(.1);web=findBrowser(root);}
  if(!web){NSLog(@"No embedded WebKit view");return false;}
  NSString *probe=[NSString stringWithUTF8String:R"JS((()=>{
  const visible=e=>!!e&&e.getBoundingClientRect().height>1&&e.getBoundingClientRect().width>1;
@@ -38,7 +56,7 @@ static bool checkView(NSView *root,int cycle){
  !info.errors.length && typeof window.tgDispatch==='function' && info.boot!=='Starting engine…';
  return (good?'PASS ':'FAIL ')+JSON.stringify(info);
 })())JS"];
- if(!evaluate(web,probe)){photograph(web,@"startup-error.png");return false;}
+ if(!waitForSnapshot(web)||!evaluate(web,probe)){photograph(web,@"startup-error.png");return false;}
  if(cycle)return true;
  photograph(web,@"01-alloy.png");
  NSString *drop=[NSString stringWithUTF8String:R"JS((()=>{
