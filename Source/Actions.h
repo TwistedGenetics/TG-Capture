@@ -45,7 +45,7 @@ void restore(std::vector<tg::archive::Entry>& samples){
  }
  configure();
 }
-File render(int a,int b,bool effects,bool save,bool mapped=false){
+File render(int a,int b,bool effects,bool save,bool mapped=false,tg::HitTail tail={}){
  auto& w=engine.wave;if(a<0||b>w.size()||b-a<4)return {};
  auto dir=mapped?File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Application Support/Twisted Genetics/TG Capture/Regions").getChildFile(Uuid().toString()):save?folder:File::getSpecialLocation(File::tempDirectory).getChildFile("TG Capture");
  if(!dir.createDirectory().wasOk())return {};
@@ -67,6 +67,7 @@ File render(int a,int b,bool effects,bool save,bool mapped=false){
   double g=engine.p.norm?w.gain:1;
   if(engine.p.fadeIn>0)g*=jmin(1.,(i-a)*1000./w.rate/engine.p.fadeIn);
   if(engine.p.fadeOut>0)g*=jmin(1.,(b-i-1)*1000./w.rate/engine.p.fadeOut);
+  if(tail.active())g*=tail.gain(1000.*t/w.rate,1000.*len/w.rate);
   float x=w.left[i]*g,y=w.right[i]*g;
   if(effects){
    for(float* ch:{&x,&y}){
@@ -135,7 +136,7 @@ void action(String k,var v){
  }
  if(k=="newtake"||k=="prepareprocessed"||k=="sliceexport"){
   if(k=="sliceexport"){int i=int(model["sliceSelected"]);auto slices=model["slices"];if(i<0||i>=slices.size())return;lo=tg::editing::frame(double(slices[i]["start"]),w.rate,w.size());hi=tg::editing::frame(double(slices[i]["end"]),w.rate,w.size());}
-  auto f=render(lo,hi,k=="prepareprocessed"||name=="render",k=="newtake");
+  auto f=render(lo,hi,k=="prepareprocessed"||name=="render",k=="newtake",false,k=="sliceexport"?hitTailFor(model["slices"][int(model["sliceSelected"])]):tg::HitTail{});
   if(!f.existsAsFile()){status="Cannot save WAV";return;}
   if(k=="newtake"){remember(f);load(f);}else{processed=f;set("processedReady",true);status="Drag prepared WAV";}return;
  }
@@ -153,7 +154,7 @@ void action(String k,var v){
   auto& q=engine.zones[slot];set("zoneSelected",slot);set("instrumentMode","map");engine.reset();q=std::move(stored);d->setProperty("frames",q.size());d->setProperty("rate",q.rate);set("zoneOn",true);set("sliceOn",false);status="Mapped "+String(low)+"-"+String(high)+" | Mapping ON";
  }
  if(k=="sliceexportall"){
-  auto ss=model["slices"];for(int i=0;i<ss.size();i++)render(tg::editing::frame(double(ss[i]["start"]),w.rate,w.size()),tg::editing::frame(double(ss[i]["end"]),w.rate,w.size()),false,true);
+  auto ss=model["slices"];for(int i=0;i<ss.size();i++)render(tg::editing::frame(double(ss[i]["start"]),w.rate,w.size()),tg::editing::frame(double(ss[i]["end"]),w.rate,w.size()),false,true,false,hitTailFor(ss[i]));
   folder.revealToUser();return;
  }
  if(k=="snap"&&hi>lo){
@@ -211,6 +212,13 @@ void action(String k,var v){
  }
  if(k=="stop")command=3;
  if(k=="panic"||k=="audstop")command=4;
+ if(k=="previewHit"&&bool(model["sliceOn"])&&!bool(model["zoneOn"])&&!tg::Recorder::externalCaptureActive(resample,rec.mode)){
+  for(int i=0;i<engine.nr;++i){
+   auto r=engine.regions[i];if(r.root!=engine.p.root+int(a))continue;
+   for(auto& v:engine.voices)if(v.preview)v={};
+   engine.on(r.root,1,0,true,false,&r);break;
+  }
+ }
  if(k=="uipreviewdown")command=5;
  if(k=="loopaudition"){if(engine.p.mode&&!capturePage)command=7;else status="Choose a loop direction in Playback";}
  if((k=="uikeydown"||k=="uinote")&&!tg::Recorder::externalCaptureActive(resample,rec.mode)&&!(!resample&&(command==1||command==2)))engine.on(k=="uinote"?int(a):int(b),1,k=="uinote"?18:17);

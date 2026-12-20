@@ -91,7 +91,7 @@ struct Instrument : AudioProcessor, private Timer {
         double dur=1000.*n/rate;
         if(!keep){
           int i=0;while(i<n-4&&std::max(std::abs(engine.wave.left[i]),std::abs(engine.wave.right[i]))<.001f)i++;
-          set("start",i>=n-4?0.:1000.*i/rate);set("end",dur);set("viewA",0);set("viewB",dur);set("original",false);set("norm",true);set("slices",var(Array<var>()));set("sliceOn",false);
+          set("start",i>=n-4?0.:1000.*i/rate);set("end",dur);set("viewA",0);set("viewB",dur);set("original",false);set("norm",true);set("allHitDecay",0);set("slices",var(Array<var>()));set("sliceOn",false);
           auto q=model["synth"].getDynamicObject();q->setProperty("loopStart",0);q->setProperty("loopEnd",100);
           undo.clear();redo.clear();set("undoCount",0);set("redoCount",0);set("edits",var(Array<var>()));
         }
@@ -364,7 +364,7 @@ struct Instrument : AudioProcessor, private Timer {
         command=0;audition=false;lastAudition=false;cursor=-1;
         for(auto k:{"zones","slices","edits","notes"})set(k,var(Array<var>()));
         for(auto k:{"sliceOn","zoneOn","ready","processedReady","original"})set(k,false);
-        for(auto k:{"start","end","duration","viewA","rate","bits","channels","peakBefore","peakAfter","historyIndex","undoCount","redoCount","sliceSelected","zoneSelected","fadeIn","fadeOut"})set(k,0);
+        for(auto k:{"allHitDecay","start","end","duration","viewA","rate","bits","channels","peakBefore","peakAfter","historyIndex","undoCount","redoCount","sliceSelected","zoneSelected","fadeIn","fadeOut"})set(k,0);
         set("viewB",1);set("path","");set("file","");set("scope","selection");set("analysisResult",var());
         set("instrumentMode",target);set("editorTab",target);
         if(auto* synth=model["synth"].getDynamicObject()){synth->setProperty("loopStart",0);synth->setProperty("loopEnd",100);}

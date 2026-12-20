@@ -1,3 +1,13 @@
+tg::HitTail hitTailFor(const var& q)const{
+ tg::HitTail t;
+ t.length=q.hasProperty("hitLength")?jlimit(1.,100.,double(q["hitLength"])):100.;
+ t.decayMs=jlimit(0.,4000.,double(q["hitDecay"]));
+ const double cap=jlimit(0.,4000.,double(model["allHitDecay"]));
+ if(cap>0&&(t.decayMs==0||t.decayMs>cap))t.decayMs=cap;
+ t.curve=jlimit(0,2,int(q["hitCurve"]));
+ t.protect=!q.hasProperty("hitProtect")||bool(q["hitProtect"]);
+ return t;
+}
 // Called for parameter changes and session recall.
 void configure(){
  auto s=model["synth"];
@@ -53,7 +63,7 @@ void configure(){
   if(!zone&&(p.root+i>127||double(q["start"])<0||double(q["end"])<=double(q["start"])||double(q["end"])>dur))continue;
   auto& r=e.regions[e.nr++];r={};r.zone=zone?z:-1;r.low=zone?int(q["low"]):jmin(127,p.root+i);r.high=zone?int(q["high"]):r.low;r.root=zone?int(q["root"]):r.low;
   r.attack=p.attack;r.release=p.release;
-  if(zone){r.vmin=q["vlo"];r.vmax=q["vhi"];}else{r.a=double(q["start"])/dur;r.b=double(q["end"])/dur;r.tune=q["pitch"];r.pan=double(q["pan"])*.01;r.gain=std::pow(10.,double(q["level"])/20);r.reverse=q["reverse"];r.attack=double(q["attack"])<0?p.attack:double(q["attack"]);r.release=double(q["release"])<0?p.release:double(q["release"]);r.choke=q["choke"];}
+  if(zone){r.vmin=q["vlo"];r.vmax=q["vhi"];}else{r.a=double(q["start"])/dur;r.b=double(q["end"])/dur;r.tune=q["pitch"];r.pan=double(q["pan"])*.01;r.gain=std::pow(10.,double(q["level"])/20);r.reverse=q["reverse"];r.attack=double(q["attack"])<0?p.attack:double(q["attack"]);r.release=double(q["release"])<0?p.release:double(q["release"]);r.choke=q["choke"];r.tail=hitTailFor(q);}
   auto value=[&](const char* k,double def,double low,double high){return q.hasProperty(k)?jlimit(low,high,double(q[k])):def;};
   const double start=r.a,span=r.b-start;
   r.a=start+span*value("trimA",0,0,.999999);r.b=start+span*value("trimB",1,0,1);

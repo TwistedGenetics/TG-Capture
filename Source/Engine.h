@@ -17,7 +17,27 @@ struct Sample {
         gain=peak>1.e-7f?0.966051f/peak:1;
     }
 };
-struct Region {double a=0,b=1,tune=0,pan=0,gain=1;int low=0,high=127,root=60,vmin=1,vmax=127,zone=-1,choke=0;bool reverse=false;float attack=0,release=20;int loop=-1,normal=-1;double lo=0,hi=1,xf=0,fadeIn=0,fadeOut=0;float decay=-1,sustain=-1;};
+// An independent, finite amplitude envelope. Zero decay bypasses shaping.
+struct HitTail {
+ double length=100, decayMs=0;
+ int curve=0;
+ bool protect=true;
+ bool active()const{return length<100||decayMs>0;}
+ double gain(double ms,double span)const{
+  if(!active())return 1;
+  const double end=span*length*.01;
+  if(ms>=end)return 0;
+  const double hold=protect?std::min(5.,end*.25):0.;
+  double g=length<100?std::min(1.,(end-ms)/std::min(2.,end*.25)):1.;
+  if(decayMs<=0||ms<=hold)return g;
+  const double x=(ms-hold)/decayMs;
+  if(x>=1)return 0;
+  if(curve==1)return g*std::expm1(4*(1-x))/53.598150033144236;
+  if(curve==2)return g*std::log1p(15*(1-x))/2.772588722239781;
+  return g*(1-x);
+ }
+};
+struct Region {double a=0,b=1,tune=0,pan=0,gain=1;int low=0,high=127,root=60,vmin=1,vmax=127,zone=-1,choke=0;bool reverse=false;float attack=0,release=20;int loop=-1,normal=-1;double lo=0,hi=1,xf=0,fadeIn=0,fadeOut=0;float decay=-1,sustain=-1;HitTail tail;};
 struct Lfo {int shape=0,dest=0;double hz=1,amt=0,phase=0,offset=0,r=1,d=0;bool retrig=true;};
 struct Env {
  int curve=0;double a=0,h=0,d=0,s=1,r=20,t=0,v=0,step=0,amt=0;int dest=0;bool retrig=true,held=false;
@@ -57,7 +77,7 @@ struct Settings {
     bool through=false,one=false,norm=true,filter=false;
 };
 struct Voice {
-    Region region;double elapsed=0;float initAmp=0;double pos=0,speed=1;
+    Region region;double tailTime=0;double elapsed=0;float initAmp=0;double pos=0,speed=1;
     int note=-1,channel=0,dir=1;
     uint64_t age=0,group=0;
     float amp=0,velocity=0,step=0;
@@ -164,8 +184,15 @@ struct Engine {
             if(v.stage==0){v.amp+=float(1/std::max(1.,q.attack*.001*sr));if(v.amp>=1){v.amp=1;v.stage=1;}}
             if(v.stage==1&&v.elapsed>=q.attack+p.hold){v.amp=std::max(sustain,v.amp-float((1-sustain)/std::max(1.,decay*.001*sr)));if(v.amp<=sustain)v.stage=2;}
             if(v.stage==3){v.amp-=v.step;if(v.amp<=1.e-6f){v={};continue;}}
+            double tailGain=1;
+            if(q.tail.active()){
+                tailGain=q.tail.gain(v.tailTime,(q.b-q.a)*N*1000/(v.speed*sr));
+                if(tailGain<=0){v={};continue;}
+                v.tailTime+=1000/sr;
+            }
             any=true;++reads;
             int i=int(v.pos);float t=float(v.pos-i),gain=(p.curve==1?v.amp*v.amp:p.curve==2?std::sqrt(v.amp):v.amp)*v.velocity;
+            gain*=float(tailGain);
             bool repeat=mode&&!v.exitLoop&&(v.loopPreview||(!p.one&&!v.preview));
             if(!repeat)gain*=float(std::min(1.,(q.reverse?v.pos-q.a*N:end-v.pos)/(v.speed*sr*.001)));
             auto read=[&](const std::vector<float>& data,double pos){

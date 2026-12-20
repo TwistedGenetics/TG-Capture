@@ -361,17 +361,23 @@ html[data-skin=ion] #studio #captureSettings .paramgrid .fader{height:56px!impor
 .modal8{max-width:470px;padding:22px;background:#1c2632;color:#e8f6ff;border:1px solid #617483;border-radius:8px}.modal8 button{margin:5px}.modal8::backdrop{background:#0009}
 .route11{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:0 0 100%;width:100%;font-size:11px}.route11 select{max-width:145px!important}.route11 [hidden],#auto8 [hidden]{display:none!important}.route11 input[type=checkbox]{vertical-align:middle}.routeStatus11{flex:1 1 130px;overflow-wrap:anywhere;color:inherit}#auto8{row-gap:5px!important}
 #auto8,.edit8{display:flex!important;flex-wrap:wrap;align-content:center;align-items:center;gap:9px!important;padding:7px}#auto8 input:not([type=checkbox]),.edit8 input{width:75px!important}#auto8 #aTitle,#auto8 #aLevels{width:122px!important}#auto8 select,.edit8 select{max-width:175px}#aActions,#aStatus{width:100%}#aActions button{margin-right:6px}.chosen8{background:#48bada2b}.jrow select{width:67px}
-#studio #senseDial .polar-knob.fader{width:44px!important;height:44px!important;border-radius:50%}
-html[data-skin=alloy] #studio #senseDial .polar-knob.fader{background:radial-gradient(circle,#49473c 53%,transparent 55%),conic-gradient(from 225deg,#e8b760 var(--sweep),#222 0 270deg,transparent 0)}
-html[data-skin=alloy] #studio #senseDial .polar-knob.fader:before{display:none}
-html[data-skin=alloy] #studio #senseDial .polar-knob.fader:after{inset:4px;width:auto;height:auto;background:linear-gradient(#fff4be,#e6b662) center top/3px 32% no-repeat;transform:rotate(var(--turn));box-shadow:none;border:none}
+#studio :is(#senseDial,#allTailDial) .polar-knob.fader{width:44px!important;height:44px!important;border-radius:50%}
+html[data-skin=alloy] #studio :is(#senseDial,#allTailDial) .polar-knob.fader{background:radial-gradient(circle,#49473c 53%,transparent 55%),conic-gradient(from 225deg,#e8b760 var(--sweep),#222 0 270deg,transparent 0)}
+html[data-skin=alloy] #studio :is(#senseDial,#allTailDial) .polar-knob.fader:before{display:none}
+html[data-skin=alloy] #studio :is(#senseDial,#allTailDial) .polar-knob.fader:after{inset:4px;width:auto;height:auto;background:linear-gradient(#fff4be,#e6b662) center top/3px 32% no-repeat;transform:rotate(var(--turn));box-shadow:none;border:none}
 #slicePads button.tgHit,#slicePadsQuick button.tgHit{background:#ffc071!important;color:#152332!important;box-shadow:0 0 7px #ffbd6a80}
+#studio .hitControls{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#studio .hitControls .polar-knob.fader{max-height:62px!important;max-width:62px!important}
+#studio .hitControls .sam-field{min-width:70px;max-width:95px}
+#studio .hitControls button{font-size:11px;padding:5px 7px}
+#studio .hitControls .hitRow{display:flex;align-items:center;justify-content:center;gap:5px;flex-basis:100%;flex-wrap:wrap}
+#studio .hitControls .tailHint{color:var(--text);font-size:11px}
 </style></head><body><script>
 window.editorErrors=[];
 window.editorError=function(msg){window.editorErrors.push(String(msg));const b=document.getElementById('errorBanner');if(b){b.hidden=false;b.textContent='Editor error • '+msg}};
 window.addEventListener('error',e=>window.editorError(e.message+' at '+e.lineno));
-</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J12a • AU</span></div>
-<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J12a • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
+</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J12b • AU</span></div>
+<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J12b • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
 <div class="routepanel"><label>Audio source<select id="audioType"><option value="-1">Choose input…</option></select></label><label>Input<select id="audioChannel"><option value="-1">Choose channel</option></select></label><button id="refreshRouting" title="Refresh Live audio inputs">↻</button><span id="routingStatus">Choose input audio routing</span></div><div class="inputextras"><label>Input gain <input id="inputGain" type="number" min="-36" max="18" step="0.5" value="0"> dB</label><button id="inputMonitor">MONITOR OFF</button><button id="captureFX" title="Enable capture sound engine">CAPTURE FX OFF</button><span id="engineMode">DRY PLAYBACK</span><button id="panic">ALL NOTES OFF</button><button id="prepareProcessed">PREPARE PROCESSED WAV</button><button id="processedExport" disabled>DRAG PROCESSED</button><button id="pinWindow" class="active" title="Cycle: PIN ON (floating), PIN ALT (normal always-on-top), PIN OFF (unpinned)">PIN ON</button><label>UI scale <select id="uiScale"><option>75</option><option>90</option><option selected>100</option><option>110</option><option>125</option><option>150</option></select>%</label><label>Skin <select id="skinSelect" aria-label="Interface skin"><option value="alloy">ALLOY</option><option value="ion">ION</option></select></label><span id="bootStatus">Starting engine…</span></div><div id="workspace" class="editor-workspace"><div class="main"><div class="panel"><div class="panel-head"><div><div class="file">No recording yet</div><div class="meta">Arm or record to capture audio</div></div><div class="group"><button onclick="send('uiimport')" title="Import or drop a WAV on the waveform">Import WAV…</button><button id="fit">Fit</button><button id="zoom">Zoom selection</button><button id="all">Select all</button></div></div>
 <div class="wavearea"><canvas id="wave" aria-label="Waveform: drag to select; two-finger scroll to zoom; horizontal scroll to pan"></canvas></div><div id="waveResize" class="wave-resize" role="separator" aria-label="Waveform display height" aria-orientation="horizontal" aria-valuemin="150" aria-valuemax="600" aria-valuenow="250" tabindex="0" title="Drag up or down to resize waveform; double-click to reset">↕ Resize waveform</div><div id="waveDropRail" class="wave-drop-rail">DROP WAV</div><div class="wavefoot"><span>START <b id="startRead">0.000 s</b></span><span>END <b id="endRead">0.000 s</b></span><span>SELECTION <b id="durationRead">0.000 s</b></span></div>
 <div class="editbar" id="editControls"><div class="group"><button id="normalize">NORMALISE</button><button id="snap">Zero snap</button></div><div class="param">Fade in <input id="fadein" type="number" value="5" min="0" max="5000">ms</div><div class="param">Fade out <input id="fadeout" type="number" value="12" min="0" max="5000">ms</div><div class="peakinfo">PEAK <span id="before">—</span> → <strong id="after">— dBFS</strong></div><button id="original">Original A/B</button></div></div>
@@ -427,7 +433,7 @@ function normalizeSkin(value){return value==='ion'?'ion':'alloy';}
 function applySkin(value){
  const skin=normalizeSkin(value),root=document.documentElement;
  const changed=root.dataset.skin!==skin;root.dataset.skin=skin;
- const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION · J12a':'TWISTED GENETICS  /   J12a • AU';
+ const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION · J12b':'TWISTED GENETICS  /   J12b • AU';
  if(changed&&typeof drawAll==='function')requestAnimationFrame(drawAll);
 }
 const ionCanvasColours={
@@ -499,6 +505,26 @@ function syncSliceHits(raw){
  }
  if(activeTab==='slice')draw($('wave'),false);
 }
+function hitShape(z,cap){
+ const decay=Number(z.hitDecay)||0;
+ return {ms:cap>0?Math.min(cap,decay||cap):decay,len:(z.hitLength??100)/100,curve:+z.hitCurve||0,protect:z.hitProtect!==false&&z.hitProtect!==0};
+}
+function paintHit(ctx,z,cap,x,l,r,top,bot){
+ const {ms,len,curve,protect}=hitShape(z,cap);
+ if(!ms&&len===1)return;
+ const span=z.end-z.start,a=z.start+span*(z.trimA??0),b=z.start+span*(z.trimB??1),d=(b-a)/2**((z.pitch||0)/12);
+ if(!(d>0)||x(b)<l||x(a)>r)return;
+ const end=d*len,hold=protect?Math.min(5,end*.25):0;
+ ctx.save();ctx.beginPath();ctx.rect(l,top,r-l,bot-top);ctx.clip();ctx.beginPath();
+ for(let i=0;i<=96;i++){
+  const t=d*i/96,u=ms?Math.max(0,Math.min(1,(t-hold)/ms)):0;
+  const v=curve===1?Math.expm1(4*(1-u))/Math.expm1(4):curve===2?Math.log1p(15*(1-u))/Math.log(16):1-u;
+  const g=v*(len<1?Math.max(0,Math.min(1,(end-t)/Math.min(2,end*.25))):1);
+  const px=x(z.reverse?b-(b-a)*i/96:a+(b-a)*i/96),py=bot-15-(bot-top-22)*g;
+  if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);
+ }
+ ctx.strokeStyle='#ffc473';ctx.lineWidth=1.8;ctx.stroke();ctx.restore();
+}
 function sliceStartMs(slice,rate){if(Number.isFinite(slice?.start))return slice.start;return rate>0&&Number.isFinite(slice?.a)?slice.a*1000/rate:null;}
 function sliceMarkerPositions(slices,rate,v0,v1,left,right){
  if(!(v1>v0))return [];
@@ -533,6 +559,9 @@ function draw(c,mini){if(!c)return;let W=c.clientWidth,H=c.clientHeight,dpr=devi
     ctx.strokeStyle=f.colour;ctx.beginPath();ctx.moveTo(Math.max(f.tagX,Math.min(f.tagX+f.w,f.x)),f.y+g.h);ctx.lineTo(f.x,f.y+g.h+2);ctx.stroke();
    }
   }
+ }
+ if(!mini&&!capturing&&activeTab==='slice'&&S.slices?.length){
+  S.slices.forEach((z,i)=>{if(i===S.sliceSelected||tgHits.has(i))paintHit(ctx,z,S.allHitDecay||0,x,l,r,top,bot)});
  }
  if(!mini&&!capturing&&activeTab==='slice'&&S.sliceOn&&tgHits.size){
   ctx.save();
@@ -1194,15 +1223,31 @@ function samBuild(){
    sens[0].id='senseDial';makeDial(sens[1],{label:'Transient sensitivity',def:50});
    sens[1].onchange=()=>send('cfg',{sliceSensitivity:Number(sens[1].value)});
    sens[0].title='Lower for fewer cuts. Press Transient detect to apply.';
-   g.append(n[0],sens[0],btn('Transient detect',()=>send('slicecreate','transient',Number(n[1].value))),btn('Equal divisions',()=>send('slicecreate','equal',Number(n[1].value))),btn('Add highlighted range',()=>send('slicemanual')),btn('Clear',()=>send('slicesclear')),btn('Slice mode',()=>send('sliceenable',S.sliceOn?0:1),'sliceMode'));
+   const all=field('allHitDecay','All decay ms','number',0,0,4000,1);
+   all[0].id='allTailDial';all[0].title='Global decay limit for every trigger. 0 = off. Double-click the knob to reset.';
+   makeDial(all[1],{label:'Global slice decay',log:true,def:0});
+   all[1].onchange=()=>send('cfg',{allHitDecay:+all[1].value,processedReady:false});
+   g.append(n[0],sens[0],all[0],btn('Transient detect',()=>send('slicecreate','transient',Number(n[1].value))),btn('Equal divisions',()=>send('slicecreate','equal',Number(n[1].value))),btn('Add highlighted range',()=>send('slicemanual')),btn('Clear',()=>send('slicesclear')),btn('Slice mode',()=>send('sliceenable',S.sliceOn?0:1),'sliceMode'));
    const sliceInfo=el('output','sam-note','No slices generated');sliceInfo.id='sliceCountStatus';g.append(sliceInfo,btn('Undo marker',undoCut));
    const quickPads=el('div','sam-pads');quickPads.id='slicePadsQuick';quickPads.style.gridColumn='1 / -1';g.append(quickPads,btn('Preview selected',()=>send('auditionslice')));
    const pads=el('div','sam-pads');pads.id='slicePads';page.append(pads);
-   g=block(page,'Selected slice');
+   g=block(page,'Selected slice');g.classList.add('hitControls');
+   const param=(k,value)=>send('sliceparam',S.sliceSelected??0,k,value);
+   for(const [k,name,min,max,def] of [['hitLength','Length %',1,100,100],['hitDecay','Decay ms',0,4000,0]]){
+    const [wrap,input]=field(k,name,'number',def,min,max,1);g.append(wrap);
+    makeDial(input,{label:name,def,log:k==='hitDecay'});input.onchange=()=>param(k,+input.value);
+   }
+   const curve=selectField('hitCurve','Curve',[[0,'Linear'],[1,'Exponential'],[2,'Logarithmic']],0);
+   curve[1].onchange=()=>param('hitCurve',+curve[1].value);g.append(curve[0]);
+   const row=el('div','hitRow'),protect=btn('Keep attack',()=>param('hitProtect',!hitShape(S.slices?.[S.sliceSelected]||{},0).protect));
+   protect.id='hitProtect';protect.title='Keep the first 5 ms at full tail gain, limited to a quarter of short hits.';
+   const hint=el('span','tailHint');hint.id='hitHint';
+   row.append(protect,btn('Apply to all',()=>send('tailCopy')),btn('Reset hit',()=>send('tailReset')),hint);
+
    for(const [k,title,min,max,def] of [['pitch','Pitch (st)',-24,24,0],['pan','Pan',-100,100,0],['level','Level (dB)',-48,12,0],['attack','Attack (ms, −1=global)',-1,2000,-1],['release','Release (ms, −1=global)',-1,2000,-1],['choke','Choke group',0,8,0]]){
     const pair=field('slice_'+k,title,'number',def,min,max,1);g.append(pair[0]);makeDial(pair[1],{label:title,def});pair[1].onchange=()=>send('sliceparam',S.sliceSelected,k,Number(pair[1].value));
    }
-   g.append(btn('Update slice from selection',()=>send('sliceupdate')),btn('Delete marker',()=>commitCuts(boundaryEdit(S.slices,'remove',S.sliceSelected,0,Math.round(S.duration*S.rate/1000),S.rate))),btn('Reverse slice',()=>send('sliceparam',S.sliceSelected,'reverse',S.slices?.[S.sliceSelected]?.reverse?0:1),'sliceReverse'),btn('Preview slice',()=>send('auditionslice')),btn('Prepare slice drag',()=>send('sliceexport')),btn('Export all WAVs',()=>send('sliceexportall')),btn('Export MIDI groove',()=>send('slicemidi')));
+   g.append(row);const commands=el('div','hitRow');g.append(commands);commands.append(btn('Update slice from selection',()=>send('sliceupdate')),btn('Delete marker',()=>commitCuts(boundaryEdit(S.slices,'remove',S.sliceSelected,0,Math.round(S.duration*S.rate/1000),S.rate))),btn('Reverse slice',()=>send('sliceparam',S.sliceSelected,'reverse',S.slices?.[S.sliceSelected]?.reverse?0:1),'sliceReverse'),btn('Preview slice',()=>send('auditionslice')),btn('Prepare slice drag',()=>send('sliceexport')),btn('Export all WAVs',()=>send('sliceexportall')),btn('Export MIDI groove',()=>send('slicemidi')));
    page.append(el('p','sam-note','Slices play chromatically from the selected root note. After preparing a slice, use the native edited-selection drag handle.'));
   regionPanel8(page,id);
   }else if(id==='map'){
@@ -1223,6 +1268,11 @@ function samBuild(){
 }
 function samSync(){
  vset('sliceSensitivity',S.sliceSensitivity??50);
+ vset('allHitDecay',S.allHitDecay||0);
+ const hit=S.slices?.[S.sliceSelected??0]||{},shape=hitShape(hit,S.allHitDecay||0);
+ vset('hitLength',hit.hitLength??100);vset('hitDecay',hit.hitDecay||0);vset('hitCurve',hit.hitCurve||0);
+ toggle('hitProtect',shape.protect);
+ set('hitHint','Decay '+(shape.ms?shape.ms+' ms':'off')+' · Global '+(S.allHitDecay?S.allHitDecay+' ms':'off')+' · 0 = off');
  if(!S.synth)return;
  for(const k of ['ampAttack','ampDecay','ampSustain','ampRelease'])vset('q_'+k,S.synth[k]);
  for(const [k,input] of fields){if(!input.dialDragging&&document.activeElement!==input&&input.value!==String(S.synth[k])){input.value=S.synth[k];if(input.dialSync)input.dialSync()}}
@@ -1486,8 +1536,14 @@ window.tgDispatch=(k,...args)=>{
  case 'sliceupdate':{let i=M.sliceSelected;if(!M.ready||!M.slices[i])return;return cfg({slices:M.slices.map((z,j)=>j===i?{...z,start:M.start,end:M.end}:z)});}
  case 'slicedelete':{let i=M.sliceSelected;if(!M.slices[i])return;let next=M.slices.filter((_,j)=>j!==i),sel=Math.max(0,Math.min(i,next.length-1));return cfg({slices:next,sliceSelected:sel,sliceOn:next.length?M.sliceOn:false,...(next.length?{start:next[sel].start,end:next[sel].end}: {})});}
  case 'sliceselect':{let z=M.slices[a];if(!z)return;return cfg({sliceSelected:a,start:z.start,end:z.end,scope:'selection'})}
- case 'sliceparam':if(!M.slices[a])return;return cfg({slices:M.slices.map((z,i)=>i===a?{...z,[b]:c}:z)});
- case 'auditionslice':{let z=M.slices[M.sliceSelected||0];if(z){cfg({start:z.start,end:z.end,scope:'selection'});post('uipreviewdown')}return}
+ case 'tailCopy':case 'tailReset':{
+  const idx=M.sliceSelected??0,z=M.slices?.[idx];if(!z)return;
+  const src=k==='tailCopy'?z:{};
+  const settings={hitLength:src.hitLength??100,hitDecay:src.hitDecay||0,hitCurve:src.hitCurve||0,hitProtect:src.hitProtect??true};
+  return cfg({processedReady:false,slices:M.slices.map((r,i)=>k==='tailCopy'||i===idx?{...r,...settings}:r)});
+ }
+ case 'sliceparam':if(!M.slices[a])return;return cfg({processedReady:false,slices:M.slices.map((z,i)=>i===a?{...z,[b]:c}:z)});
+ case 'auditionslice':return post('previewHit',M.sliceSelected||0)
  }
  post(k,...args);
 };

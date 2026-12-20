@@ -1,4 +1,4 @@
-TG Capture J12a • AU 0.2.16 • Apple Silicon test
+TG Capture J12b • AU 0.2.17 • Apple Silicon test
 
 Quit Live. Keep a backup of your previous component. Replace TG Capture.component in ~/Library/Audio/Plug-Ins/Components. The component is ad hoc signed for testing.
 
@@ -16,3 +16,10 @@ Select the source and play a clip or an armed instrument. This redirects its tra
 
 Restore, leaving Capture, closing the editor, completing or cancelling a bank and loss of contact trigger restoration. A paused bank retains its route. Keep the window open while recording. Check routing manually after interruption or before saving. Do not rename tracks, edit routing or save the Set during sampling. If necessary restore Main, All Ins and Auto yourself.
 Hardware and other hosts use the AU directly with External Hardware and the appropriate MIDI port and audio return. The script is only for Ableton Live. To roll back, disable the TG Capture control surface, quit Live and restore your previous component.
+
+J12b • Slice tails
+In Slice generation set All decay ms to 60 for a tight break. Set 0 to remove the global limit. Each new trigger uses the latest settings, including held notes and One-shot.
+For just one hit, leave All decay at 0. Choose a slice and open Selected slice. Set Decay ms to 60, Length to 100%, Linear and Keep attack on. Listen with Preview slice or MIDI. The amber line shows the tail envelope before ADSR and effects.
+Length caps playback without moving the next cut. Keep attack protects up to 5 ms, then the decay starts. Exponential drops faster and Logarithmic holds more body. A shorter local decay wins over a longer global setting.
+Apply to all copies only these four local controls. Reset hit restores the selected hit's local defaults. The global setting stays in place. Release still follows MIDI note-off in Gate.
+Prepare slice drag and Export all WAVs apply tail gain to the original slice time range. The WAV keeps its duration with silence after the cutoff. Use the full WAV handle to keep the original recording.
