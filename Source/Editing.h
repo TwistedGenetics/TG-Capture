@@ -29,23 +29,38 @@ inline int snap(const std::vector<float>& l,const std::vector<float>& r,int requ
  }
  return best;
 }
-// Use full-resolution stereo energy changes, independent of display zoom.
-// Search within a bounded neighbourhood of each equal division; preserve
-// outer selection boundaries, order and minimum slice length.
-inline std::vector<int> divisions(const std::vector<float>& l,const std::vector<float>& r,int first,int last,int count,bool transient,double rate){
- int total=int(std::min(l.size(),r.size()));auto [a,b]=range(first,last,total);if(b<=a)return {};
+// Rise in stereo energy over a local background. No grid fallback.
+inline std::vector<int> divisions(const std::vector<float>& l,const std::vector<float>& r,int first,int last,int count,bool transient,double rate,int sensitivity=50){
+ int total=int(std::min(l.size(),r.size()));auto [a,b]=range(first,last,total);if(b-a<minFrames)return {};
  count=std::clamp(count,1,std::min(64,(b-a)/minFrames));std::vector<int> cuts{a};
- double spacing=double(b-a)/count;int block=std::clamp(int(rate*.001),1,256);
- for(int i=1;i<count;i++){
-  int nominal=a+int(std::llround(i*spacing));
-  int low=cuts.back()+minFrames,high=b-(count-i)*minFrames,chosen=std::clamp(nominal,low,high);
-  if(transient){
-   int reach=int(spacing*.4),from=std::max(low,nominal-reach),to=std::min(high,nominal+reach);
-   double best=1e-7;
-   auto energy=[&](int start,int end){double sum=0;int n=0;for(int j=std::max(a,start);j<std::min(b,end);++j){sum+=std::abs(l[j])+std::abs(r[j]);++n;}return n?sum/n:0.;};
-   for(int j=from;j<=to;j+=block){double score=energy(j,j+block)-energy(j-block,j);if(score>best){best=score;chosen=j;}}
+ if(!transient){
+  for(int i=1;i<count;i++)cuts.push_back(a+int(std::llround(double(i)*(b-a)/count)));
+ }else if(count>1&&std::isfinite(rate)&&rate>0){
+  const int hop=std::clamp(int(std::round(rate*.001)),1,768);
+  const int gap=std::max(minFrames,std::min(25*hop,(b-a)/4));
+  std::vector<double> energy;
+  for(int j=a;j<b;j+=hop){
+   double sum=0;int end=std::min(b,j+hop);
+   for(int k=j;k<end;++k)sum+=std::max(std::abs(l[k]),std::abs(r[k]));
+   energy.push_back(sum/(end-j));
   }
-  cuts.push_back(chosen);
+  const double peak=*std::max_element(energy.begin(),energy.end());
+  const double threshold=std::max(1e-7,peak*.75*std::pow(.01,std::clamp(sensitivity,0,100)/100.));
+  std::vector<std::pair<double,int>> candidates;
+  for(int i=1;i<int(energy.size());++i){
+   int pos=a+i*hop;if(pos<a+gap||pos>b-gap)continue;
+   double previous=0;
+   for(int k=std::max(0,i-6);k<i;++k)previous+=energy[k];
+   previous/=std::min(i,6);
+   double score=energy[i]-std::max(previous,energy[i-1]);
+   if(score>=threshold)candidates.emplace_back(-score,pos);
+  }
+  std::sort(candidates.begin(),candidates.end());
+  for(auto [score,pos]:candidates){
+   if(std::any_of(cuts.begin(),cuts.end(),[&](int n){return std::abs(n-pos)<gap;}))continue;
+   cuts.push_back(pos);if(int(cuts.size())==count)break;
+  }
+  std::sort(cuts.begin(),cuts.end());
  }
  cuts.push_back(b);return cuts;
 }

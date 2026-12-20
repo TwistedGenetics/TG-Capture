@@ -167,8 +167,15 @@ void action(String k,var v){
   Lock lock(getCallbackLock());set("start",x*1000./w.rate);set("end",y*1000./w.rate);set("scope","selection");set("processedReady",false);configure();redraw=true;return;
  }
  if(k=="slicecreate"){
+  // Auditioning a pad changes the selection. Reanalyse the original break.
+  auto old=model["slices"];
+  if(old.size()>0){
+   lo=tg::editing::frame(double(old[0]["start"]),w.rate,w.size());
+   hi=tg::editing::frame(double(old[old.size()-1]["end"]),w.rate,w.size());
+  }
+  int sensitivity=jlimit(0,100,v.size()>3?int(v[3]):50);
   if(hi<=lo){status="Load audio and select a range before generating slices";changed=true;return;}
-  auto cuts=tg::editing::divisions(w.left,w.right,lo,hi,jlimit(1,64,int(b)),name=="transient",w.rate);
+  auto cuts=tg::editing::divisions(w.left,w.right,lo,hi,jlimit(1,64,int(b)),name=="transient",w.rate,sensitivity);
   Array<var> list;
   for(size_t i=1;i<cuts.size();++i){
    auto item=JSON::parse(R"({"pitch":0,"pan":0,"level":0,"attack":-1,"release":-1,"choke":0,"reverse":false})");
@@ -176,7 +183,7 @@ void action(String k,var v){
    item.getDynamicObject()->setProperty("a",cuts[i-1]);
    item.getDynamicObject()->setProperty("end",cuts[i]*1000./w.rate);list.add(item);
   }
-  Lock lock(getCallbackLock());engine.reset();set("instrumentMode","slice");set("slices",var(list));set("sliceSelected",0);set("sliceOn",!list.isEmpty());set("zoneOn",false);status=String(list.size())+" slices created | Slice mode ON";configure();changed=redraw=true;return;
+  Lock lock(getCallbackLock());engine.reset();set("sliceSensitivity",sensitivity);set("instrumentMode","slice");set("slices",var(list));set("sliceSelected",0);set("sliceOn",!list.isEmpty());set("zoneOn",false);status=String(list.size())+" slices created | Slice mode ON";configure();changed=redraw=true;return;
  }
  if(k=="analyse"&&hi>lo){
   double sum=0,peak=0;int crosses=0;

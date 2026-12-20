@@ -64,6 +64,9 @@ static bool checkView(NSView *root,int cycle){
    NSString *code=[NSString stringWithFormat:@"(()=>{showTab('%@');return 'PASS '+activeTab})()",tab];
    if(!evaluate(web,code))return false;
    pump(.4);
+   if([tab isEqualToString:@"slice"]){
+    if(!evaluate(web,@"(()=>{const knob=document.querySelector('#senseDial [role=slider]');return knob?.offsetWidth&&markerLayout(document.getElementById('wave'),false,null).flags.length===0&&note8(60)==='C3'?'PASS slice controls':'FAIL slice controls'})()"))return false;
+   }
    if([tab isEqualToString:@"map"]){
     if(!evaluate(web,@"window.testDrop07(document.querySelector('[data-pitch=\"48\"]'))?'PASS key drop':'FAIL key drop'"))return false;
     pump(1.2);

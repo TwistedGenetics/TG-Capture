@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(TGCapture VERSION 0.2.9 LANGUAGES C CXX)
+project(TGCapture VERSION 0.2.10 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 enable_testing()
 add_executable(TGTests Tests/Engine.cpp)
