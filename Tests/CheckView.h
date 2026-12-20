@@ -59,6 +59,9 @@ static bool checkView(NSView *root,int cycle){
  if(!waitForSnapshot(web)||!evaluate(web,probe)){photograph(web,@"startup-error.png");return false;}
  if(cycle)return true;
  photograph(web,@"01-alloy.png");
+ if(!evaluate(web,@"(()=>{const t=document.getElementById('presetTrigger'),p=document.getElementById('presetPanel'),old=activeTab;t.click();const r=p.getBoundingClientRect(),ok=r.width>0&&r.bottom<=innerHeight+1&&p.contains(document.elementFromPoint(r.left+25,r.top+26))&&activeTab===old&&!document.querySelector('[data-page=library]');return ok?'PASS preset menu':'FAIL preset menu '+JSON.stringify(r)})()"))return false;
+ pump(.15);photograph(web,@"presets-alloy.png");
+ if(!evaluate(web,@"(()=>{document.getElementById('presetTrigger').click();return document.getElementById('presetPanel').hidden?'PASS close':'FAIL close'})()"))return false;
  NSString *drop=[NSString stringWithUTF8String:R"JS((()=>{
  const bytes=new Uint8Array(44+48000),v=new DataView(bytes.buffer);
  for(const [offset,text] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']]) for(let i=0;i<text.length;i++)bytes[offset+i]=text.charCodeAt(i);
@@ -77,6 +80,9 @@ static bool checkView(NSView *root,int cycle){
  if(!evaluate(web,@"(()=>{const d={ready:S.ready,rate:S.rate,duration:S.duration,errors:window.editorErrors,status:S.status};return (S.ready&&S.rate===48000&&Math.abs(S.duration-500)<.1?'PASS ':'FAIL ')+JSON.stringify(d)})()"))return false;
  if(!evaluate(web,@"(()=>{const s=document.getElementById('skinSelect');s.value='ion';s.dispatchEvent(new Event('change',{bubbles:true}));return 'PASS skin requested'})()"))return false;
  pump(.8);photograph(web,@"02-ion.png");
+ if(!evaluate(web,@"(()=>{const t=document.getElementById('presetTrigger'),p=document.getElementById('presetPanel'),old=activeTab;t.click();const r=p.getBoundingClientRect(),ok=r.width>0&&r.bottom<=innerHeight+1&&p.contains(document.elementFromPoint(r.left+25,r.top+26))&&activeTab===old&&!document.querySelector('[data-page=library]');return ok?'PASS preset menu':'FAIL preset menu '+JSON.stringify(r)})()"))return false;
+ pump(.15);photograph(web,@"presets-ion.png");
+ if(!evaluate(web,@"(()=>{document.getElementById('presetTrigger').click();return document.getElementById('presetPanel').hidden?'PASS close':'FAIL close'})()"))return false;
  if(!evaluate(web,@"document.documentElement.dataset.skin==='ion'?'PASS ION':'FAIL skin'"))return false;
  for(NSString *tab in @[@"playback",@"edit",@"env",@"filter",@"slice",@"map",@"mod",@"fx",@"capture"]){
    NSString *code=[NSString stringWithFormat:@"(()=>{showTab('%@');return 'PASS '+activeTab})()",tab];

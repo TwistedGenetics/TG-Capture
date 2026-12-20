@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(TGCapture VERSION 0.2.17 LANGUAGES C CXX)
+project(TGCapture VERSION 0.2.18 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 enable_testing()
 add_executable(HitTailTests Tests/HitTail.cpp)

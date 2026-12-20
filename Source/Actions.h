@@ -194,8 +194,22 @@ void action(String k,var v){
   double bpm=60*w.rate/(hi-lo);while(bpm<90)bpm*=2;while(bpm>180)bpm*=.5;d->setProperty("bpm",std::round(bpm));set("analysisResult",r);
  }
  if(k=="presetstore"||k=="presetload"){
-  auto dir=home.getChildFile("Presets");dir.createDirectory();auto f=dir.getChildFile(File::createLegalFileName(k=="presetstore"?name:b.toString())+".json");
-  if(k=="presetstore"){if(f.replaceWithText(JSON::toString(model["synth"])))status="Saved preset";}else if(name=="user"){auto obj=JSON::parse(f);if(obj.isObject())set("synth",obj);}
+  const bool writing=k=="presetstore";
+  const String title=writing?name:b.toString();
+  if(title.isEmpty()||File::createLegalFileName(title)!=title){status="Invalid sound name";return;}
+  auto dir=home.getChildFile("Presets");
+  auto f=dir.getChildFile(title+".json");
+  if(writing){
+   if(f.existsAsFile()&&!bool(b)){status="Sound already exists";return;}
+   if(dir.createDirectory().failed()||!f.replaceWithText(JSON::toString(model["synth"]))){status="Could not save sound";return;}
+   status="Saved preset";
+  }else{
+   if(name!="user")return;
+   auto obj=JSON::parse(f);
+   if(!obj.isObject()){status="Could not load sound";return;}
+   set("synth",obj);set("processedReady",false);status="Loaded preset";
+  }
+  set("soundName",title);set("soundBank","user");
  }
  Lock guard(getCallbackLock());
  if(k=="redoedit"||k=="undoedit"){
@@ -235,7 +249,7 @@ void action(String k,var v){
   for(auto& item:obj->getProperties()){if(item.name==Identifier("synth")&&!item.value.isObject())continue;set(item.name,item.value);}
   redraw=true;
  }
- if(k=="synthreset")set("synth",defaults());
+ if(k=="synthreset"){set("synth",defaults());set("soundName","");set("soundBank","");set("processedReady",false);}
  configure();
 }
 bool beforeAB=true;Array<var> redoOps;
