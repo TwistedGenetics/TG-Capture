@@ -1,0 +1,49 @@
+TG CAPTURE   /   J09 P4   •   Max for Live instrument prototype
+Requires your installed J08a TG Capture AU. Keep the P3 Set and your WAVs.
+Save a portable .tgcap using Presets → Save Instrument before testing.
+Extract the folder. Keep TGBridgeP4.js beside TG Capture P4.amxd.
+
+PLAY   /   One MIDI track
+1  Open a fresh Live Set. Drop TG Capture P4.amxd on an empty MIDI track.
+   No TG Audio, TG Play or IAC setup is needed for bank playback.
+2  Open TG Capture. If necessary choose Load AU and select TG Capture.
+   In Presets choose Open .tgcap. Load your bank and stay on Multisample.
+   Choose All MIDI channels. Set the track output to Main. Start at low volume.
+3  Click Test C3. For live playing, choose your keyboard as the track input,
+   Monitor Auto and arm. Avoid All Ins while sampling to exclude IAC.
+4  Disarm and leave Monitor Auto. Drag Layer Test Dsharp2.mid onto this track
+   and launch it. Expect three notes at velocities 32, 80 and 127, then a rest.
+   Source notes and controllers are sent on channel 1. No MPE or pitch bend.
+   Panic stops the hosted voices.
+
+CHECK ISOLATION AND RECALL
+Add P4 to a second MIDI track and open a different instrument or bank.
+Disarm both. Play a clip only on track one. Only track one's meter should move.
+Repeat on track two. Save under a new Set name. Close and reopen the Set.
+Before loading anything manually, check each bank name, zone count, velocity
+ranges and clip playback. This tests Live recall with WAVs in place.
+The wrapper requests AU state storage. Live recall is still experimental.
+Keep separate .tgcap backups even if this test passes.
+
+CAPTURE   /   Try after playback
+Choose Audio only and an audio return, then Apply. Choose a tap and Apply again.
+In the AU select Capture, AU input (host routing), stereo. Disable input monitoring
+in the AU to avoid doubling. The two small meters on the device show incoming audio.
+Play the source and record a short take. This device uses the Max instrument's
+auxiliary stereo input. If silent or unavailable, return to P3 for capture.
+Avoid any source receiving audio from this instrument. Keep sends down.
+The audio source and instrument menus are on the Live device strip.
+
+AUTO SAMPLE   /   One active sampling job per Set
+Add one TG MIDI.amxd on its own empty MIDI track. Use the existing IAC Driver
+TG Capture bus. Enable Track on Live's IAC input only. Exclude this bus from other
+armed tracks. Disarm P4, stop clips, leave Monitor Auto. Choose a unique source
+instrument, Refresh then reselect the instrument and Apply. Confirm IAC connected.
+Select that IAC port inside Multi Sample and leave audio return on AU input.
+Try one C3 take first. Stop before changing destinations. The helper is shared.
+Audio only leaves the helper's MIDI route unchanged. Turn its Monitor Off when done.
+Do not run P3 and P4 sampling helpers together.
+
+Recovery
+If P4 does not load, keep using P3. Send the Live error and device status.
+Direct native AU playback is also available by opening the .tgcap on a MIDI track.
