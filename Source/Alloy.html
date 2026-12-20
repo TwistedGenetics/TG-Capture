@@ -536,7 +536,19 @@ function bindWaveResize(){
  grip.addEventListener('keydown',e=>{if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;e.preventDefault();e.stopPropagation();setWaveHeight(e.key==='Home'?150:e.key==='End'?600:waveHeight+(e.key==='ArrowDown'?20:-20));waveHeightLoaded=true;send('waveheight',waveHeight);});
 }
 bindWaveResize();
-function drawAll(){set('startRead',sec(S.start));set('endRead',sec(S.end));set('durationRead',sec(S.end-S.start));draw($('wave'),false);draw($('stripWave'),true);if(typeof drawRoll==='function')drawRoll();if(typeof drawAmp==='function')drawAmp()}
+function regionTimes9(z){
+ const ms=z.frames!=null?(z.rate>0?1000*z.frames/z.rate:0):Math.max(0,z.end-z.start);
+ return [ms*(z.trimA??0),ms*(z.trimB??1)]
+}
+function readouts9(){
+ const z=regionView8?.z, map=activeTab==='map'&&z;
+ const [a,b]=z?regionTimes9(z):[S.start,S.end];
+ set('startRead',sec(a));set('endRead',sec(b));set('durationRead',sec(b-a));
+ $('fullExport').disabled=map?!z.ready:!S.file;
+ $('sliceExport').disabled=map?!z.ready:!S.ready;
+ $('sliceExport').textContent=map?'⠿  Drag trimmed WAV ↗':'⠿  Drag selection ↗'
+}
+function drawAll(){readouts9();draw($('wave'),false);draw($('stripWave'),true);if(typeof drawRoll==='function')drawRoll();if(typeof drawAmp==='function')drawAmp()}
 function level(d,t,...hist){live=hist.map(Number);currentLevel=Number(d);set('livelevel',d<=-89?'−∞ dB':Number(d).toFixed(1)+' dB');set('length',sec(Number(t)*1000));const m=document.querySelector('.meterfill');if(m)m.style.width=Math.max(0,Math.min(100,(d+90)/90*100))+'%';if(S.state!=='READY')drawAll()}
 let pendingWave=null;
 function chunk(id,idx,n,...values){
@@ -627,7 +639,10 @@ if($('play')){
 }
 click('relinkSample',()=>send('relink'));$('embedAudio').onchange=()=>send('embedAudio',$('embedAudio').checked);
 click('folderSettings',()=>{const dialog=$('folderDialog');dialog.open?dialog.close():dialog.showModal()});click('closeSettings',()=>$('folderDialog').close());click('applyPrefix',()=>send('prefix',$('prefix').value));if($('split'))$('split').onchange=()=>send('split',$('split').checked?1:0);
-for(let [id,type] of [['sliceExport','selection'],['fullExport','full'],['processedExport','processed']])if($(id))$(id).onpointerdown=()=>send('uidrag',type);
+for(let [id,type] of [['sliceExport','selection'],['fullExport','full'],['processedExport','processed']])if($(id))$(id).onpointerdown=()=>{
+ const z=activeTab==='map'&&regionView8?.z;
+ if(z&&type!=='processed')send('zoneDrag9',z.slot,type,z.name);else send('uidrag',type)
+};
 function playBounds(){return S.scope==='full'?[0,S.duration]:[S.start,S.end];}
 function markerValues(){const [a,b]=playBounds(),span=b-a;return{start:a,end:b,loopStart:a+span*(S.synth?.loopStart??0)/100,loopEnd:a+span*(S.synth?.loopEnd??100)/100};}
 // Layout is derived from the active viewport, not the selected tab.
@@ -1061,7 +1076,7 @@ function regionSync8(){
 }
 function paint8(){
  const c=$('regWave8'),v=regionView8;if(!v||!c||c.hidden)return;
- const g=c.getContext('2d'),w=c.width,h=c.height,a=v.z.trimA??0,b=v.z.trimB??1;
+ readouts9();const g=c.getContext('2d'),w=c.width,h=c.height,a=v.z.trimA??0,b=v.z.trimB??1;
  g.fillStyle=document.documentElement.dataset.skin==='ion'?'#092638':'#1b201f';g.fillRect(0,0,w,h);
  const colour=document.documentElement.dataset.skin==='ion'?'#60e1ff':'#f3d999';g.fillStyle=colour;
  g.font='bold 15px sans-serif';g.fillText(v.label,14,20);
@@ -1277,6 +1292,15 @@ function syncKeys(){
    input.onchange=()=>{send('zoneparam',z.slot,k,Number(input.value));zoneSignature=''};
    row.append(el('label','',title),input)
   }
+  const bar=el('canvas');bar.width=112;bar.height=20;bar.style.cssText='width:clamp(50px,8vw,112px);height:20px;cursor:ew-resize;touch-action:none';bar.title='Drag nearest velocity edge';
+  const paint=(a,b)=>{const g=bar.getContext('2d');g.fillStyle='#101b22';g.fillRect(0,0,112,20);g.fillStyle=document.documentElement.dataset.skin==='ion'?'#55d9ef':'#efc47a';g.fillRect((a-1)*112/127,3,(b-a+1)*112/127,14)};
+  paint(z.vlo,z.vhi);
+  let edge,n;const at=e=>Math.max(1,Math.min(127,1+Math.floor(127*(e.clientX-bar.getBoundingClientRect().left)/bar.clientWidth)));
+  bar.onpointerdown=e=>{edge=Math.abs(at(e)-z.vlo)<Math.abs(at(e)-z.vhi)?'vlo':'vhi';n=z[edge];bar.setPointerCapture(e.pointerId)};
+  bar.onpointermove=e=>{if(!edge)return;n=edge==='vlo'?Math.min(z.vhi,at(e)):Math.max(z.vlo,at(e));paint(edge==='vlo'?n:z.vlo,edge==='vhi'?n:z.vhi);row.querySelectorAll('input')[edge==='vlo'?0:1].value=n};
+  bar.onpointerup=()=>{if(edge)send('zoneparam',z.slot,edge,n);edge=null};
+  bar.onlostpointercapture=()=>{if(edge){edge=null;zoneSignature='';syncKeys()}};
+  row.append(bar);
   row.append(btn('Relink',()=>send('zonerelink',z.slot)),btn('Remove',()=>send('zoneremove',z.slot)));panel.append(row)
  });
  if(!hits.length)panel.append(el('span','','MIDI '+keyFocus+' • Drop a WAV or map the current selection.'))

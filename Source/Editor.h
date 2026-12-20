@@ -140,6 +140,28 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    }else f.deleteFile();
    p.changed=true;drop.reset();return;
   }
+  if(k=="zoneDrag9"){
+   const int slot=int(a);
+   if(slot<0||slot>=int(p.engine.zones.size()))return;
+   auto rows=p.model["zones"];
+   for(int i=0;i<rows.size();++i){
+    auto z=rows[i];if(int(z["slot"])!=slot||z["name"].toString()!=argument(v,3).toString())continue;
+    const auto& sample=p.engine.zones[slot];const int n=sample.size();
+    const bool trim=argument(v,2).toString()=="selection";
+    int first=trim?jlimit(0,n,roundToInt(n*double(z["trimA"]))):0;
+    int last=trim&&!z["trimB"].isVoid()?jlimit(0,n,roundToInt(n*double(z["trimB"]))):n;
+    if(last<=first||sample.rate<=0)return;
+    auto dir=File::getSpecialLocation(File::tempDirectory).getChildFile("TG Capture").getChildFile(Uuid().toString());
+    if(!dir.createDirectory().wasOk())return;
+    auto f=dir.getChildFile(File::createLegalFileName(z["name"].toString())).withFileExtension("wav");
+    std::unique_ptr<OutputStream> stream=f.createOutputStream();if(!stream)return;
+    WavAudioFormat wav;auto writer=wav.createWriterFor(stream,AudioFormatWriterOptions{}.withSampleRate(sample.rate).withNumChannels(2).withBitsPerSample(24));
+    const float* channels[]={sample.left.data()+first,sample.right.data()+first};
+    if(!writer||!writer->writeFromFloatArrays(channels,2,last-first))return;
+    writer.reset();DragAndDropContainer::performExternalDragDropOfFiles({f.getFullPathName()},false,&browser);return;
+   }
+   return;
+  }
   if(k=="uidrag"){
    auto [lo,hi]=p.selection();auto f=name=="full"?p.originalDragFile():name=="processed"?p.processed:p.render(lo,hi,false,false);
    if(f.existsAsFile())DragAndDropContainer::performExternalDragDropOfFiles({f.getFullPathName()},false,&browser);
