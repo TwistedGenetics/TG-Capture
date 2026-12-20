@@ -1,4 +1,4 @@
-TG Capture J12 • AU 0.2.15 • Apple Silicon test
+TG Capture J12a • AU 0.2.16 • Apple Silicon test
 
 Quit Live. Keep a backup of your previous component. Replace TG Capture.component in ~/Library/Audio/Plug-Ins/Components. The component is ad hoc signed for testing.
 

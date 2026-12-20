@@ -365,12 +365,13 @@ html[data-skin=ion] #studio #captureSettings .paramgrid .fader{height:56px!impor
 html[data-skin=alloy] #studio #senseDial .polar-knob.fader{background:radial-gradient(circle,#49473c 53%,transparent 55%),conic-gradient(from 225deg,#e8b760 var(--sweep),#222 0 270deg,transparent 0)}
 html[data-skin=alloy] #studio #senseDial .polar-knob.fader:before{display:none}
 html[data-skin=alloy] #studio #senseDial .polar-knob.fader:after{inset:4px;width:auto;height:auto;background:linear-gradient(#fff4be,#e6b662) center top/3px 32% no-repeat;transform:rotate(var(--turn));box-shadow:none;border:none}
+#slicePads button.tgHit,#slicePadsQuick button.tgHit{background:#ffc071!important;color:#152332!important;box-shadow:0 0 7px #ffbd6a80}
 </style></head><body><script>
 window.editorErrors=[];
 window.editorError=function(msg){window.editorErrors.push(String(msg));const b=document.getElementById('errorBanner');if(b){b.hidden=false;b.textContent='Editor error • '+msg}};
 window.addEventListener('error',e=>window.editorError(e.message+' at '+e.lineno));
-</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J12 • AU</span></div>
-<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J12 • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
+</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J12a • AU</span></div>
+<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J12a • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
 <div class="routepanel"><label>Audio source<select id="audioType"><option value="-1">Choose input…</option></select></label><label>Input<select id="audioChannel"><option value="-1">Choose channel</option></select></label><button id="refreshRouting" title="Refresh Live audio inputs">↻</button><span id="routingStatus">Choose input audio routing</span></div><div class="inputextras"><label>Input gain <input id="inputGain" type="number" min="-36" max="18" step="0.5" value="0"> dB</label><button id="inputMonitor">MONITOR OFF</button><button id="captureFX" title="Enable capture sound engine">CAPTURE FX OFF</button><span id="engineMode">DRY PLAYBACK</span><button id="panic">ALL NOTES OFF</button><button id="prepareProcessed">PREPARE PROCESSED WAV</button><button id="processedExport" disabled>DRAG PROCESSED</button><button id="pinWindow" class="active" title="Cycle: PIN ON (floating), PIN ALT (normal always-on-top), PIN OFF (unpinned)">PIN ON</button><label>UI scale <select id="uiScale"><option>75</option><option>90</option><option selected>100</option><option>110</option><option>125</option><option>150</option></select>%</label><label>Skin <select id="skinSelect" aria-label="Interface skin"><option value="alloy">ALLOY</option><option value="ion">ION</option></select></label><span id="bootStatus">Starting engine…</span></div><div id="workspace" class="editor-workspace"><div class="main"><div class="panel"><div class="panel-head"><div><div class="file">No recording yet</div><div class="meta">Arm or record to capture audio</div></div><div class="group"><button onclick="send('uiimport')" title="Import or drop a WAV on the waveform">Import WAV…</button><button id="fit">Fit</button><button id="zoom">Zoom selection</button><button id="all">Select all</button></div></div>
 <div class="wavearea"><canvas id="wave" aria-label="Waveform: drag to select; two-finger scroll to zoom; horizontal scroll to pan"></canvas></div><div id="waveResize" class="wave-resize" role="separator" aria-label="Waveform display height" aria-orientation="horizontal" aria-valuemin="150" aria-valuemax="600" aria-valuenow="250" tabindex="0" title="Drag up or down to resize waveform; double-click to reset">↕ Resize waveform</div><div id="waveDropRail" class="wave-drop-rail">DROP WAV</div><div class="wavefoot"><span>START <b id="startRead">0.000 s</b></span><span>END <b id="endRead">0.000 s</b></span><span>SELECTION <b id="durationRead">0.000 s</b></span></div>
 <div class="editbar" id="editControls"><div class="group"><button id="normalize">NORMALISE</button><button id="snap">Zero snap</button></div><div class="param">Fade in <input id="fadein" type="number" value="5" min="0" max="5000">ms</div><div class="param">Fade out <input id="fadeout" type="number" value="12" min="0" max="5000">ms</div><div class="peakinfo">PEAK <span id="before">—</span> → <strong id="after">— dBFS</strong></div><button id="original">Original A/B</button></div></div>
@@ -426,7 +427,7 @@ function normalizeSkin(value){return value==='ion'?'ion':'alloy';}
 function applySkin(value){
  const skin=normalizeSkin(value),root=document.documentElement;
  const changed=root.dataset.skin!==skin;root.dataset.skin=skin;
- const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION · J12':'TWISTED GENETICS  /   J12 • AU';
+ const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION · J12a':'TWISTED GENETICS  /   J12a • AU';
  if(changed&&typeof drawAll==='function')requestAnimationFrame(drawAll);
 }
 const ionCanvasColours={
@@ -481,6 +482,23 @@ function apply(raw){try{const old=S;S=JSON.parse(raw);applySkin(S.skin);if(down!
  if(typeof samSync==='function')samSync();syncKeys();paintThresholds();queueFit();drawAll();
 }catch(e){window.editorError(e.message);console.warn(e)}}
 let cutUndo=[],movingCut=null,inputTrace=[];
+let tgHits=new Map();
+function syncSliceHits(raw){
+ const next=new Map(),rows=S.slices||[];
+ if(activeTab==='slice'&&S.sliceOn&&S.duration>0){
+  for(let k=0;k+1<raw.length;k+=2){
+   const ms=raw[k+1]*S.duration;
+   const i=raw[k]===-1?rows.findIndex(q=>q.start<=ms&&ms<q.end):raw[k]-(S.rootNote??60);
+   if(rows[i]&&Number.isFinite(ms))next.set(i,ms);
+  }
+ }
+ if(!next.size&&!tgHits.size)return;
+ tgHits=next;
+ for(const id of ['slicePads','slicePadsQuick']){
+  const group=$(id);if(group)Array.from(group.children).forEach((pad,i)=>pad.classList.toggle('tgHit',next.has(i)));
+ }
+ if(activeTab==='slice')draw($('wave'),false);
+}
 function sliceStartMs(slice,rate){if(Number.isFinite(slice?.start))return slice.start;return rate>0&&Number.isFinite(slice?.a)?slice.a*1000/rate:null;}
 function sliceMarkerPositions(slices,rate,v0,v1,left,right){
  if(!(v1>v0))return [];
@@ -515,6 +533,19 @@ function draw(c,mini){if(!c)return;let W=c.clientWidth,H=c.clientHeight,dpr=devi
     ctx.strokeStyle=f.colour;ctx.beginPath();ctx.moveTo(Math.max(f.tagX,Math.min(f.tagX+f.w,f.x)),f.y+g.h);ctx.lineTo(f.x,f.y+g.h+2);ctx.stroke();
    }
   }
+ }
+ if(!mini&&!capturing&&activeTab==='slice'&&S.sliceOn&&tgHits.size){
+  ctx.save();
+  for(const [i,ms] of tgHits){
+   const q=S.slices?.[i];if(!q)continue;
+   const left=Math.max(l,x(q.start)),right=Math.min(r,x(q.end));
+   if(!(right>left))continue;
+   ctx.fillStyle='rgba(255,176,64,0.29)';ctx.fillRect(left,top,right-left,bot-top);
+   ctx.fillStyle='#ffc071';ctx.fillRect(left,top,right-left,3);
+   const px=x(ms);
+   if(px>=left&&px<right){ctx.fillStyle='#fff';ctx.fillRect(px,top,1.6,bot-top)}
+  }
+  ctx.restore();
  }
  if(!mini&&!capturing&&S.slices?.length){for(const marker of sliceMarkerPositions(movingCut?.next?.slices||S.slices,S.rate,v0,v1,l,r)){const xx=marker.x;ctx.strokeStyle=canvasColour('#edb65d');ctx.setLineDash(marker.index===S.sliceSelected?[]:[4,3]);ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bot);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=canvasColour('#edb65d');ctx.fillText(String(marker.index+1),xx+2,bot-4);}}
  if(!mini){ctx.fillStyle=canvasColour('#b7b6a5');ctx.fillText(capturing?'LIVE STEREO INPUT':S.original?'ORIGINAL RECORDING':'EDITED SAMPLE · PRE-FADE / FX',l,bot+15);ctx.fillText(activeTab==='slice'?'Double-click add  ·  Drag move  ·  Right-click delete  ·  Shift-drag select':'Drag flags or select · Scroll to zoom',Math.max(l,W-(activeTab==='slice'?355:205)),bot+15)}
@@ -1084,7 +1115,29 @@ function paint8(){
  g.font='bold 15px sans-serif';g.fillText(v.label,14,20);
  for(let i=0;i<regionData8.length;i++){let y=regionData8[i]*75;g.fillRect(i*w/512,h*.56-y,w/512,1+2*y)}
  const marks=[a,a+(b-a)*(v.z.braceA??.2),a+(b-a)*(v.z.braceB??.8),b];v.marks=marks;
- marks.forEach((n,i)=>{let x=n*(w-2),y=i==0||i==3?51:28;g.fillStyle=i==0||i==3?'#ffbb64':colour;g.fillRect(x,y,2,h);g.fillText(['START','LOOP IN','LOOP OUT','END'][i],Math.max(3,Math.min(w-93,x+(i>1?-90:6))),y+14)});
+ const labels=['START','LOOP IN','LOOP OUT','END'];
+ const xs=marks.map(n=>n*(w-2));
+ const ink=i=>i===0||i===3?'#ffbb64':colour;
+ const row=i=>i===0||i===3?51:28;
+ xs.forEach((x,i)=>{g.fillStyle=ink(i);g.fillRect(x,row(i),2,h-row(i))});
+ // Fit each pair independently. Only the captions move, never the sample bounds.
+ for(const [i,j] of [[1,2],[0,3]]){
+  const l=g.measureText(labels[i]).width,r=g.measureText(labels[j]).width;
+  const gap=12,pad=6;
+  let x=xs[i]+pad,y=xs[j]-pad-r;
+  if(y-x-l<gap){
+   x=xs[i]-pad-l;y=xs[j]+pad;
+   if(x<pad){x=xs[i]+pad;y=Math.max(y,x+l+gap)}
+   if(y+r>w-pad){y=xs[j]-pad-r;x=Math.min(x,y-l-gap)}
+  }
+  x=Math.max(pad,Math.min(x,w-pad-r-gap-l));
+  y=Math.min(w-pad-r,Math.max(x+l+gap,y));
+  for(const [k,left,width] of [[i,x,l],[j,y,r]]){
+   g.fillStyle=document.documentElement.dataset.skin==='ion'?'#092638':'#1b201f';
+   g.fillRect(left-3,row(k)-1,width+6,19);
+   g.fillStyle=ink(k);g.fillText(labels[k],left,row(k)+14);
+  }
+ }
 }
 function installWave8(){
  const c=el('canvas');c.id='regWave8';c.width=1152;c.height=225;c.hidden=true;$('wave').parentElement.append(c);
@@ -1390,7 +1443,8 @@ bus.addEventListener('snapshot',raw=>{
 bus.addEventListener('regionWave',data=>{regionData8=data;paint8()});
 bus.addEventListener('instrumentDone',next=>{if(next?.startsWith('open-')){regionKey8='';showTab(next.slice(5),false);}else if(next)switch8(next)});
 bus.addEventListener('trace',data=>{inputTrace=data;drawAll()});
-bus.addEventListener('meter',([db,time,notes,h,v,on,off,pos])=>{
+bus.addEventListener('meter',([db,time,notes,h,v,on,off,pos,hits=[]])=>{
+ syncSliceHits(hits);
  liveNotes=notes;recent.push(10**(db/20));if(recent.length>180)recent.shift();
  level(db,time,...recent);
  set('midiIngress','MIDI '+on+' / '+off);set('noteStatus',h+' held · '+v+' voices');

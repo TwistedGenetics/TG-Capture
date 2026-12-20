@@ -188,8 +188,16 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   if(!browser.isShowing())return;
   int mode=p.state;int n=p.engine.wave.size();auto& m=p.model;
   Array<var> notes;int held=0,voices=0;
-  {const ScopedLock lock(p.getCallbackLock());for(auto& v:p.engine.voices)if(v.note>=0){++voices;if(v.held&&!v.preview){notes.add(v.note);++held;}}}
-  Array<var> meter{Decibels::gainToDecibels(p.meter.load(),-90.f),mode==2||mode==3?double(p.elapsed)/p.engine.sr:double(m["duration"])*.001,var(notes),held,voices,p.midiOn.load(),p.midiOff.load(),p.cursor.load()};
+  // Snapshot positions at editor refresh rate. No new audio-thread messages.
+  const bool showHits=bool(m["sliceOn"])&&!bool(m["zoneOn"]);
+  Array<var> hits; if(showHits)hits.ensureStorageAllocated(64);
+  {const ScopedLock lock(p.getCallbackLock());for(auto& v:p.engine.voices)if(v.note>=0){++voices;
+   if(showHits&&n>0&&v.region.zone<0){
+    hits.add(v.preview ? -1 : v.note);
+    hits.add(v.pos/n);
+   }
+   if(v.held&&!v.preview){notes.add(v.note);++held;}}}
+  Array<var> meter{Decibels::gainToDecibels(p.meter.load(),-90.f),mode==2||mode==3?double(p.elapsed)/p.engine.sr:double(m["duration"])*.001,var(notes),held,voices,p.midiOn.load(),p.midiOff.load(),p.cursor.load(),var(hits)};
   emit("meter",meter);
   if(mode>=1&&mode<=3){
    tg::InputTrace copy;
