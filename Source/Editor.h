@@ -42,7 +42,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  MemoryOutputStream drop; String importName;
  int last=-1,clock=0;
  ~AlloyEditor()override{
-  stopTimer();if(p.phase!=Instrument::inactive)p.autoEnd("Auto Sampler stopped when editor closed");p.liveDispatch=nullptr;p.directRevision=-1;ready=false;chooser.reset();
+  stopTimer();if(p.phase!=Instrument::inactive)p.autoEnd("Auto Sampler stopped when editor closed");release12();p.liveDispatch=nullptr;p.directRevision=-1;ready=false;chooser.reset();
   const ScopedLock lock(p.getCallbackLock());
   for(auto& voice:p.engine.voices)if(voice.channel>=17)voice={};
  }
@@ -50,7 +50,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  void handle(var v){
   if(!v.isArray()||v.size()==0||!v[0].isString())return;
   String k=v[0].toString();var a=argument(v,1);String name=a.toString();
-  if(k=="liveRoute10"){if(p.phase==Instrument::inactive&&(p.state==0||p.state==tg::Recorder::ready)&&!bool(p.model["rollActive"])&&!bool(p.model["rollJob"]))liveSend(a);return;}
+  if(k=="liveRoute10"){if(a["op"].toString()=="release"&&p.phase==Instrument::inactive){release12();return;}if(p.phase==Instrument::inactive&&(p.state==0||p.state==tg::Recorder::ready)&&!bool(p.model["rollActive"])&&!bool(p.model["rollJob"]))liveSend(a);return;}
   if(k=="liveFocus9"){
    #if JUCE_MAC
    if(isShowing())if(auto* peer=getPeer())tgReturnToLive(peer->getNativeHandle());
@@ -184,7 +184,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  void emit(String k,var value){browser.emitEventIfBrowserIsVisible(Identifier(k),value);}
  void timerCallback()override{
   if(!ready)return;
-  if(browser.isShowing()||p.direct)pollLive();
+  if(browser.isShowing()||p.direct||owns12)pollLive();
   if(!browser.isShowing())return;
   int mode=p.state;int n=p.engine.wave.size();auto& m=p.model;
   Array<var> notes;int held=0,voices=0;

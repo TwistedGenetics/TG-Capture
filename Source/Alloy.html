@@ -369,8 +369,8 @@ html[data-skin=alloy] #studio #senseDial .polar-knob.fader:after{inset:4px;width
 window.editorErrors=[];
 window.editorError=function(msg){window.editorErrors.push(String(msg));const b=document.getElementById('errorBanner');if(b){b.hidden=false;b.textContent='Editor error • '+msg}};
 window.addEventListener('error',e=>window.editorError(e.message+' at '+e.lineno));
-</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J11a • AU</span></div>
-<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J11a • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
+</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J12 • AU</span></div>
+<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J12 • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
 <div class="routepanel"><label>Audio source<select id="audioType"><option value="-1">Choose input…</option></select></label><label>Input<select id="audioChannel"><option value="-1">Choose channel</option></select></label><button id="refreshRouting" title="Refresh Live audio inputs">↻</button><span id="routingStatus">Choose input audio routing</span></div><div class="inputextras"><label>Input gain <input id="inputGain" type="number" min="-36" max="18" step="0.5" value="0"> dB</label><button id="inputMonitor">MONITOR OFF</button><button id="captureFX" title="Enable capture sound engine">CAPTURE FX OFF</button><span id="engineMode">DRY PLAYBACK</span><button id="panic">ALL NOTES OFF</button><button id="prepareProcessed">PREPARE PROCESSED WAV</button><button id="processedExport" disabled>DRAG PROCESSED</button><button id="pinWindow" class="active" title="Cycle: PIN ON (floating), PIN ALT (normal always-on-top), PIN OFF (unpinned)">PIN ON</button><label>UI scale <select id="uiScale"><option>75</option><option>90</option><option selected>100</option><option>110</option><option>125</option><option>150</option></select>%</label><label>Skin <select id="skinSelect" aria-label="Interface skin"><option value="alloy">ALLOY</option><option value="ion">ION</option></select></label><span id="bootStatus">Starting engine…</span></div><div id="workspace" class="editor-workspace"><div class="main"><div class="panel"><div class="panel-head"><div><div class="file">No recording yet</div><div class="meta">Arm or record to capture audio</div></div><div class="group"><button onclick="send('uiimport')" title="Import or drop a WAV on the waveform">Import WAV…</button><button id="fit">Fit</button><button id="zoom">Zoom selection</button><button id="all">Select all</button></div></div>
 <div class="wavearea"><canvas id="wave" aria-label="Waveform: drag to select; two-finger scroll to zoom; horizontal scroll to pan"></canvas></div><div id="waveResize" class="wave-resize" role="separator" aria-label="Waveform display height" aria-orientation="horizontal" aria-valuemin="150" aria-valuemax="600" aria-valuenow="250" tabindex="0" title="Drag up or down to resize waveform; double-click to reset">↕ Resize waveform</div><div id="waveDropRail" class="wave-drop-rail">DROP WAV</div><div class="wavefoot"><span>START <b id="startRead">0.000 s</b></span><span>END <b id="endRead">0.000 s</b></span><span>SELECTION <b id="durationRead">0.000 s</b></span></div>
 <div class="editbar" id="editControls"><div class="group"><button id="normalize">NORMALISE</button><button id="snap">Zero snap</button></div><div class="param">Fade in <input id="fadein" type="number" value="5" min="0" max="5000">ms</div><div class="param">Fade out <input id="fadeout" type="number" value="12" min="0" max="5000">ms</div><div class="peakinfo">PEAK <span id="before">—</span> → <strong id="after">— dBFS</strong></div><button id="original">Original A/B</button></div></div>
@@ -426,7 +426,7 @@ function normalizeSkin(value){return value==='ion'?'ion':'alloy';}
 function applySkin(value){
  const skin=normalizeSkin(value),root=document.documentElement;
  const changed=root.dataset.skin!==skin;root.dataset.skin=skin;
- const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION · J11a':'TWISTED GENETICS  /   J11a • AU';
+ const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION · J12':'TWISTED GENETICS  /   J12 • AU';
  if(changed&&typeof drawAll==='function')requestAnimationFrame(drawAll);
 }
 const ionCanvasColours={
@@ -1503,23 +1503,24 @@ function livePanel10(){
   const l=el('label','','Temporary Monitor In '),monitor=el('input');monitor.type='checkbox';l.append(monitor);if(multi)row.append(l);
   const status=el('span','routeStatus11');
   const refresh=btn('Refresh',()=>{if(busy())return;post('liveRoute10',{op:'refresh'});report('Refreshing Live tracks…')});
-  const apply=btn('Apply',()=>route(),'active');row.append(refresh,apply,status);
+  const apply=btn('Apply',()=>route(),'active');const restore=btn('Restore',()=>{if(!busy())post('liveRoute10',{op:'release'})});row.append(refresh,apply,restore,status);
   const x={mode,m,a,t,monitor,status,multi};panels.push(x);
   const invalidate=()=>{if(port.value==='@live11')port.value='';window.directLabel11='';port.dataset.sig=''};
   function show(){
    const live=+mode.value===1;
-   for(const c of [m,a,t])if(c)c.parentElement.hidden=!live;
-   for(const c of [l,refresh,apply,status])c.hidden=!live;
+   for(const c of [m,a,t])if(c)c.parentElement.hidden=!live||c===t||(multi&&c===a);
+   for(const c of [l,refresh,apply,restore,status])c.hidden=!live;
    if(multi){
     for(const id of ['aPort','aType','aChannel'])$(id).parentElement.hidden=live;
     for(const id of ['aRefresh','aInput'])$(id).hidden=live;
    }
-   if(live&&!liveInfo10)status.textContent='Waiting for Live • Open TG Capture J11a from the Live instrument'
+   if(live&&!liveInfo10)status.textContent='Waiting for Live • Enable TG Capture in Live Control Surfaces'
   }
   x.show=show;
   mode.onchange=()=>{
    if(busy()||pending10){mode.value=mode.value==='1'?'0':'1';return}
    manual=true;
+   if(!+mode.value&&liveInfo10?.owned)post('liveRoute10',{op:'release'});
    if(multi){
     if(+mode.value){hardware=port.value;invalidate()}
     else{invalidate();port.value=hardware;send('routingrefresh')}
@@ -1528,7 +1529,7 @@ function livePanel10(){
   };
   function route(){
    if(busy()||pending10)return;
-   if(!liveInfo10?.one)return report('Waiting for the J11a Live instrument');
+   if(!liveInfo10?.one)return report('Waiting for the TG Capture Remote Script');
    if(S.resampleMode)return report('Choose Selected audio input first');
    if(!+a.value||multi&&!+m.value)return report('Choose a Live track and return');
    invalidate();
@@ -1553,14 +1554,14 @@ function livePanel10(){
   window.directLabel11='';
   if(port.value==='@live11')port.value='';
   port.querySelector('option[value="@live11"]')?.remove();port.dataset.sig='';
-  if(!connected){report('Live disconnected • Reopen the J11a instrument');return}
+  if(!connected){report('Live disconnected • Check the TG Capture Remote Script');return}
   for(const x of panels){
    if(first&&!manual&&!hardware&&!port.value)x.mode.value=1;
    for(const [s,items,i] of [[x.m,info.midi,info.m],[x.a,info.audio,info.a],[x.t,info.taps,info.t]]){
     if(!s)continue;s.replaceChildren(...items.map((v,j)=>new Option(v,j)));s.value=i;s.disabled=false
    }
    if(x.m&&x.m.options.length)x.m.options[0].text='Choose instrument…';
-   x.monitor.checked=!!info.autoMonitor;x.show()
+   x.monitor.checked=info.autoMonitor!==false;x.show()
   }
   report(info.message);
   if(q&&(info.rev<=q.rev||info.a!==q.a||info.m!==q.m||!info.message.includes('Audio • ')))return;
@@ -1568,7 +1569,7 @@ function livePanel10(){
    window.directLabel11='Live • '+info.midi[info.m];port.add(new Option(window.directLabel11,'@live11'));port.value='@live11';
    if(q&&(!$('aTitle').value||$('aTitle').value==='Instrument'||$('aTitle').value===$('aTitle').dataset.last))$('aTitle').value=$('aTitle').dataset.last=info.midi[info.m]
   }
-  if(q&&!busy())send('inputtype',0)
+  if(q&&info.owned!==false&&!busy())send('inputtype',0)
  })
 }
 livePanel10();

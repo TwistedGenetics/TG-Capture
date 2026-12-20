@@ -1,0 +1,18 @@
+TG Capture J12 • AU 0.2.15 • Apple Silicon test
+
+Quit Live. Keep a backup of your previous component. Replace TG Capture.component in ~/Library/Audio/Plug-Ins/Components. The component is ad hoc signed for testing.
+
+Live 12 setup
+Copy the TG_Capture folder beside this file into Remote Scripts inside the active User Library. Restart Live. In Settings > Link, Tempo & MIDI replace TG Capture Check with TG Capture. Leave the control surface input and output at None. Only run one copy of this script. No Max device is used.
+
+In a new test Set, load TG Capture from Audio Units once, directly on a MIDI track outside a rack, leaving the default track and device names. Load a synth on another MIDI track with a unique name. Set both tracks to Main. Leave Keys unarmed on Auto. Keep other tracks unarmed to prevent unwanted MIDI. Do not create an additional manual sidechain route. Start with low monitoring volume.
+
+Capture > Multi Sample > Ableton Instrument
+Tick Temporary Monitor In. Select your synth. This changes its audio output, MIDI input and monitoring. Check the route message. If Live exposes TG Capture J12 as a MIDI source, the AU uses that virtual port. If necessary enable Track for that input in Live's MIDI settings, then press Apply. When unavailable the script tries the existing IAC Driver (TG Capture) input. The fallback requires a TG Capture bus and Track enabled for its input. The AU does not create or configure IAC.
+Set Low and High to C3, velocities 100, hold 2 s, tail 1 s. Press Test note. Test note leaves the route connected. With Monitor on, listen for the synth. Start sampling. Check the resulting C3 zone and verify the source is back on Main, its original MIDI input and Auto. Try C2 to C3 in steps of 3 with 32,80,127 after saving the first bank.
+
+Capture > Capture source > Ableton Track
+Select the source and play a clip or an armed instrument. This redirects its track output into TG Capture. Use the normal recording or rolling controls. Click Restore after stopping to return the source to its previous output.
+
+Restore, leaving Capture, closing the editor, completing or cancelling a bank and loss of contact trigger restoration. A paused bank retains its route. Keep the window open while recording. Check routing manually after interruption or before saving. Do not rename tracks, edit routing or save the Set during sampling. If necessary restore Main, All Ins and Auto yourself.
+Hardware and other hosts use the AU directly with External Hardware and the appropriate MIDI port and audio return. The script is only for Ableton Live. To roll back, disable the TG Capture control surface, quit Live and restore your previous component.

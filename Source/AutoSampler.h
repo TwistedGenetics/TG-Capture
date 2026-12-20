@@ -11,29 +11,23 @@ File bankFolder;
 String bankTitle;
 bool pauseNext=false;
 std::function<void(var)> liveDispatch;
-int directRevision=-1,bankRevision=-1,noteSerial=0,pendingAck=0;
-double ackDeadline=0;
-bool direct=false,ackFailed=false;
-void sendDirect(int velocity,int ms){
- if(!liveDispatch){ackFailed=true;return;}
- auto q=JSON::parse("{}");auto* d=q.getDynamicObject();
- pendingAck=++noteSerial;ackDeadline=Time::getMillisecondCounterHiRes()+1100;
- d->setProperty("op","note");d->setProperty("seq",pendingAck);d->setProperty("rev",bankRevision);
- d->setProperty("n",sounding);d->setProperty("v",velocity);d->setProperty("ch",channelOut);
- d->setProperty("limit",ms);liveDispatch(q);
-}
-void startNote(int n,int velocity,int ms){
+int directRevision=-1,bankRevision=-1;
+std::unique_ptr<MidiOutput> virtual12;
+String midiRoute12;
+bool direct=false;
+MidiOutput* output12(){return direct&&!port?virtual12.get():port.get();}
+void startNote(int n,int velocity,int){
  sounding=n;
- if(direct)sendDirect(velocity,ms);
- else if(port)port->sendMessageNow(MidiMessage::noteOn(channelOut,n,uint8(velocity)));
+ if(auto* out=output12())out->sendMessageNow(MidiMessage::noteOn(channelOut,n,uint8(velocity)));
 }
 void noteOff(){
- if(direct&&sounding>=0)sendDirect(0,phase==holding?roundToInt(1000*double(recipe["tail"])):0);
- if(port&&sounding>=0)port->sendMessageNow(MidiMessage::noteOff(channelOut,sounding));
+ if(auto* out=output12();out&&sounding>=0)out->sendMessageNow(MidiMessage::noteOff(channelOut,sounding));
  sounding=-1;
 }
 void autoEnd(String reason){
- noteOff();port.reset();direct=false;pendingAck=0;ackFailed=false;
+ noteOff();port.reset();
+ if(direct&&phase!=testing&&liveDispatch)liveDispatch(JSON::parse("{\"op\":\"release\"}"));
+ direct=false;
  if(phase!=testing&&phase!=inactive){
   const ScopedLock lock(getCallbackLock());rec.mode=tg::Recorder::idle;state=0;command=0;configure();
  }
@@ -58,11 +52,16 @@ void startBank(var a,bool test){
  const bool useLive=a["port"].toString()=="@live11";
  if(useLive){
   if(!liveDispatch||directRevision<0||hwIndex!=0){status="Apply a Live instrument and host audio return first";return;}
+  if(midiRoute12=="iac"){
+   for(auto& d:MidiOutput::getAvailableDevices())
+    if(d.name=="IAC Driver TG Capture"||d.name=="IAC Driver (TG Capture)")port=MidiOutput::openDevice(d.identifier);
+   if(!port){status="Cannot open IAC Driver TG Capture";return;}
+  }else if(midiRoute12!="virtual"||!virtual12){status="Live MIDI source unavailable";return;}
   bankRevision=directRevision;
  }else{
   port=MidiOutput::openDevice(a["port"].toString());if(!port){status="Cannot open MIDI output";return;}
  }
- direct=useLive;ackFailed=false;pendingAck=0;
+ direct=useLive;
  recipe=a;stepIndex=0;pauseNext=false;accepted.clear();recorded.clear();
  due=Time::getMillisecondCounterHiRes();set("autoBusy",true);
  if(test){startNote(schedule[0].note,schedule[0].velocity,500);phase=testing;due+=500;status="Test note";return;}
@@ -108,10 +107,10 @@ void autoControl(String action){
 void autoTick(){
  auto now=Time::getMillisecondCounterHiRes();
  if(direct){
-  if(ackFailed||directRevision!=bankRevision||(pendingAck&&now>ackDeadline)){
+  if(directRevision!=bankRevision){
    autoEnd("Live route lost or rejected. Check Monitor In and Apply again.");return;
   }
-  if(pendingAck)return;
+
  }
  if(phase==testing){if(now>=due)autoEnd("Test note finished");return;}
  if(phase==paused)return;
