@@ -1,8 +1,8 @@
 name: TG Capture Mac
-run-name: TG Capture J12b · ${{ github.ref_name }}
+run-name: TG Capture J12c · ${{ github.ref_name }}
 on:
   push:
-    branches: ['build/j12b-tails-c0ff8e4']
+    branches: ['build/j12c-presets-4dc45f3']
 concurrency:
   group: tg-capture-au
   cancel-in-progress: false
@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   mac:
-    if: github.event.before == 'c0ff8e4c43990aa37fd9c1345d37e69c5ddb05ca'
+    if: github.event.before == '4dc45f3ba3788ee180f74dbf180315024773ae54'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -27,6 +27,7 @@ jobs:
           node Tests/WaveformResize.js
           node Tests/ScreenRecall.js
           node Tests/SliceUI.js
+          node Tests/PresetMenu.cjs
           node Tests/Spotlight.cjs
           node Tests/J07.js
           node Tests/J08.js
@@ -46,7 +47,7 @@ jobs:
           mkdir -p package/Live/TG_Capture
           cp J12Live/TG_Capture/__init__.py package/Live/TG_Capture/
           cp J12Live/*.txt package/Live/
-          echo "TG Capture J12b 0.2.17 Apple Silicon AU. Quit Live and back up your previous component, then install TG Capture.component in ~/Library/Audio/Plug-Ins/Components. See Live/Start Here.txt for setup." > package/Readme.txt
+          echo "TG Capture J12c 0.2.18 Apple Silicon AU. Quit Live and back up your previous component, then install TG Capture.component in ~/Library/Audio/Plug-Ins/Components. See Live/Start Here.txt for setup." > package/Readme.txt
           for item in "AU/TG Capture.component"; do
             bundle="build/TGCapture_artefacts/Release/$item"
             lipo "$bundle/Contents/MacOS/TG Capture" -verify_arch arm64
@@ -61,19 +62,19 @@ jobs:
           bash Tests/validate.sh
           grep -Fq "AU class-info round trip completed" "$RUNNER_TEMP/tg-editor-test.txt"
           grep -Fq "native waveform and keyboard WAV drops passed" "$RUNNER_TEMP/tg-editor-test.txt"
-          ditto -c -k --keepParent package TG-Capture-J12b-AU-arm64.zip
+          ditto -c -k --keepParent package TG-Capture-J12c-AU-arm64.zip
       - name: Editor evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: J12b-Screens
+          name: J12c-Screens
           path: screens/*.png
           if-no-files-found: warn
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
-          name: TG-Capture-J12b-AU-macOS
-          path: TG-Capture-J12b-AU-arm64.zip
+          name: TG-Capture-J12c-AU-macOS
+          path: TG-Capture-J12c-AU-arm64.zip
           if-no-files-found: error
           retention-days: 7
 
