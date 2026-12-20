@@ -97,15 +97,15 @@ static bool checkView(NSView *root,int cycle){
  pump(.4);photograph(web,@"auto-sampler.png");
  if(!evaluate(web,@"(()=>{groupChoice.map=3;showTab('map',false);return document.getElementById('mapEdit8').offsetWidth?'PASS mapped controls':'FAIL region'})()"))return false;
  pump(.4);photograph(web,@"region-editor.png");
- if(!evaluate(web,@"(()=>{navigate8('slice');const d=document.querySelector('.modal8');if(!d)return 'FAIL no guard';d.querySelector('button').click();return activeTab==='map'&&S.zones.length?'PASS protected map':'FAIL lost mapping'})()"))return false;
- if(!evaluate(web,@"(()=>{navigate8('slice');document.querySelector('.modal8 button:last-child').click();return 'PASS discard requested'})()"))return false;
+ if(!evaluate(web,@"(()=>{navigate8('slice');const b=[...document.querySelectorAll('dialog.modal8[open]:not(#liveRoutes10) button')].find(x=>x.textContent==='Cancel');if(!b||!b.offsetWidth)return 'FAIL no visible Cancel';b.click();return activeTab==='map'&&S.zones.length?'PASS protected map':'FAIL lost mapping'})()"))return false;
+ if(!evaluate(web,@"(()=>{navigate8('slice');const b=[...document.querySelectorAll('dialog.modal8[open]:not(#liveRoutes10) button')].find(x=>x.textContent==='Discard & continue');if(!b||!b.offsetWidth)return 'FAIL no visible Discard';b.click();return 'PASS discard requested'})()"))return false;
  pump(.6);
  if(!evaluate(web,@"activeTab==='slice'&&!S.ready&&!S.file&&!S.duration&&!S.zones.length&&!bins.length&&document.getElementById('regWave8').hidden?'PASS empty slice':'FAIL stale waveform'"))return false;
  if(!evaluate(web,@"window.testDrop07(document.getElementById('wave'))?'PASS reload':'FAIL reload'"))return false;
  pump(1.2);
  if(!evaluate(web,@"(()=>{send('slicecreate','equal',4);return 'PASS create'})()"))return false;
  pump(.6);
- if(!evaluate(web,@"(()=>{if(S.slices.length!==4)return 'FAIL slices';navigate8('map');document.querySelector('.modal8 button:last-child').click();return 'PASS discard requested'})()"))return false;
+ if(!evaluate(web,@"(()=>{if(S.slices.length!==4)return 'FAIL slices';navigate8('map');const b=[...document.querySelectorAll('dialog.modal8[open]:not(#liveRoutes10) button')].find(x=>x.textContent==='Discard & continue');if(!b||!b.offsetWidth)return 'FAIL no visible Discard';b.click();return 'PASS discard requested'})()"))return false;
  pump(.6);
  if(!evaluate(web,@"activeTab==='map'&&!S.ready&&!S.file&&!S.duration&&!S.slices.length&&!bins.length&&document.getElementById('regWave8').hidden?'PASS empty map':'FAIL stale slice audio'"))return false;
  photograph(web,@"empty-after-discard.png");
