@@ -95,6 +95,9 @@ static bool checkView(NSView *root,int cycle){
  }
  if(!evaluate(web,@"(()=>{groupChoice.capture=3;showTab('capture',false);return document.getElementById('aTest').offsetWidth?'PASS hardware controls':'FAIL Auto Sampler'})()"))return false;
  pump(.4);photograph(web,@"auto-sampler.png");
+ if(!evaluate(web,@"(()=>{const r=document.querySelector('#auto8 .route11'),s=r.querySelector('select');s.value='1';s.onchange();return r.querySelectorAll('select').length===4&&r.querySelectorAll('select')[1].offsetWidth>0&&document.getElementById('aPort').offsetWidth===0?'PASS inline Live source':'FAIL source selector'})()"))return false;
+ pump(.3);photograph(web,@"live-source.png");
+ if(!evaluate(web,@"(()=>{const s=document.querySelector('#auto8 .route11 select');s.value='0';s.onchange();return document.getElementById('aPort').offsetWidth?'PASS hardware restored':'FAIL hardware restored'})()"))return false;
  if(!evaluate(web,@"(()=>{groupChoice.map=3;showTab('map',false);return document.getElementById('mapEdit8').offsetWidth?'PASS mapped controls':'FAIL region'})()"))return false;
  pump(.4);photograph(web,@"region-editor.png");
  if(!evaluate(web,@"(()=>{navigate8('slice');const b=[...document.querySelectorAll('dialog.modal8[open]:not(#liveRoutes10) button')].find(x=>x.textContent==='Cancel');if(!b||!b.offsetWidth)return 'FAIL no visible Cancel';b.click();return activeTab==='map'&&S.zones.length?'PASS protected map':'FAIL lost mapping'})()"))return false;

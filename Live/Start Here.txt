@@ -1,9 +1,16 @@
-TG Capture J11 • Apple Silicon • Live test
-Quit Live and back up your previous AU before replacing TG Capture.component in ~/Library/Audio/Plug-Ins/Components. Restart Live. Keep the entire Live folder together in your User Library.
+TG Capture J11a • Apple Silicon • Single instrument test
 
-Use a new Set. Put a synth on Keys with its usual output to Main. Add TG Capture J11.amxd to a second empty MIDI track. Open TG Capture from that device. Leave the editor open during sampling.
+Quit Live and back up the previous TG Capture.component. Install the new component in ~/Library/Audio/Plug-Ins/Components. Copy this Live folder together into the User Library and restart Live.
 
-Capture > Multi Sample > Live routing… > Refresh. Choose Keys as MIDI destination and audio return. With Keys unarmed on Auto, enable Temporary Monitor In to let the device change monitoring during notes and restore it after the tail. Otherwise set Keys to In yourself. Apply, then Close. Check MIDI OUT reads Live • Keys and Audio return is AU input (host routing), stereo. No IAC or helper track needed. Use Test note first. Try Low C3, High C3, velocity 100, hold 2 seconds, tail 1 second. Start sampling and audition C3 in Multisample. Verify Keys monitoring afterward, especially after interruption. Panic releases a held note. Apply again after Panic.
+Load only TG Capture J11a.amxd on an empty MIDI track. It hosts the AU internally. Click Open TG Capture. Keep the window open while sampling. You do not need another TG device, IAC or a separate AU track.
 
-For ordinary recording use Capture source > Live routing… and choose the audio return. Avoid routing the sampler output into its own source. Turn monitoring off if you hear doubling.
-For hardware use the actual MIDI output and interface return in Multi Sample. The regular AU can be loaded separately for hardware. Live track selection requires the Max device.
+First test in a new Set
+1. Put a synth on a different MIDI track named Keys. Leave it unarmed on Auto with output to Main.
+2. Open Capture > Multi Sample. Choose Ableton Instrument. Tick Temporary Monitor In and select Keys. Check that Audio return follows Keys and the status confirms the route. If you prefer to handle monitoring yourself, leave the box clear and set Keys to In.
+3. Set Low and High to C3, velocities to 100, Hold to 2 s and Tail to 1 s. Click Test note, then Start sampling. Audition C3 on the Multisample keyboard. Check Keys has returned to Auto after the tail.
+4. For more notes, use Low C2, High C3, Step 3 and velocities 32,80,127. Save the current bank before clearing it.
+5. For normal recording, Capture > Capture source > Ableton Track selects an audio return. Use Threshold & recording to record. Avoid monitoring the signal twice.
+
+External Hardware exposes MIDI OUT and audio interface controls. Choose your hardware port, channel and actual interface return before sampling. The AU alone supports hardware in compatible hosts. Live track routing requires the single Max instrument.
+
+Use Refresh after changing the Set. Use unique track names. If a note sticks, click Panic and check source monitoring. Apply the route again before restarting. Test Set recall and your MIDI controller before production use.
