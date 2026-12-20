@@ -1,14 +1,16 @@
 name: TG Capture Mac
-run-name: TG Capture J07b · ${{ github.ref_name }}
+run-name: TG Capture J08a · ${{ github.ref_name }}
 on:
-  workflow_dispatch:
+  push:
+    branches: ['build/j08a-77d8fe1']
 concurrency:
-  group: tg-capture-au
+  group: tg-capture-j08a-77d8fe1
   cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   mac:
+    if: github.event.before == '77d8fe12cbb809758e6fbbe5fb3c94563ea50635'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -26,6 +28,7 @@ jobs:
           node Tests/ScreenRecall.js
           node Tests/SliceUI.js
           node Tests/J07.js
+          node Tests/J08.js
       - name: Build JUCE AU
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
@@ -33,7 +36,7 @@ jobs:
       - name: Verify and package Apple Silicon bundles
         run: |
           mkdir -p package
-          cp J07_Checklist.html README.md package/
+          cp J08.md package/
           for item in "AU/TG Capture.component"; do
             bundle="build/TGCapture_artefacts/Release/$item"
             lipo "$bundle/Contents/MacOS/TG Capture" -verify_arch arm64
@@ -48,19 +51,19 @@ jobs:
           bash Tests/validate.sh
           grep -Fq "AU class-info round trip completed" "$RUNNER_TEMP/tg-editor-test.txt"
           grep -Fq "native waveform and keyboard WAV drops passed" "$RUNNER_TEMP/tg-editor-test.txt"
-          ditto -c -k --keepParent package TG-Capture-J07b-AU-arm64.zip
+          ditto -c -k --keepParent package TG-Capture-J08a-AU-arm64.zip
       - name: Editor evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: J07b-Screens
+          name: J08a-Screens
           path: screens/*.png
           if-no-files-found: warn
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
-          name: TG-Capture-J07b-AU-macOS
-          path: TG-Capture-J07b-AU-arm64.zip
+          name: TG-Capture-J08a-AU-macOS
+          path: TG-Capture-J08a-AU-arm64.zip
           if-no-files-found: error
           retention-days: 7
 
