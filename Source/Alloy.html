@@ -906,7 +906,7 @@ function showSubgroups(name){const page=document.querySelector('.sam-page[data-p
  if(name==='edit')nav.append(btn('‹ Controls',()=>showTab('playback')));
  groups.forEach((g,i)=>{const title=g.querySelector('h3')?.textContent|| (g.id==='captureSettings'?'Threshold & recording':g.id==='editControls'?'Selection edits':g.id==='slicePads'?'Slice pads':g.id==='zoneTable'?'Region list':'Regions');const b=btn(title,()=>{groupChoice[name]=i;send('uipage',{...groupChoice});showSubgroups(name)},i===choice?'active':'');if(name==='playback'){b.textContent=['Controls','Pitch & level','Loop','Engine'][i]||title}
  if(name==='edit')b.textContent=['Edit','Process','Frames','Analysis'][i]||title;
- nav.append(b);if(name==='playback'&&i===0)nav.append(btn('Edit',()=>showTab('edit')));g.hidden=i!==choice;});if(name==='capture')nav.append(btn('Send to Playback',()=>navigate8('playback')),btn('Send to Slice',sendSlice8));drawEnvelopeDetail();queueFit();regionSync8();}
+ nav.append(b);if(name==='playback'&&i===0)nav.append(btn('Edit',()=>showTab('edit')));g.hidden=i!==choice;});if(name==='capture')nav.append(btn('Send to Playback',()=>navigate8('playback',true)),btn('Send to Slice',sendSlice8));drawEnvelopeDetail();queueFit();regionSync8();}
 function bindRoll(c){const unit=e=>Math.max(0,Math.min(1,(e.clientX-c.getBoundingClientRect().left)/c.getBoundingClientRect().width));c.onpointerdown=e=>{if(!S.rollActive||S.rollJob)return;rollDrag=unit(e);rollSel=[rollDrag,rollDrag];c.setPointerCapture(e.pointerId);drawRoll()};c.onpointermove=e=>{if(rollDrag===null)return;const t=unit(e);rollSel=[Math.min(t,rollDrag),Math.max(t,rollDrag)];drawRoll()};c.onpointerup=e=>{if(rollDrag===null)return;c.onpointermove(e);rollDrag=null;if(rollSel[1]-rollSel[0]<.002)rollSel=[0,1];drawRoll()};c.onpointercancel=()=>{rollDrag=null;rollSel=[0,1];drawRoll()}}
 function drawRoll(){const c=$('rollingWave');if(!c||!c.clientWidth||!c.clientHeight)return;const W=c.clientWidth,H=c.clientHeight,d=devicePixelRatio||1;c.width=W*d;c.height=H*d;const x=c.getContext('2d');x.scale(d,d);x.fillStyle=canvasColour('#191c17');x.fillRect(0,0,W,H);x.fillStyle=canvasColour('#7a623f88');x.fillRect(rollSel[0]*W,0,(rollSel[1]-rollSel[0])*W,H);const p=S.rollPeaks||[];for(let ch=0;ch<2;ch++){const mid=H*(.25+ch*.5);x.strokeStyle=canvasColour('#535548');x.beginPath();x.moveTo(0,mid);x.lineTo(W,mid);x.stroke();for(let j=0;j<p.length/2;j++){const v=p[j*2+ch]*H*.22,xx=j*W/(p.length/2);x.strokeStyle=canvasColour('#edc480');x.beginPath();x.moveTo(xx,mid-v);x.lineTo(xx,mid+v);x.stroke()}}}
 function envelopePoints(p,prefix,W,H){
@@ -972,17 +972,22 @@ function save8(linked,next=''){
  modal8(linked?'Save Linked Instrument':'Save Instrument',linked?'Keep the original files accessible for recall.':(mb>256?'Large instrument. ':'')+'Estimated uncompressed audio '+mb.toFixed(1)+' MiB. Duplicate audio is stored once.',[['Cancel'],['Choose location…',()=>send('instrument',linked?'linked':'portable',next)]])
 }
 function locked8(target,s){
- const mode=s.instrumentMode||(s.zoneOn?'map':s.sliceOn?'slice':'');
- return ['capture','playback','map','slice'].includes(target)&&!!mode&&mode!==target&&mode!=='capture'
+ const mode=s.instrumentMode||(s.zoneOn?'map':s.sliceOn?'slice':s.ready?'capture':'');
+ return ['capture','playback','map','slice'].includes(target)&&!!mode&&mode!==target&&(mode!=='capture'||!!s.ready)
 }
 function switch8(target){
  const patch={instrumentMode:target,zoneOn:false,sliceOn:false,zones:[],slices:[],zoneSelected:0,sliceSelected:0};
- Object.assign(S,patch);send('cfg',patch);send('clearBank');showTab(target)
+ Object.assign(patch,{ready:false,state:'IDLE',file:'',path:'',duration:0,start:0,end:0,viewA:0,viewB:1,rate:0,edits:[],processedReady:false,undoCount:0,redoCount:0,historyIndex:0,scope:'selection',editorTab:target});
+ bins=[];pendingWave=null;regionKey8='';regionData8=[];regionView8=null;
+ movingCut=null;cutUndo=[];markerDrag=null;down=null;zoneSignature='';
+ const overlay=$('regWave8');if(overlay)overlay.hidden=true;
+ groupChoice[target]=0;
+ Object.assign(S,patch);send('clearBank',target,patch);showTab(target)
 }
-function navigate8(target){
+function navigate8(target,transfer=false){
  if(S.autoBusy)return;
  if(['RECORDING','ARMED'].includes(S.state)&&target!=='capture')return modal8('Finish recording','Stop Capture before changing modes.',[['OK']]);
- if(locked8(target,S))return modal8('Switch to '+tabDefs.find(t=>t[0]===target)[1]+'?','This clears the active instrument and unsaved edits. Original files are kept.',[['Cancel'],['Save Instrument…',()=>save8(false,target)],['Discard & continue',()=>switch8(target)]]);
+ if(!transfer&&locked8(target,S))return modal8('Switch to '+tabDefs.find(t=>t[0]===target)[1]+'?','This clears the active instrument and unsaved edits. Original files are kept.',[['Cancel'],['Save Instrument…',()=>save8(false,target)],['Discard & continue',()=>switch8(target)]]);
  if(['capture','playback','slice','map'].includes(target)){S.instrumentMode=target;send('cfg',{instrumentMode:target})}
  showTab(target)
 }
@@ -990,7 +995,7 @@ function sendSlice8(){
  if(!S.ready||S.state!=='READY')return modal8('Send to Slice','Stop recording and choose a take first.',[['OK']]);
  function route(full){
   if(full)send('cfg',{start:0,end:S.duration,scope:'selection'});
-  groupChoice.slice=0;navigate8('slice')
+  groupChoice.slice=0;navigate8('slice',true)
  }
  modal8('Send to Slice','Keep the original take in history. Choose the source, then use transient detection, equal divisions or manual markers.',[['Cancel'],['Full take',()=>route(true)],['Selection',()=>route(false)]])
 }
@@ -1374,6 +1379,7 @@ window.tgDispatch=(k,...args)=>{
  const [a,b,c]=args,p=M.synth;
  if(['localkeys','octwatch','octunwatch','uikeypulse','windowtop','uipreviewup'].includes(k))return;
  if(M.autoBusy&&!['autoControl','stop','panic'].includes(k))return;
+ if(k==='clearBank'){peaks=[];Object.assign(M,b);post(k,a);return}
  if(k==='cfg')return cfg(a);
  if(k==='sliceenable'&&!a)return navigate8('playback');
  if(k==='zoneenable'&&!a)return navigate8('playback');

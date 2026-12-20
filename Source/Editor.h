@@ -74,7 +74,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    Array<var> points;
    {
     const ScopedLock lock(p.getCallbackLock());auto& e=p.engine;
-    if(k=="clearBank"){e.reset();for(auto& s:e.zones)s={};p.configure();p.changed=true;return;}
+    if(k=="clearBank"){p.discardInstrument(name);return;}
     if(k=="regionStop"){for(auto& u:e.voices)if(u.channel==19)u={};return;}
     int slot=int(a),index=int(argument(v,2));
     if(slot< -1||slot>=int(e.zones.size())||index<0)return;

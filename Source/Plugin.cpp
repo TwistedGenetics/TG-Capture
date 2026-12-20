@@ -353,6 +353,20 @@ struct Instrument : AudioProcessor, private Timer {
         for(int i=0;i<model["zones"].size();++i){int slot=model["zones"][i]["slot"];if(engine.zones[slot].size()<4){status+=" | Missing mapped WAV";break;}}
         changed=redraw=true;return true;
     }
+    // Called on a confirmed mode change with the audio callback lock held.
+    void discardInstrument(const String& target){
+        if(target!="map"&&target!="slice"&&target!="playback"&&target!="capture")return;
+        engine.clearSamples();originalMain={};source=File();processed=File();
+        undo.clear();redo.clear();redoOps.clear();beforeAB=true;
+        command=0;audition=false;lastAudition=false;cursor=-1;
+        for(auto k:{"zones","slices","edits","notes"})set(k,var(Array<var>()));
+        for(auto k:{"sliceOn","zoneOn","ready","processedReady","original"})set(k,false);
+        for(auto k:{"start","end","duration","viewA","rate","bits","channels","peakBefore","peakAfter","historyIndex","undoCount","redoCount","sliceSelected","zoneSelected","fadeIn","fadeOut"})set(k,0);
+        set("viewB",1);set("path","");set("file","");set("scope","selection");set("analysisResult",var());
+        set("instrumentMode",target);set("editorTab",target);
+        if(auto* synth=model["synth"].getDynamicObject()){synth->setProperty("loopStart",0);synth->setProperty("loopEnd",100);}
+        configure();status="Drop a WAV or record an input";++revision;changed=redraw=true;
+    }
     #include "InstrumentFiles.h"
     #include "Actions.h"
 };

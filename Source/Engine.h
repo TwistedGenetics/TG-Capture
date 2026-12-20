@@ -81,6 +81,10 @@ struct Engine {
             a=2*v-a;b=2*y-b;return float(y);
         }
     } filt[2];
+    void clearSamples(){
+        reset();wave={};for(auto& sample:zones)sample={};
+        nr=0;mappingActive=false;regions={};
+    }
     void reset(){voices={};fx.tail=0;for(auto& e:env)e.v=e.step=0,e.held=false;filt[0]={};filt[1]={};}
     void on(int n,float velocity,int ch=1,bool preview=false,bool loopPreview=false,const Region* solo=nullptr){
         Region reg;reg.a=p.start;reg.b=p.end;reg.root=p.root;reg.attack=p.attack;reg.release=p.release;reg.reverse=p.reverse;
