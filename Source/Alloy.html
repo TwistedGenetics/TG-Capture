@@ -367,8 +367,8 @@ html[data-skin=alloy] #studio #senseDial .polar-knob.fader:after{inset:4px;width
 window.editorErrors=[];
 window.editorError=function(msg){window.editorErrors.push(String(msg));const b=document.getElementById('errorBanner');if(b){b.hidden=false;b.textContent='Editor error • '+msg}};
 window.addEventListener('error',e=>window.editorError(e.message+' at '+e.lineno));
-</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J08a • AU</span></div>
-<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J08a • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
+</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J09 • AU</span></div>
+<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J09 • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
 <div class="routepanel"><label>Audio source<select id="audioType"><option value="-1">Choose input…</option></select></label><label>Input<select id="audioChannel"><option value="-1">Choose channel</option></select></label><button id="refreshRouting" title="Refresh Live audio inputs">↻</button><span id="routingStatus">Choose input audio routing</span></div><div class="inputextras"><label>Input gain <input id="inputGain" type="number" min="-36" max="18" step="0.5" value="0"> dB</label><button id="inputMonitor">MONITOR OFF</button><button id="captureFX" title="Enable capture sound engine">CAPTURE FX OFF</button><span id="engineMode">DRY PLAYBACK</span><button id="panic">ALL NOTES OFF</button><button id="prepareProcessed">PREPARE PROCESSED WAV</button><button id="processedExport" disabled>DRAG PROCESSED</button><button id="pinWindow" class="active" title="Cycle: PIN ON (floating), PIN ALT (normal always-on-top), PIN OFF (unpinned)">PIN ON</button><label>UI scale <select id="uiScale"><option>75</option><option>90</option><option selected>100</option><option>110</option><option>125</option><option>150</option></select>%</label><label>Skin <select id="skinSelect" aria-label="Interface skin"><option value="alloy">ALLOY</option><option value="ion">ION</option></select></label><span id="bootStatus">Starting engine…</span></div><div id="workspace" class="editor-workspace"><div class="main"><div class="panel"><div class="panel-head"><div><div class="file">No recording yet</div><div class="meta">Arm or record to capture audio</div></div><div class="group"><button onclick="send('uiimport')" title="Import or drop a WAV on the waveform">Import WAV…</button><button id="fit">Fit</button><button id="zoom">Zoom selection</button><button id="all">Select all</button></div></div>
 <div class="wavearea"><canvas id="wave" aria-label="Waveform: drag to select; two-finger scroll to zoom; horizontal scroll to pan"></canvas></div><div id="waveResize" class="wave-resize" role="separator" aria-label="Waveform display height" aria-orientation="horizontal" aria-valuemin="150" aria-valuemax="600" aria-valuenow="250" tabindex="0" title="Drag up or down to resize waveform; double-click to reset">↕ Resize waveform</div><div id="waveDropRail" class="wave-drop-rail">DROP WAV</div><div class="wavefoot"><span>START <b id="startRead">0.000 s</b></span><span>END <b id="endRead">0.000 s</b></span><span>SELECTION <b id="durationRead">0.000 s</b></span></div>
 <div class="editbar" id="editControls"><div class="group"><button id="normalize">NORMALISE</button><button id="snap">Zero snap</button></div><div class="param">Fade in <input id="fadein" type="number" value="5" min="0" max="5000">ms</div><div class="param">Fade out <input id="fadeout" type="number" value="12" min="0" max="5000">ms</div><div class="peakinfo">PEAK <span id="before">—</span> → <strong id="after">— dBFS</strong></div><button id="original">Original A/B</button></div></div>
@@ -424,7 +424,7 @@ function normalizeSkin(value){return value==='ion'?'ion':'alloy';}
 function applySkin(value){
  const skin=normalizeSkin(value),root=document.documentElement;
  const changed=root.dataset.skin!==skin;root.dataset.skin=skin;
- const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION':'TWISTED GENETICS  /   J08a • AU';
+ const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION':'TWISTED GENETICS  /   J09 • AU';
  if(changed&&typeof drawAll==='function')requestAnimationFrame(drawAll);
 }
 const ionCanvasColours={
@@ -1439,7 +1439,49 @@ $('laptopKeys').textContent='LAPTOP KEYS OFF';$('laptopKeys').classList.remove('
 for(const b of document.querySelectorAll('button'))if(/SFZ|MIDI groove/.test(b.textContent))b.hidden=true;
 $('split').parentElement.hidden=true;
 $('waveDropRail')?.addEventListener('dragover',e=>e.preventDefault());$('waveDropRail')?.addEventListener('drop',dropWav);
+// Live keyboard handoff. Let the final click, change and pointer capture
+// callbacks run first. A new gesture always cancels a pending request.
+function installLiveFocus9(win,doc,enabled,request){
+ let job=null,composing=false;
+ const pointersDown=new Set(),keysDown=new Set();
+ function cancel(){if(job!==null)win.clearTimeout(job);job=null}
+ function editing(t){return t&&(t.isContentEditable||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||
+  (t.tagName==='INPUT'&&!t.readOnly&&!['checkbox','radio','range','button'].includes(t.type)))}
+ function schedule(delay=40){
+  cancel();
+  job=win.setTimeout(()=>{
+   job=null;
+   if(!enabled()||doc.hidden||!doc.hasFocus()||composing||pointersDown.size||keysDown.size||
+      doc.querySelector('dialog[open]')||editing(doc.activeElement))return;
+   request()
+  },delay)
+ }
+ const on=(name,fn)=>win.addEventListener(name,fn,true);
+ on('pointerdown',e=>{cancel();pointersDown.add(e.pointerId)});
+ on('pointercancel',e=>{pointersDown.delete(e.pointerId);cancel()});
+ on('pointerup',e=>{
+  pointersDown.delete(e.pointerId);
+  if(e.button!==0||e.target?.tagName==='SELECT')return;
+  schedule(e.target?.readOnly&&e.target?.type==='number'?600:40)
+ });
+ on('change',e=>{if(e.target?.tagName==='SELECT'){e.target.blur();schedule()}});
+ on('compositionstart',()=>{cancel();composing=true});
+ on('compositionend',()=>{composing=false});
+ on('keydown',e=>{cancel();keysDown.add(e.code||e.key)});
+ on('keyup',e=>{
+  keysDown.delete(e.code||e.key);
+  if(!composing&&['Enter','Escape'].includes(e.key)){
+   if(doc.activeElement?.tagName==='INPUT')doc.activeElement.blur();
+   schedule()
+  }
+ });
+ on('close',e=>{if(e.target?.tagName==='DIALOG')schedule()});
+ on('blur',e=>{if(e.target===win){cancel();pointersDown.clear();keysDown.clear();composing=false}});
+ on('pagehide',cancel);
+ schedule(200)
+}
 drawAll();post('init');
+installLiveFocus9(window,document,()=>!laptopEnabled&&!held.size&&!octHeld.size&&!pointers.size,()=>post('liveFocus9'));
 })();
 </script></body></html>
 

@@ -1,3 +1,6 @@
+#if JUCE_MAC
+void tgReturnToLive(void*);
+#endif
 struct AlloyEditor: AudioProcessorEditor, private Timer {
  Instrument& p;
  struct View:WebBrowserComponent {
@@ -45,6 +48,12 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  void handle(var v){
   if(!v.isArray()||v.size()==0||!v[0].isString())return;
   String k=v[0].toString();var a=argument(v,1);String name=a.toString();
+  if(k=="liveFocus9"){
+   #if JUCE_MAC
+   if(isShowing())if(auto* peer=getPeer())tgReturnToLive(peer->getNativeHandle());
+   #endif
+   return;
+  }
   if((k=="init"||k=="routingrefresh")&&p.phase==Instrument::inactive){
    p.scanPorts();
    ready=true;p.hw.scan();if(p.hw.channels.isEmpty())p.hw.choose(0,0,p.engine.sr);p.changed=p.redraw=true;return;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(TGCapture VERSION 0.2.10 LANGUAGES C CXX)
+project(TGCapture VERSION 0.2.11 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 enable_testing()
 add_executable(TGTests Tests/Engine.cpp)
@@ -35,6 +35,10 @@ juce_add_plugin(TGCapture
  IS_SYNTH TRUE NEEDS_MIDI_INPUT TRUE EDITOR_WANTS_KEYBOARD_FOCUS FALSE
  MICROPHONE_PERMISSION_ENABLED TRUE MICROPHONE_PERMISSION_TEXT "Record a synth or other audio input in TG Capture.")
 target_sources(TGCapture PRIVATE Source/Plugin.cpp)
+if(APPLE)
+ enable_language(OBJCXX)
+ target_sources(TGCapture PRIVATE Source/LiveFocus.mm)
+endif()
 target_compile_definitions(TGCapture PUBLIC JUCE_WEB_BROWSER=1 JUCE_USE_CURL=0 JUCE_VST3_CAN_REPLACE_VST2=0)
 target_link_libraries(TGCapture PRIVATE juce::juce_audio_utils juce::juce_gui_extra AlloyData)
 
