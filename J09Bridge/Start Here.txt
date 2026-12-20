@@ -1,0 +1,55 @@
+TG CAPTURE   /   J09 LIVE BRIDGE   /   P1
+Experimental Max for Live devices for the installed J08a Mac AU.
+Use a new test Set. These devices change routing and monitoring on the two helper tracks.
+Keep both .amxd files and TGBridge.js together in a folder in Live's User Library.
+The AU runs inside TG Audio. A separate existing TG Capture instance will not receive this audio.
+Do not use this prototype for saving production projects. Hosted AU recall is untested.
+
+FIRST TEST   /   NO IAC REQUIRED
+1   Load a synth on a MIDI track named Keys. Leave it unarmed. Keep its normal audio output.
+2   Add an empty MIDI track. Load TG MIDI.amxd as its only device. Name the track TG MIDI.
+    Keep it unarmed and free of clips. Use only one pair of helpers per Set.
+3   Add an ungrouped audio track with TG Audio.amxd. Keep its sends down.
+4   Press Refresh. Choose Keys under Instrument. Audio return should follow.
+    Press Apply and check Live shows MIDI To Keys on TG MIDI and Audio From Keys on
+    the audio helper. If Keys is missing, check unique names and available Live routes.
+    If needed, select the destination's instrument input in Live's lower MIDI To chooser.
+5   Click Open TG Capture. If necessary try Load AU and choose TG Capture.
+    If Max cannot open the AU, stop here and note the Max Console error.
+6   In the hosted AU choose Capture and AU input (host routing), stereo. Press REC.
+    Click Test C3 on TG MIDI. Stop recording. Look for a short waveform.
+    The message about Test only is expected without IAC. If no note sounds, check
+    the MIDI track meter and destination. Try a clip on Keys to isolate the audio path.
+    Hear AU output starts off to prevent doubling. Switch AU monitoring off before
+    enabling this for playback. Never feed the helper's output back into its source.
+
+NORMAL CAPTURE
+Choose Audio only, pick the source track and Apply. After connecting, choose an available
+tap and Apply again. Play the source. Use normal threshold, rolling or manual capture.
+The same stereo return feeds Multi Sample. A MIDI helper is optional for audio alone.
+
+AUTO SAMPLING   /   ONE-TIME MAC SETUP
+In Audio MIDI Setup open MIDI Studio, open IAC Driver, create a bus named TG Capture
+and tick Device is online. In Live MIDI settings enable Track for that IAC input only.
+Leave Sync, Remote and Live's IAC output off. Disable other tracks monitoring All Ins
+or this bus to prevent duplicate notes. Never send the IAC input back to itself.
+Refresh and choose Keys again, then Apply. Verify TG MIDI receives the dedicated IAC
+bus on all channels and shows Monitor In. Verify its output still targets Keys.
+In the hosted AU select Multi Sample, Refresh ports, select IAC Driver TG Capture as
+MIDI OUT, channel 1, AU input (host routing) as audio return. Try Test note there.
+Start with C3 to C3, velocity 90, hold 1 s, tail 1 s. Check the mapped take plays.
+Stop sampling and release notes before changing routes. Apply Audio only to stop MIDI
+monitoring. Remove the test tracks when finished. Original hardware options remain.
+
+P1 LIMITS
+Refresh manually after track changes. Only unique, recognised track names are offered.
+Apply changes the helpers' I/O in place. It does not restore previous routes.
+Routing through groups, returns, main, feedback paths and multiple pairs is untested.
+No automatic selected-track following, persistent menu recall or in-AU Live track menus.
+Max hosting of this AU, actual routing, MIDI timing and audio capture require Mac tests.
+If reporting a failure, include Live and Max versions, bridge status and the two tracks' I/O.
+
+Developer checks in this folder use Python 3 and Node
+python3 build.py
+python3 verify.py
+node test.cjs

@@ -1,0 +1,92 @@
+// Max js, low priority only. Route dedicated tracks only on explicit Apply.
+inlets=1; outlets=4;
+var audio=[],midi=[],taps=[],ai=0,mi=0,ti=0,host,helper;
+function api(p){return new LiveAPI(null,p)}
+function val(t,k){return [].concat(t.get(k)).join(" ")}
+function status(s){outlet(3,"set",String(s))}
+function check(x,s){if(!x)throw Error(s)}
+function read(t,k){
+ var raw=[].concat(t.get(k)), v=raw[0]==="dictionary"?JSON.parse(new Dict(raw[1]).stringify()):JSON.parse(raw.join(" "));
+ return v[k]===undefined?v:v[k]
+}
+function choose(t,k,item){
+ check(item&&item.identifier!==undefined,"Missing "+k);
+ var obj={};obj[k]=item;
+ for(var j=0;j<2;j++){
+  try{t.set(k,JSON.stringify(j?item:obj));if(String(read(t,k).identifier)===String(item.identifier))return}catch(e){}
+ }
+ throw Error("Live refused "+item.display_name+" / "+k)
+}
+function menu(n,a,i){outlet(n,"clear");for(var j=0;j<a.length;j++)outlet(n,"append",a[j].name);outlet(n,"set",i)}
+function match(items,name,index){
+ var hits=items.filter(function(o){return o.display_name===name||o.display_name===index+"-"+name||o.display_name===index+" "+name});
+ return hits.length===1?hits[0]:null
+}
+function scan(){
+ host=api("this_device canonical_parent");
+ check(+val(host,"has_audio_input")&&+val(host,"is_grouped")===0,"Use an ungrouped audio track");
+ var set=api("live_set"), tracks=[],helpers=[];
+ for(var i=0;i<set.getcount("tracks");i++){
+  var t=api("live_set tracks "+i),name=val(t,"name");
+  tracks.push({id:t.id,name:name,index:i+1,a:+val(t,"has_audio_output"),m:+val(t,"has_midi_input")});
+  if(name==="TG MIDI"&&+val(t,"has_midi_output")&&t.getcount("devices")===1&&val(api("live_set tracks "+i+" devices 0"),"name")==="TG MIDI")helpers.push(t)
+ }
+ helper=helpers.length===1?helpers[0]:null;
+ var ins=read(host,"available_input_routing_types"),outs=helper?read(helper,"available_output_routing_types"):[];
+ audio=[{name:"Choose audio source"}];midi=[{name:"Audio only"}];
+ tracks.forEach(function(r){
+  if(!r.a||r.id==host.id||tracks.filter(function(q){return q.name===r.name}).length!==1)return;
+  r.input=match(ins,r.name,r.index);r.output=match(outs,r.name,r.index);
+  if(r.input)audio.push(r);
+  if(r.m&&r.output&&r.input)midi.push(r)
+ })
+}
+function init(){refresh()}
+function refresh(){
+ try{
+  scan();ai=mi=ti=0;menu(0,audio,0);menu(1,midi,0);updateTap();
+  status(helper?"Choose a source and apply before recording":"Audio only • Add TG MIDI on a dedicated track named TG MIDI")
+ }catch(e){status(e)}
+}
+function updateTap(){
+ taps=[{name:"Live default"}];ti=0;
+ if(ai&&read(host,"input_routing_type").identifier==audio[ai].input.identifier)
+ read(host,"available_input_routing_channels").forEach(function(c){taps.push({name:c.display_name,item:c})});
+ menu(2,taps,0)
+}
+function source(i){ai=i;try{updateTap();status("Apply to connect audio and load tap options")}catch(e){status(e)}}
+function target(i){
+ mi=i;if(i)for(var j=1;j<audio.length;j++)if(audio[j].id==midi[i].id){source(j);menu(0,audio,j);break}
+ status("Apply when sampling is stopped")
+}
+function tap(i){ti=i;status("Apply to change tap")}
+function monitor(t,n){t.set("current_monitoring_state",n);check(+val(t,"current_monitoring_state")===n,"Check track monitoring")}
+function resolve(a,r){
+ var m=a.filter(function(x){return x.id==r.id&&x.name===r.name});
+ check(m.length===1,"Tracks changed • Refresh");return m[0]
+}
+function apply(){
+ var changing=false;
+ try{
+  check(ai,"Choose audio first");
+  var a=audio[ai],m=midi[mi],old=helper&&helper.id,c=taps[ti];
+  scan();a=resolve(audio,a);ai=audio.indexOf(a);
+  check(!old||helper&&helper.id==old,"MIDI helper changed • Refresh");
+  if(mi){check(helper&&old,"Add TG MIDI and refresh");m=resolve(midi,m);mi=midi.indexOf(m)}
+  menu(0,audio,ai);menu(1,midi,mi);
+  changing=true;
+  if(helper)monitor(helper,2);
+  monitor(host,2);
+  if(read(host,"input_routing_type").identifier!=a.input.identifier)choose(host,"input_routing_type",a.input);
+  if(c&&c.item)choose(host,"input_routing_channel",c.item);
+  monitor(host,0);updateTap();
+  var msg="Audio • "+a.name+" / "+read(host,"input_routing_channel").display_name;
+  if(mi){
+   choose(helper,"output_routing_type",m.output);
+   var bus=read(helper,"available_input_routing_types").filter(function(p){return /IAC/i.test(p.display_name)&&/TG Capture/i.test(p.display_name)});
+   if(bus.length===1){choose(helper,"input_routing_type",bus[0]);monitor(helper,0);msg+=" • IAC connected"}
+   else msg+=" • Test only / enable one IAC TG Capture input"
+  }
+  status(msg)
+ }catch(e){if(changing&&helper)try{monitor(helper,2)}catch(ignore){}refresh();status(e)}
+}
