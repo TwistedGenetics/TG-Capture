@@ -32,9 +32,31 @@ struct Instrument : AudioProcessor, private Timer {
     bool monitor=false,monitorWasAllowed=false;
     Hardware hw;
     tg::InputTrace trace;
-    var model=JSON::parse(R"tg({"scope":"selection","editorTab":"capture","editorGroups":{},"embedAudio":true,"uiScale":100,"waveformHeight":250,"inputMonitoring":true,"rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","edits":[],"history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
+    var model=JSON::parse(R"tg({"skin":"ion","scope":"selection","editorTab":"capture","editorGroups":{},"embedAudio":true,"uiScale":100,"waveformHeight":250,"inputMonitoring":true,"rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","edits":[],"history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
     File home=File::getSpecialLocation(File::userMusicDirectory).getChildFile("TG Capture");
     File folder=home,processed;
+    // Machine preference, never restored from a DAW project or instrument.
+    File defaultPresets() const { return home.getChildFile("Presets"); }
+    File presetRoot=defaultPresets();
+    File soundFolder() const {
+        return presetRoot==defaultPresets()?presetRoot:presetRoot.getChildFile("Sound Presets");
+    }
+    static File presetPreference(){
+        return File::getSpecialLocation(File::userApplicationDataDirectory)
+            .getChildFile("Application Support/Twisted Genetics/TG Capture/preset-folder.txt");
+    }
+    void refreshPresetFolder(){
+        auto pref=presetPreference();
+        auto path=pref.existsAsFile()?pref.loadFileAsString():String();
+        presetRoot=File::isAbsolutePath(path)?File(path):defaultPresets();
+    }
+    bool rememberPresetFolder(const File& dir){
+        auto pref=presetPreference();
+        if(pref.getParentDirectory().createDirectory().failed()||
+           !pref.replaceWithText(dir.getFullPathName()))return false;
+        presetRoot=dir;
+        return true;
+    }
     tg::LivePair livePair;
     int midiChannel=0,hwIndex=0,hwChannel=0;
     bool resample=false,rolling=false,capturePage=true,lastMidiBlocked=false,lastExternalCapture=false;float gainIn=1,monitorGain=.25;

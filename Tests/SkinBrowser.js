@@ -21,6 +21,9 @@ async function main(){
  await page.waitForFunction(()=>document.querySelector('.file').textContent==='TG_Analog_Stab.wav');
  const skin=page.locator('#skinSelect'),primary=page.locator('#quickEnvelope .polar-knob').first();
  const bounds=async()=>await primary.boundingBox();
+ assert.equal(await skin.inputValue(),'ion');
+ await skin.selectOption('alloy');
+ await page.waitForFunction(()=>model.skin==='alloy');
  const alloyDims=await bounds();
  assert.equal(await skin.inputValue(),'alloy');
  assert(Math.abs(alloyDims.height-alloyDims.width)>2,'ALLOY should retain original fader');
@@ -48,7 +51,8 @@ async function main(){
  await page.evaluate(()=>{document.documentElement.dataset.skin='alloy';document.querySelector('#skinSelect').value='alloy';publish();});
  await page.waitForFunction(()=>document.documentElement.dataset.skin==='ion'&&document.querySelector('#skinSelect').value==='ion');
  await page.evaluate(()=>{model.skin='invalid';publish();});
- await page.waitForFunction(()=>document.documentElement.dataset.skin==='alloy');
+ await page.waitForFunction(()=>document.documentElement.dataset.skin==='ion');
+ await skin.selectOption('alloy');
  assert.equal(await page.locator('#on').isVisible(),true,'ALLOY restores threshold sliders');
  await skin.selectOption('ion');
  await page.waitForTimeout(120);

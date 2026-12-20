@@ -58,6 +58,9 @@ static bool checkView(NSView *root,int cycle){
 })())JS"];
  if(!waitForSnapshot(web)||!evaluate(web,probe)){photograph(web,@"startup-error.png");return false;}
  if(cycle)return true;
+ if(!evaluate(web,@"(()=>{const s=document.getElementById('skinSelect');if(s.value!=='ion'||S.skin!=='ion')return 'FAIL default';s.value='alloy';s.dispatchEvent(new Event('change',{bubbles:true}));return 'PASS default ION'})()"))return false;
+ pump(.6);
+ if(!evaluate(web,@"document.documentElement.dataset.skin==='alloy'&&document.querySelector('.presetPath').textContent.length?'PASS ALLOY and preset path':'FAIL preferences'"))return false;
  photograph(web,@"01-alloy.png");
  if(!evaluate(web,@"(()=>{const t=document.getElementById('presetTrigger'),p=document.getElementById('presetPanel'),old=activeTab;t.click();const r=p.getBoundingClientRect(),ok=r.width>0&&r.bottom<=innerHeight+1&&p.contains(document.elementFromPoint(r.left+25,r.top+26))&&activeTab===old&&!document.querySelector('[data-page=library]');return ok?'PASS preset menu':'FAIL preset menu '+JSON.stringify(r)})()"))return false;
  pump(.15);photograph(web,@"presets-alloy.png");

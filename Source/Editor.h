@@ -58,12 +58,28 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    return;
   }
   if((k=="init"||k=="routingrefresh")&&p.phase==Instrument::inactive){
-   p.scanPorts();
+   p.refreshPresetFolder();p.scanPorts();
    ready=true;p.hw.scan();if(p.hw.channels.isEmpty())p.hw.choose(0,0,p.engine.sr);p.changed=p.redraw=true;return;
   }
+  if(k=="presetfolder"&&p.phase==Instrument::inactive){
+   auto change=[this](File dir){
+    p.status=p.rememberPresetFolder(dir)?"Preset folder updated":"Could not save preset folder";
+    p.changed=true;
+   };
+   if(name=="default"){change(p.defaultPresets());return;}
+   chooser=std::make_unique<FileChooser>("Choose preset folder",p.presetRoot.isDirectory()?p.presetRoot:p.home);
+   chooser->launchAsync(FileBrowserComponent::openMode|FileBrowserComponent::canSelectDirectories,
+    [change](const FileChooser& c){auto dir=c.getResult();if(dir.isDirectory())change(dir);});
+   return;
+  }
+  if(k=="presetrefresh"){p.refreshPresetFolder();p.changed=true;return;}
   if(k=="instrument"&&p.phase==Instrument::inactive){
+   if(p.presetRoot==p.defaultPresets())p.presetRoot.createDirectory();
+   if(!p.presetRoot.isDirectory()){
+    p.status="Preset folder unavailable. Choose another in Presets.";p.changed=true;return;
+   }
    bool writing=name!="open",linked=name=="linked";auto next=argument(v,2).toString();
-   chooser=std::make_unique<FileChooser>(writing?"Save instrument":"Open instrument",p.home.getChildFile("Instrument.tgcap"),"*.tgcap");
+   chooser=std::make_unique<FileChooser>(writing?"Save instrument":"Open instrument",writing?p.presetRoot.getChildFile("Instrument.tgcap"):p.presetRoot,"*.tgcap");
    int flags=writing?(FileBrowserComponent::saveMode|FileBrowserComponent::warnAboutOverwriting):(FileBrowserComponent::openMode|FileBrowserComponent::canSelectFiles);
    chooser->launchAsync(flags,[this,writing,linked,next](const FileChooser& c){
     auto f=c.getResult();if(f==File())return;
@@ -233,8 +249,13 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   auto info=JSON::parse("{}");auto* d=info.getDynamicObject();d->setProperty("types",strings(p.hw.names));d->setProperty("channels",strings(p.hw.channels));d->setProperty("type",p.hwIndex);d->setProperty("channel",p.hwChannel);d->setProperty("error",p.hwIndex==0&&!p.getTotalNumInputChannels()?"AU input unavailable. Choose hardware":p.hw.error);
   Array<var> historyAvailable;auto history=m["history"];for(int i=0;i<history.size();i++)historyAvailable.add(File(history[i].toString()).existsAsFile());p.set("historyAvailable",var(historyAvailable));
   p.set("routingInfo",info);p.set("state",mode==1?"ARMED":mode==2||mode==3?"RECORDING":n?"READY":"IDLE");p.set("status",p.status);p.set("dropStatus",p.status);
-  StringArray presets;for(auto f:p.home.getChildFile("Presets").findChildFiles(File::findFiles,false,"*.json"))presets.add(f.getFileNameWithoutExtension());
-  p.set("presetNames",strings(presets));emit("snapshot",JSON::toString(m,true));
+  StringArray presets;for(auto f:p.soundFolder().findChildFiles(File::findFiles,false,"*.json"))presets.add(f.getFileNameWithoutExtension());
+  p.set("presetNames",strings(presets));
+  auto snapshot=m.clone();
+  snapshot.getDynamicObject()->setProperty("presetFolder",p.presetRoot.getFullPathName());
+  snapshot.getDynamicObject()->setProperty("customPresets",p.presetRoot!=p.defaultPresets());
+  snapshot.getDynamicObject()->setProperty("presetMissing",p.presetRoot!=p.defaultPresets()&&!p.presetRoot.isDirectory());
+  emit("snapshot",JSON::toString(snapshot,true));
  }
 };
 

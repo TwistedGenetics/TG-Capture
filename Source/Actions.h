@@ -197,7 +197,10 @@ void action(String k,var v){
   const bool writing=k=="presetstore";
   const String title=writing?name:b.toString();
   if(title.isEmpty()||File::createLegalFileName(title)!=title){status="Invalid sound name";return;}
-  auto dir=home.getChildFile("Presets");
+  if(presetRoot!=defaultPresets()&&!presetRoot.isDirectory()){
+   status="Preset folder unavailable. Reconnect it or choose another folder.";return;
+  }
+  auto dir=soundFolder();
   auto f=dir.getChildFile(title+".json");
   if(writing){
    if(f.existsAsFile()&&!bool(b)){status="Sound already exists";return;}
