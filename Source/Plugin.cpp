@@ -1,3 +1,4 @@
+#include "LivePair.h"
 #include "AutoPlan.h"
 #include <climits>
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -34,6 +35,7 @@ struct Instrument : AudioProcessor, private Timer {
     var model=JSON::parse(R"tg({"scope":"selection","editorTab":"capture","editorGroups":{},"embedAudio":true,"uiScale":100,"waveformHeight":250,"inputMonitoring":true,"rootNote":60,"midiChannel":0,"threshold":-24,"off":-48,"preMs":150,"tailMs":0,"hold":500,"minMs":0,"maxLength":60,"monitorDb":-12,"fadeIn":0,"fadeOut":0,"prefix":"TG","edits":[],"history":[],"historyIndex":0,"favourites":[],"start":0,"end":0,"viewA":0,"viewB":1,"duration":0,"nativeMode":true,"ready":false,"norm":true,"zones":[],"slices":[],"notes":[],"rollLimit":60,"rollNorm":true,"factoryPresets":["Clean","Reese","Jungle","Dub","Vocal"],"presetNames":[],"fxOrder":["EQ + dynamics","distortion","modulation","delay","reverb + glitch"]})tg");
     File home=File::getSpecialLocation(File::userMusicDirectory).getChildFile("TG Capture");
     File folder=home,processed;
+    tg::LivePair livePair;
     int midiChannel=0,hwIndex=0,hwChannel=0;
     bool resample=false,rolling=false,capturePage=true,lastMidiBlocked=false,lastExternalCapture=false;float gainIn=1,monitorGain=.25;
     std::atomic<int> midiOn{0},midiOff{0},elapsed{0};
@@ -191,6 +193,7 @@ struct Instrument : AudioProcessor, private Timer {
             while(it!=midi.end()&&(*it).samplePosition<=i){
                 auto ev=*it++;if(ev.numBytes==2&&(ev.data[0]&240)==208)engine.pressure=ev.data[1]/127.;if(ev.numBytes<3)continue;
                 auto d=ev.data;int type=d[0]&240,ch=1+(d[0]&15);
+                if(d[0]==191)livePair.accept(d[0],d[1],d[2]);
                 if(midiChannel>0&&midiChannel!=ch)continue;
                 if(type==224)engine.bend=((d[1]+128*d[2])-8192)/4096.;
                 if(type==176&&d[1]==1)engine.wheel=d[2]/127.;

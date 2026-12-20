@@ -11,6 +11,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  bool ready=false;
  static constexpr int baseWidth=1220, baseHeight=872, baseFooter=22;
  View browser;
+ #include "LiveLink.h"
  using Web=WebBrowserComponent;
  AlloyEditor(Instrument& i):AudioProcessorEditor(i),p(i),browser(Web::Options{}.withNativeIntegrationEnabled().withKeepPageLoadedWhenBrowserIsHidden()
  .withEventListener("tg",[this](var v){handle(v);})
@@ -48,6 +49,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  void handle(var v){
   if(!v.isArray()||v.size()==0||!v[0].isString())return;
   String k=v[0].toString();var a=argument(v,1);String name=a.toString();
+  if(k=="liveRoute10"){if(p.phase==Instrument::inactive&&(p.state==0||p.state==tg::Recorder::ready)&&!bool(p.model["rollActive"])&&!bool(p.model["rollJob"]))liveSend(a);return;}
   if(k=="liveFocus9"){
    #if JUCE_MAC
    if(isShowing())if(auto* peer=getPeer())tgReturnToLive(peer->getNativeHandle());
@@ -181,6 +183,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  void emit(String k,var value){browser.emitEventIfBrowserIsVisible(Identifier(k),value);}
  void timerCallback()override{
   if(!ready||!browser.isShowing())return;
+  pollLive();
   int mode=p.state;int n=p.engine.wave.size();auto& m=p.model;
   Array<var> notes;int held=0,voices=0;
   {const ScopedLock lock(p.getCallbackLock());for(auto& v:p.engine.voices)if(v.note>=0){++voices;if(v.held&&!v.preview){notes.add(v.note);++held;}}}

@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync(__dirname+'/../Source/Alloy.html','utf8');
-const source=html.slice(html.indexOf('function installLiveFocus9'),html.indexOf("drawAll();post('init');"));
+const source=html.slice(html.indexOf('function installLiveFocus9'),html.indexOf('let liveInfo10'));
 const callbacks={},jobs=new Map();let id=0,requests=0,laptop=false,modal=false,focused=true;
 const win={addEventListener:(n,f)=>callbacks[n]=f,setTimeout:(f,d)=>{jobs.set(++id,{f,d});return id},clearTimeout:k=>jobs.delete(k)};
 const doc={activeElement:null,hidden:false,hasFocus:()=>focused,querySelector:()=>modal};
