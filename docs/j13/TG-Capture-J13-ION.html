@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TG Capture • J13 Chord Capture • ION study</title>
+<style>
+*{box-sizing:border-box}body{background:#090f16;color:#def0fc;margin:0;padding:1vw;font:13px system-ui}main{max-width:1210px;margin:auto;border:2px solid #394858;border-radius:10px;background:#101721;padding:8px}
+header,section,footer,nav{border-radius:6px;background:linear-gradient(160deg,#293645,#171e29 75%);border:1px solid #3b4b5e;margin-bottom:7px;padding:10px}header,nav,footer,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{background:linear-gradient(#394654,#202835)}i{font:900 22px system-ui;padding:6px;border-radius:7px;background:#11202c;border:1px solid #608094;text-shadow:0 0 10px #7fefff}h1{margin:0;letter-spacing:3px;font-size:20px}.grow{flex:1}small,label,footer{color:#a9bfd0;font-size:11px}strong,i,output{color:#6ceaff}button,input,select{color:inherit;font:600 12px system-ui;border-radius:5px;border:1px solid #475b70;background:linear-gradient(#354354,#1b2430);padding:7px 10px;cursor:pointer;min-width:0}select,input{background:#101c29;color:#e4f1fb}button:hover,button.active{border-color:#63e3fa;color:#83efff;background:#204357}button.primary{background:#52daee;color:#092637}button:disabled{opacity:.45}nav{padding:6px}nav button{flex:1}label{display:grid;gap:4px}input[type=number]{width:65px}input[type=range]{padding:0;width:85px;accent-color:#6ae4f6}canvas{width:100%;height:135px;display:block;background:#09293c;border:1px solid #35576e;margin:8px 0}b{font-size:11px;letter-spacing:1.6px}.amber,#message{color:#ffbf77}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}th{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#a2bcd0}td,th{padding:4px;border-bottom:1px solid #324354}td button,td select,td input{padding:5px 7px}.chosen{background:#184157}.scroll{overflow:auto;max-height:230px;margin:8px 0}.keys{height:84px;position:relative;margin:10px 0 2px}.keys button{position:absolute;top:0;height:100%;padding:0 0 4px;display:grid;align-content:end;font-size:10px;border:1px solid #111a23;background:linear-gradient(#afc0ce,#eef5fa);color:#122734}.keys .black{background:linear-gradient(#354352,#0d151f);color:white;height:60%;z-index:1}.keys .lit{background:#76cfe8}.keys .black.lit{background:#296580}.keys .hit,#cards .hit{background:#ffba62;color:#101722}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:5px;margin:10px 0;max-height:155px;overflow:auto}#cards button{text-align:left;white-space:pre-line;line-height:1.65}progress{width:100%;height:7px;accent-color:#57e5fa}footer{margin:0}#summary{font-weight:600}#patch{max-width:190px}[hidden]{display:none!important}@media(max-width:700px){.notes{display:none}body{font-size:12px}header,section{padding:7px}.keys button{font-size:8px}canvas{height:100px}}
+</style>
+<main><header><i>TG</i><div class="grow"><h1>CAPTURE</h1><small>TWISTED GENETICS　/　ION · J13 CONCEPT</small></div>
+<select id="sound" aria-label="Demo synth"><option>Atmospheric pad</option><option>Electric keys</option><option>Rave stab</option><option>Soft organ</option></select>
+<button onclick="play()">▶ Play sequence</button><button onclick="stopAll()">■ Stop</button></header>
+<nav><button id="edit" class="primary" onclick="page(false)">Capture　 /　 Multi Sample</button><button id="listen" onclick="page(true)">Multisample　 /　 Chord bank</button></nav>
+<section><div class="row"><strong class="grow" id="name"></strong><span id="read"></span><button onclick="preview()">▶ Audition</button></div>
+<canvas id="wave"></canvas><div class="row"><b class="grow" id="pitches"></b><span class="amber" id="map"></span></div></section>
+<div id="editor">
+<section><div class="row"><b>PROGRESSION</b><input type="search" placeholder="Find style or chord" id="search" size="16" oninput="browse()">
+<select id="patch" aria-label="Progression" onchange="loadSong()"></select><button id="fav" onclick="star()">☆</button><button onclick="randomSong()">Shuffle</button>
+<label>Transpose<select id="trans"></select></label><label>BPM<input type="number" id="tempo" min="40" max="250" value="172"></label>
+<span class="grow"></span><button onclick="lead()">Voice lead</button><button onclick="undo()">Undo</button></div>
+<details style="margin-top:10px"><summary class="amber" style="cursor:pointer">Chord generator　/　Learn a voicing</summary><div class="row" style="margin-top:8px"><select id="type"></select><label>Low<select id="lo"></select></label><label>High<select id="hi"></select></label><label>Step st<input type="number" id="stride" value="3" min="1" max="12"></label><button onclick="generate()">Generate</button><button onclick="hearLearn()">▶ Hear</button><button onclick="addLearn()">＋ Add voicing</button><button onclick="learned=[];learnKeys()">Clear</button></div><div id="learnKeys" class="keys"></div><small id="learnNotes"></small></details>
+<div class="scroll"><table><thead><tr><th>Slot</th><th>Root</th><th>Type</th><th>Inversion</th><th class="notes">Voicing · first pass</th><th>Hold s</th><th>Tail s</th><th>Edit</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="row"><button onclick="change('add')">＋ Add</button><button onclick="change('copy')">Duplicate</button><button onclick="change('up')">↑</button><button onclick="change('down')">↓</button><button onclick="change('delete')">Remove</button><button onclick="change('extend')">Add colour</button><button onclick="change('simple')">Simplify</button><button onclick="change('spread')">Spread</button><small>Variations affect the selected row</small></div></section>
+<section><div class="row"><b>OCTAVE CYCLING</b><label>Start octave<select id="start"></select></label><label>Passes<select id="passes"></select></label><label>Direction<select id="dir"><option>Ascending</option><option>Descending</option><option>Alternate ±</option></select></label><label>Step st<input type="number" min="1" max="24" value="12" id="step"></label>
+<label>First key<select id="first"></select></label><label>Mapping<select id="mapping"><option>Consecutive</option><option>White keys</option><option>Octave banks</option></select></label><label>Velocities<select id="levels"><option>100</option><option>64,127</option><option selected>32,80,127</option></select></label>
+<label>Gap s<input id="gap" type="number" min="0" max="5" step=".1" value=".5"></label><label>Strum ms<input id="strum" type="number" min="0" max="100" value="8"></label></div>
+<div id="cards"></div><div class="row"><output class="grow" id="summary"></output><button id="sample" class="primary" onclick="capture()">● Sample All</button></div><progress id="progress" value="0" max="1"></progress></section>
+</div>
+<section><div class="row"><b id="keysTitle" class="grow">TRIGGER MAP</b><button onclick="octave(-1)">− Oct</button><button onclick="octave(1)">+ Oct</button><label>Velocity<input id="velocity" type="range" min="1" max="127" value="100" oninput="by('vel').textContent=this.value"></label><output id="vel">100</output></div><div class="keys" id="keys"></div><small>Play mapped keys or use A W S E D F T G Y H U J K. Amber shows the trigger. The notes above show the actual chord.</small></section>
+<footer><span id="message" class="grow">Play the sequence, then sample it into a bank.</span>Demo synth · In memory only · No MIDI or hardware connection <input aria-label="Volume" type="range" id="vol" value="38" oninput="volume()"></footer></main>
+<script>
+'use strict';
+const by=id=>document.getElementById(id),val=id=>+by(id).value,txt=(id,t)=>by(id).textContent=t;
+const names='C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' '),note=n=>names[(n%12+12)%12]+(Math.floor(n/12)-2),black=n=>[1,3,6,8,10].includes(n%12);
+const types={maj:[0,4,7],min:[0,3,7],sus2:[0,2,7],sus4:[0,5,7],maj7:[0,4,7,11],m7:[0,3,7,10],7:[0,4,7,10],m9:[0,3,7,10,14],maj9:[0,4,7,11,14],9:[0,4,7,10,14],m11:[0,3,7,10,14,17],13:[0,4,7,10,14,21],add9:[0,4,7,14],dim:[0,3,6],aug:[0,4,8],6:[0,4,7,9],'7sus4':[0,5,7,10]};
+const songs={
+'Bristol Mist · Atmospheric Jungle':'62m9 58maj7 53maj7 60add9',
+'Midnight Transmission · Jungle':'60m9 56maj7 53m9 557sus4',
+'Forgotten Satellites · Jungle':'57m11 53maj9 52m7 556',
+'Blue Horizon · Jungle':'52m9 48maj9 55maj7 50add9',
+'Deep Water · Jungle':'53m9 49maj7 46m9 5113',
+'Inner Space · Jungle':'50m11 55m9 58maj7 57m7',
+'Lost Frequencies · Jungle':'48m9 51maj9 56maj7 53m11',
+'Rain Over London · Jungle':'57m9 50m9 52m7 53maj7',
+'Underpass · Dark Jungle':'50min 51maj7 48min 50min',
+'Reflections · Liquid DnB':'57m9 53maj7 60maj7 55add9',
+'Basement · Deep House':'53m9 58m9 5113 56maj7',
+'Two Step · UK Garage':'52m9 57m7 509 55maj7',
+'Motor City · Detroit Techno':'48m7 53m7 56maj7 55m7',
+'Warehouse · Old-school Rave':'53min 49maj 51maj 48min'};
+const seq=(lo,hi)=>Array.from({length:hi-lo+1},(_,i)=>i+lo);
+function voice(r,shift){
+ const a=(r.custom||types[r.type]).map(x=>x+r.root+shift);
+ for(let i=0;i<r.inv;i++){let n=a.shift()+12;while(a.includes(n))n+=12;a.push(n);a.sort((x,y)=>x-y)}
+ if(r.wide&&a.length>2){let n=a.splice(1,1)[0]+12;while(a.includes(n))n+=12;a.push(n);a.sort((x,y)=>x-y)}
+ return a
+}
+function plan(rows,c){
+ const out=[];let key=c.first;
+ if(c.mapping===1&&black(key))throw Error('Choose a white first key.');
+ if(c.mapping===2&&rows.length>12)throw Error('Octave banks support 12 chords per pass.');
+ for(let p=0;p<c.passes;p++){
+  const offset=c.start*12+(c.dir===0?p:c.dir===1?-p:(p%2?1:-1)*Math.ceil(p/2))*c.step;
+  for(let i=0;i<rows.length;i++){
+   if(c.mapping===2)key=c.first+p*12+i;
+   if(c.mapping===1)while(black(key))key++;
+   const r=rows[i],ns=voice(r,offset+c.trans);
+   if(key>127||ns.some(n=>n<0||n>127))throw Error('Pass '+(p+1)+', chord '+(i+1)+' exceeds MIDI range. Reduce passes or change start.');
+   if(c.strum*(ns.length-1)>=r.hold)throw Error('Shorten strum or extend the hold on chord '+(i+1)+'.');
+   out.push({i,p,key:key++,ns,offset,hold:r.hold,tail:r.tail,label:names[(r.root+offset+c.trans+120)%12]+r.type,levels:c.levels.slice(),strum:c.strum,tone:c.tone})
+  }
+ }
+ return out
+}
+function stats(a,gap){const count=a.reduce((s,x)=>s+x.levels.length,0),audio=a.reduce((s,x)=>s+(x.hold+x.tail)*x.levels.length,0);return {count,seconds:audio+gap*count,mib:audio*44100*6/1048576}}
+let song=Object.keys(songs)[0],rows=[],selected=0,index=0,planNow=[],bank=[],inBank=false,base=48,history=[],stars=new Set(),ctx,master,timer,sources=new Set(),busy=false;
+const current=()=>inBank?bank:planNow,options=(a,v,fmt=String)=>a.map(n=>'<option value="'+n+'" '+(n===v?'selected':'')+'>'+fmt(n)+'</option>').join('');
+function browse(){let q=by('search').value.toLowerCase();let items=Object.keys(songs).filter(k=>(k+' '+songs[k].split(' ').map(t=>names[+t.slice(0,2)%12]+t.slice(2)).join(' ')).toLowerCase().includes(q)).sort((a,b)=>Number(stars.has(b))-Number(stars.has(a)));by('patch').innerHTML='<option value="">'+(items.length?items.length+' progressions':'No matches')+'</option>'+options(items,song,k=>(stars.has(k)?'★ ':'')+k);txt('fav',stars.has(song)?'★':'☆')}
+function star(){stars.has(song)?stars.delete(song):stars.add(song);browse()}
+function randomSong(){let a=[...by('patch').options].slice(1).filter(x=>x.value!==song);if(a.length){by('patch').value=a[Math.floor(Math.random()*a.length)].value;loadSong()}}
+function remember(){history.push(JSON.stringify({song,rows,selected}));if(history.length>40)history.shift()}
+function undo(){if(history.length){({rows,song,selected}=JSON.parse(history.pop()));browse();refresh()}}
+function loadSong(){if(!by('patch').value)return;if(rows.length)remember();song=by('patch').value;rows=songs[song].split(' ').map(t=>({root:+t.slice(0,2),type:t.slice(2),hold:4,tail:2,inv:0,wide:false}));selected=0;browse();refresh()}
+function change(k){
+ remember();let r=rows[selected],d=k==='up'?-1:1;
+ if(['add','copy'].includes(k)&&rows.length<16)rows.splice(++selected,0,k==='copy'?{...r}:{hold:r.hold,tail:r.tail,root:60,type:'m7',inv:0,wide:false});
+ if(k==='delete'&&rows.length>1){rows.splice(selected,1);selected=Math.min(selected,rows.length-1)}
+ if(['up','down'].includes(k)&&rows[selected+d]){rows[selected]=rows[selected+d];rows[selected+d]=r;selected+=d}
+ if(k==='spread')r.wide=!r.wide;
+ if(['simple','extend'].includes(k)){delete r.custom;r.type=((types[r.type]||[0,4])[1]===3?['min','m9']:['maj','maj9'])[Number(k==='extend')];r.inv=0}
+ refresh()
+}
+function lead(){remember();for(let i=1;i<rows.length;i++){let prev=voice(rows[i-1],0),r=rows[i],min=Infinity;for(let j=0;j<(r.custom||types[r.type]).length;j++){let a=voice({...r,inv:j},0),cost=a.reduce((s,n)=>s+Math.min(...prev.map(v=>Math.abs(n-v))),0)+Math.abs(a[0]-prev[0]);if(cost<min){min=cost;r.inv=j}}}refresh()}
+function editRow(i,k,v){remember();selected=i;let r=rows[i];r[k]=k==='type'?v:+v;if(k==='type'){r.inv=0;delete r.custom};refresh()}
+function config(){return {first:val('first'),passes:val('passes'),step:val('step'),start:val('start'),dir:by('dir').selectedIndex,mapping:by('mapping').selectedIndex,trans:val('trans'),levels:by('levels').value.split(',').map(Number),tone:by('sound').selectedIndex,strum:val('strum')/1000}}
+let learned=[];
+function learnKeys(){const k=by('learnKeys');k.replaceChildren();let w=0;for(let n=36;n<=84;n++){let b=document.createElement('button'),bl=black(n);b.className=(bl?'black ':'')+(learned.includes(n)?'lit':'');b.style.left=(w-(bl?.31:0))*100/29+'%';b.style.width=(bl?.62:1)*100/29+'%';b.textContent=note(n);b.onclick=()=>{learned=learned.includes(n)?learned.filter(v=>v!==n):[...learned,n].sort((a,b)=>a-b);learnKeys()};k.append(b);if(!bl)w++}txt('learnNotes',learned.map(note).join('  ')||'Click keys to learn a chord. Click again to remove a note.')}
+function hearLearn(){if(!learned.length)return;stopAll();audio();playBuffer(render({...config(),ns:learned,hold:2,tail:.6,strum:0},100))}
+function addLearn(){if(!learned.length||rows.length>=16)return;remember();selected=rows.length;rows.push({root:learned[0],type:' Custom',custom:learned.map(n=>n-learned[0]),hold:4,tail:2,inv:0});learned=[];learnKeys();refresh()}
+function generate(){let a=val('lo'),b=val('hi'),d=Math.max(1,Math.min(12,Math.round(val('stride'))));if(b<a||Math.floor((b-a)/d)>=16){txt('message','Choose a range of 1–16 chords.');return}remember();rows=[];for(let i=a;i<=b;i+=d)rows.push({root:i,type:by('type').value,hold:4,tail:2,inv:0});selected=0;refresh()}
+by('type').innerHTML=options(Object.keys(types),'m9');by('lo').innerHTML=options(seq(24,84),48,note);by('hi').innerHTML=options(seq(24,84),60,note);learnKeys()
+function refresh(){
+ stopAll();const c=config();base=Math.min(96,Math.floor(c.first/12)*12);
+ by('rows').innerHTML=rows.map((r,i)=>{
+ const field=(k,a,f)=>'<td><select onchange="editRow('+i+',\''+k+'\',this.value)">'+options(a,r[k],f)+'</select></td>';
+ return '<tr><td><button onclick="choose('+i+')">▶ '+(i+1)+'</button></td>'+field('root',seq(24,84),note)+field('type',r.custom?[' Custom',...Object.keys(types)]:Object.keys(types))+field('inv',seq(0,(r.custom||types[r.type]).length-1),v=>v||'Root')+'<td class="notes">'+voice(r,c.trans+c.start*12).map(note).join(' ')+'</td>'+['hold','tail'].map(k=>'<td><input type="number" min="'+(k==='hold'?.1:0)+'" max="10" step=".1" value="'+r[k]+'" onchange="editRow('+i+',\''+k+'\',Math.min(10,Math.max(+this.min,+this.value)))"></td>').join('')+'<td><button onclick="selected='+i+';refresh()">'+(r.wide?'Wide':'Select')+'</button></td></tr>'}).join('');
+ try{planNow=plan(rows,c);let t=stats(planNow,val('gap'));txt('summary',planNow.length+' triggers　·　'+t.count+' takes　·　~'+Math.floor(t.seconds/60)+'m '+Math.round(t.seconds%60)+'s　·　~'+Math.ceil(t.mib)+' MiB stereo WAV');txt('message','Preview at one bar per chord. Sample All renders at accelerated speed.')}
+ catch(e){planNow=[];txt('summary',e.message);txt('message','Edit the range to continue.')}
+ by('sample').disabled=!planNow.length;by('progress').value=0;index=selected;cards();keys();display()
+}
+function cards(){by('cards').replaceChildren();current().forEach((x,i)=>{let b=document.createElement('button');b.textContent=note(x.key)+'  →  '+x.label+'\nPass '+(x.p+1)+'  ·  '+(x.offset>=0?'+':'')+x.offset+' st';b.onclick=()=>choose(i);by('cards').append(b)})}
+function octave(d){base=Math.max(0,Math.min(96,base+12*d));keys();display()}
+function keys(){let k=by('keys');k.replaceChildren();let a=seq(base,Math.min(base+31,127)),n=a.filter(x=>!black(x)).length,w=0;for(let j of a){let b=document.createElement('button'),bl=black(j),i=current().findIndex(x=>x.key===j);b.className=(bl?'black ':'')+(i>=0?'lit':'');b.dataset.key=j;b.style.left=(w-(bl?.31:0))*100/n+'%';b.style.width=(bl?.62:1)*100/n+'%';b.textContent=note(j);b.onclick=()=>{if(i>=0)choose(i)};k.append(b);if(!bl)w++}}
+function display(buf){
+ const x=current()[index];txt('name',x?(inBank?'Sampled bank':song.split(' ·')[0])+' / '+x.label:'No playable mapping');txt('read',x?'Pass '+(x.p+1)+'　·　'+x.hold+'s hold / '+x.tail+'s tail':'');txt('pitches',x?'SOURCE　'+x.ns.map(note).join('　'):'');txt('map',x?'TRIGGER　'+note(x.key):'');
+ document.querySelectorAll('#keys button').forEach(b=>b.classList.toggle('hit',!!x&&+b.dataset.key===x.key));
+ [...by('cards').children].forEach((b,i)=>b.classList.toggle('hit',i===index));[...by('rows').children].forEach((r,i)=>r.classList.toggle('chosen',i===selected));
+ let c=by('wave'),g=c.getContext('2d'),w=c.width=c.clientWidth,h=c.height=135;if(!x)return;
+ let k=x.hold/(x.hold+x.tail),data=buf?.getChannelData(0);
+ g.fillStyle='#11394d';g.fillRect(0,0,k*w,h);g.fillStyle='#57d9ed';
+ for(let i=0;i<w;i++){let p=i/w,v=0;if(data){for(let j=Math.floor(p*data.length);j<(i+1)/w*data.length&&j<data.length;j++)v=Math.max(v,Math.abs(data[j]))}else v=.64*Math.min(1,p*35)*(p<k?1:(1-p)/(1-k))*(.7+.22*Math.sin(i*.08)+.08*Math.sin(i));let y=Math.min(47,66*v);g.fillRect(i,71-y,1,2*y+1)}
+ g.fillStyle='#ffba67';g.fillRect(k*w,0,1,h);g.font='11px monospace';g.fillText('TAIL',Math.min(w-32,k*w+4),15);g.fillStyle='#b5ddee';g.fillText(data?'AUDIO  /  MONO PREVIEW':'ENVELOPE PREVIEW',9,15)
+}
+function volume(){if(master)master.gain.value=val('vol')*.006}
+function audio(){if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.connect(ctx.destination);volume()}ctx.resume()}
+function render(x,v){
+ const rate=22050,b=ctx.createBuffer(1,Math.ceil(rate*(x.hold+x.tail)),rate),data=b.getChannelData(0);
+ x.ns.forEach((n,j)=>{const start=Math.round(x.strum*j*rate),f=2*Math.PI*440*2**((n-69)/12);
+ for(let i=start;i<data.length;i++){const t=(i-start)/rate,a=t*f,end=i/rate-x.hold;
+ const env=Math.min(1,t/(x.tone===0?.075:.005))*Math.exp(-t*[.12,1.6,3,.08][x.tone])*Math.min(1,(data.length-i)/100)*(end<=0?1:Math.max(0,1-end/x.tail)**2);
+ let y=.58*Math.sin(a)+.22*Math.sin(a*[1.006,2.001,2,3][x.tone])+.18*v/127*Math.sin(a*[.5,4,3,2][x.tone]);data[i]+=y*env*v/127/Math.sqrt(x.ns.length)
+ }});
+ return b
+}
+function playBuffer(b,limit){
+ let s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.connect(g);g.connect(master);let t=ctx.currentTime,len=Math.min(limit||b.duration,b.duration);g.gain.setValueAtTime(1,t+Math.max(0,len-.025));g.gain.linearRampToValueAtTime(0,t+len);s.start(t,0,len);sources.add(s);s.onended=()=>sources.delete(s);display(b)
+}
+function stopAll(){clearTimeout(timer);for(const s of sources)s.stop();sources.clear();if(busy){txt('message','Cancelled. Previous bank retained.');by('progress').value=0}busy=false}
+function selectIndex(i){index=i;let x=current()[i];if(!x)return;if(!inBank)selected=x.i;if(x.key<base||x.key>base+31){base=Math.min(96,Math.floor(x.key/12)*12);keys()}}
+function soundAt(i,limit){selectIndex(i);let x=current()[i];if(!x)return;let v=val('velocity'),layer=x.levels.reduce((a,b)=>Math.abs(b-v)<Math.abs(a-v)?b:a);playBuffer(inBank?x.buffers[layer]:render(x,v),limit);txt('message',note(x.key)+' → '+x.label+'　·　'+(inBank?'Recorded velocity '+layer:'Velocity '+v))}
+function choose(i){stopAll();audio();soundAt(i)}
+function preview(){choose(index)}
+function play(){stopAll();audio();let i=0,d=240/Math.max(40,Math.min(250,val('tempo')));function next(){if(i>=current().length)return;soundAt(i++,d);timer=setTimeout(next,d*1000)}next()}
+function capture(){
+ if(!planNow.length)return;stopAll();audio();
+ const pending=planNow.map(x=>({...x,buffers:{}})),tasks=pending.flatMap((x,i)=>x.levels.map(v=>({i,v})));
+ if(tasks.reduce((s,{i})=>s+pending[i].hold+pending[i].tail,0)*88200>128*1024*1024){txt('message','Demo memory limit. Reduce passes, layers or hold time.');return}
+ let j=0;busy=true;
+ function advance(){
+ if(j===tasks.length){busy=false;bank=pending;page(true);return}
+ const {i,v}=tasks[j++],x=pending[i];selectIndex(i);let b=x.buffers[v]=render(x,v);playBuffer(b,.21);by('progress').value=j/tasks.length;txt('message','Rendering '+j+' / '+tasks.length+'　·　'+x.label+'　·　V'+v);timer=setTimeout(advance,240)
+ }advance()
+}
+function page(bankView){stopAll();if(bankView&&!bank.length){txt('message','Press Sample All to create your first bank.');return}inBank=bankView;by('editor').hidden=inBank;by('edit').classList.toggle('primary',!inBank);by('listen').classList.toggle('primary',inBank);
+ if(inBank)by('keys').before(by('cards'));else by('summary').parentElement.before(by('cards'));
+ index=inBank?0:selected;base=Math.min(96,Math.floor((current()[0]?.key??48)/12)*12);cards();keys();display(inBank?bank[0].buffers[bank[0].levels[0]]:null);txt('keysTitle',inBank?'SAMPLED CHORD BANK':'TRIGGER MAP');txt('message',inBank?'Bank ready. Play the lit keys or click a chord.':'Edit the progression or audition another preset.')}
+for(let [id,a,v,f] of [['start',seq(-3,3),0],['passes',seq(1,8),3],['first',seq(0,127),48,note],['trans',seq(-12,12),0]])by(id).innerHTML=options(a,v,f);
+for(let id of ['start','passes','first','trans','step','gap','strum','dir','levels','mapping','sound'])by(id).onchange=()=>{let e=by(id);if(e.type==='number')e.value=Math.min(+e.max,Math.max(+e.min,Number(e.value)||0));if(id==='step')e.value=Math.round(val(id));if(inBank)page(false);refresh()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')stopAll();if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||['INPUT','SELECT'].includes(e.target.tagName))return;let i='awsedftgyhujk'.indexOf(e.key.toLowerCase());if(i<0)return;let j=current().findIndex(x=>x.key===current()[0].key+i);if(j>=0)choose(j)});
+browse();loadSong();
+</script></html>
