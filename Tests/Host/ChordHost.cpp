@@ -288,6 +288,17 @@ static void timing(){
 }
 
 // What the editor asks for: the plan it shows, previews, the user's progressions, MIDI Learn and recall.
+// Every progression in the library can really be sampled: the planner accepts its exact notes with the default three octave
+// passes, on every mapping that suits any progression, and its names are safe in filenames.
+static void library(){
+ const auto m=JSON::parse(File(TG_LIBRARY).getChildFile("manifest.json"));CHECK(m["progressions"].size()==500);Rig r;
+ for(int i=0;i<500;++i){
+  const auto x=m["progressions"][i];const auto name=x["name"].toString();CHECK(P::progressionName(name));var genre;for(int g=0;g<m["genres"].size();++g)if(m["genres"][g]["genre"]==x["genre"])genre=m["genres"][g];CHECK(genre.isObject());
+  Array<var> rows;for(int k=0;k<x["notes"].size();++k){auto q=JSON::parse("{}");put(q,"name",x["chords"][k]);put(q,"root",x["notes"][k][0]);put(q,"notes",x["notes"][k]);for(auto f:{"hold","tail","strum"})put(q,f,genre[f]);rows.add(q);}
+  for(int mapping:{0,1,2}){auto a=request("synth",3);put(a["chord"],"rows",rows);put(a["chord"],"mapping",mapping);put(a["chord"],"firstTrigger",mapping==1?24:48);const auto p=r.p->chordPlanInfo(a);
+   CHECK(bool(p["ok"])&&p["keys"].size()==3*rows.size()&&p["warnings"].size()==0);for(int k=0;k<p["keys"].size();++k)for(int n=0;n<p["keys"][k]["notes"].size();++n)CHECK(int(p["keys"][k]["notes"][n])==int(x["notes"][k%rows.size()][n])+12*(k/rows.size()));}
+ }
+}
 static void editor(){
  {Rig r;const auto info=r.p->chordPlanInfo(request("synth",3));CHECK(bool(info["ok"])&&info["keys"].size()==12&&int(info["takes"])==36);
   for(int i=0;i<12;++i){auto k=info["keys"][i];CHECK(int(k["trigger"])==48+i&&int(k["row"])==i%4&&int(k["pass"])==i/4&&int(k["offset"])==12*(i/4));for(size_t j=0;j<bristol[size_t(i)].size();++j)CHECK(int(k["notes"][int(j)])==bristol[size_t(i)][j]);}
@@ -315,6 +326,15 @@ static void editor(){
    for(size_t j=0;j<notes.size();++j){auto& m=world.log[at++];CHECK(m.note==notes[j]&&m.velocity==127);CHECK(std::abs(m.at-begin-strums[i%4]*double(j))<=1);}
    for(size_t j=0;j<notes.size();++j){auto& m=world.log[at++];CHECK(m.velocity==0&&m.at-begin>=strums[i%4]*double(notes.size()-1)+100);}}
   CHECK(at==world.log.size());}
+ // Humanise: the stored delay and softness of every note are what is recorded, at every velocity and pass, and what is previewed.
+ {const int late[4][5]={{0,12,3,28,7},{0,0,20,5},{9,0,4,14},{0,160,1,2}},soft[4][5]={{0,16,5,9,28},{3,0,0,50},{0,0,0,0},{1,2,3,0}};
+  auto feel=[&](var& a){for(int i=0;i<4;++i){Array<var> l,s;for(size_t j=0;j<bristol[size_t(i)].size();++j){l.add(late[i][j]);s.add(soft[i][j]);}put(a["chord"]["rows"][i],"late",l);put(a["chord"]["rows"][i],"soft",s);put(a["chord"]["rows"][i],"strum",8);}};
+  auto want=[&](int key,int velocity){const auto& n=bristol[size_t(key)];std::vector<std::array<int,3>> v;for(size_t j=0;j<n.size();++j)v.push_back({int(j)*8+late[key%4][j],n[j],int(std::lround(velocity*(100-soft[key%4][j])/100.))});
+   std::stable_sort(v.begin(),v.end(),[](auto& a,auto& b){return a[0]<b[0];});return v;};
+  auto same=[&](size_t& at,int key,int velocity){const auto w=want(key,velocity);const double begin=world.log[at].at-w[0][0];for(auto& x:w){auto& m=world.log[at++];CHECK(m.note==x[1]&&m.velocity==x[2]&&std::abs(m.at-begin-x[0])<=1);}for(size_t j=0;j<w.size();++j)CHECK(world.log[at++].velocity==0);};
+  {Rig r;auto a=request("synth",3);feel(a);r.p->startChordBank(a,false);CHECK(r.finish(400000));stopped(r);CHECK(r.p->model["zones"].size()==36);size_t at=0;for(int key=0;key<12;++key)for(int v:{32,80,127})same(at,key,v);CHECK(at==world.log.size());}
+  {Rig r;auto a=request("synth",3,false);feel(a);put(a,"preview",JSON::parse(R"({"count":12,"step":250,"velocity":100})"));r.p->startChordBank(a,true);CHECK(r.p->chordStatus()["extended"]&&double(r.p->chordStatus()["step"])==288);CHECK(r.finish(20000));size_t at=0;for(int key=0;key<12;++key)same(at,key,100);CHECK(at==world.log.size());}
+  for(auto bad:{"[0,1]","[0,1,2,3,201]","[0,1,2,3,-1]","\"x\"","[0,1,2,3,0.5]"}){Rig r;auto a=request("synth",1);feel(a);put(a["chord"]["rows"][0],"late",JSON::parse(bad));CHECK(!bool(r.p->chordPlanInfo(a)["ok"]));r.p->startChordBank(a,false);r.run(200);CHECK(world.log.empty()&&r.p->phase==P::inactive);}}
  // The preview's onsets are the recording's onsets.
  {auto onsets=[](bool preview){Rig r;auto a=request("synth",1,false);for(int i=0;i<4;++i)put(a["chord"]["rows"][i],"strum",45);put(a,"levels",var(Array<var>{100}));
    if(preview)put(a,"preview",JSON::parse(R"({"count":4,"step":120,"velocity":100})"));r.p->startChordBank(a,preview);CHECK(r.finish(20000));
@@ -387,6 +407,6 @@ int main(int argc,char** argv){ // name one section to run it alone
  ScopedJuceInitialiser_GUI gui;
  auto run=[&](const char* what,auto f){if(argc>1&&String(argv[1])!=what)return;const int n=checks;f();std::cout<<what<<": "<<checks-n<<"\n"<<std::flush;};
  run("hardware",[]{complete("synth");});run("Live virtual port",[]{complete("virtual");});run("Live IAC port",[]{complete("iac");});
- run("requests",requests);run("editor",editor);run("audio",audio);run("threads",threads);run("timing",timing);run("disk",disk);run("unplugged",unplugged);run("interrupted",interrupted);
+ run("requests",requests);run("editor",editor);run("library",library);run("audio",audio);run("threads",threads);run("timing",timing);run("disk",disk);run("unplugged",unplugged);run("interrupted",interrupted);
  std::cout<<"Chord capture passed "<<checks<<" checks in the real plug-in code\n";
 }

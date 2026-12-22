@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(TGCapture VERSION 0.2.19 LANGUAGES C CXX)
+project(TGCapture VERSION 0.2.20 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 enable_testing()
 add_executable(HitTailTests Tests/HitTail.cpp)
@@ -41,7 +41,7 @@ endif()
 include(FetchContent)
 FetchContent_Declare(JUCE URL https://codeload.github.com/juce-framework/JUCE/tar.gz/refs/tags/8.0.10 URL_HASH SHA256=a84149d99dbb7ac04c0fc9a87ef0e61155416d6e13e09ae34bc7e829e1f650fd)
 FetchContent_MakeAvailable(JUCE)
-juce_add_binary_data(AlloyData SOURCES Source/Alloy.html Source/defaults.json)
+juce_add_binary_data(AlloyData SOURCES Source/Alloy.html Source/defaults.json Source/ChordBank.txt)
 juce_add_plugin(TGCapture
  COMPANY_NAME "Twisted Genetics" BUNDLE_ID com.twistedgenetics.tgcapture
  PLUGIN_MANUFACTURER_CODE TwGe PLUGIN_CODE TgCj

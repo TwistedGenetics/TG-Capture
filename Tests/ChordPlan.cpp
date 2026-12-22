@@ -242,6 +242,15 @@ static void invalid(){
  auto fits=bristol();fits[2].strumMs=1333;CHECK(make(fits,golden()).ok());
  fits[2].strumMs=8;CHECK(make(fits,golden()).keys[2].strumMs==8&&make(fits,golden()).stats.seconds==234);
 
+ // Humanise values: one delay and one softness for every note, inside their limits, and inside the hold.
+ auto feel=[](std::vector<int> late,std::vector<int> soft){return [late,soft](Row& r){r.late=late;r.soft=soft;};}; // the third chord has four notes
+ bad(feel({0,0,0},{0,0,0,0}),Code::feel);bad(feel({0,0,0,0},{}),Code::feel);bad(feel({},{0,0,0,0}),Code::feel);bad(feel({0,0,0,0,0},{0,0,0,0,0}),Code::feel);
+ for(int v:{-1,201,big,small})bad(feel({0,v,0,0},{0,0,0,0}),Code::feel);for(int v:{-1,51,big,small})bad(feel({0,0,0,0},{v,0,0,0}),Code::feel);
+ bad([](Row& r){r.hold=.1;r.strumMs=0;r.late={0,0,0,100};r.soft={0,0,0,0};},Code::strum);
+ {auto f=bristol();f[2].late={0,200,3,0};f[2].soft={0,50,1,9};const auto p=make(f,golden()),q=make(bristol(),golden());CHECK(p.ok()&&p.stats.seconds==q.stats.seconds);
+  for(std::size_t i=0;i<p.keys.size();++i){CHECK(p.keys[i].notes==q.keys[i].notes&&p.keys[i].trigger==q.keys[i].trigger);if(i%4==2)CHECK(p.keys[i].late==f[2].late&&p.keys[i].soft==f[2].soft&&p.keys[i].lastOnset()==200+f[2].strumMs);else CHECK(p.keys[i].late.empty());}
+  f[2].hold=.22;f[2].strumMs=0;CHECK(make(f,golden()).warnings.size()==1&&make(f,golden()).warnings[0].code==Code::shortNote);}
+
  auto with=[&](auto change,Code c){auto s=golden();change(s);rejected(bristol(),s,c);};
  for(int v:{0,9,big,small})with([v](Settings& s){s.passes=v;},Code::setting);
  for(int v:{-4,4,big,small})with([v](Settings& s){s.startOctave=v;},Code::setting);

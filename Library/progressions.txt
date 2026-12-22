@@ -1,0 +1,516 @@
+# Atmospheric Jungle | AJ | 40
+Harbour Lights at Four | dreamy, nostalgic | D min | w | Dm9 Am7 Bbmaj9 C69 Gm9
+Tidal Memory | calm, dreamy | A min | l | Am9 Em7 Fmaj9 Dm9
+Glasshouse Rain | sad, dreamy | E min | w | Em9 Cmaj7 Am9 Bm7
+Low Orbit | mysterious, calm | F# min | w | F#m11 Dmaj9 Bm9 C#m7 Amaj7
+Paper Lanterns | hopeful, dreamy | G maj | l | Gmaj9 Em9 Cmaj9 D9sus4
+Slow Constellation | dreamy, epic | B min | w | Bm9 Gmaj7#11 F#m7 Dmaj9 Em9
+Fog on the Estuary | mysterious, sad | C min | l | Cm9 Abmaj9 Bb9sus4 Gm7 Fm9
+Kestrel | hopeful, nostalgic | F maj | w | Fmaj9 C/E Dm9 Bbmaj9
+Silt | calm, mysterious | G dor | l | Gm9 C9 Gm9 Fmaj7 Bbmaj7
+Coral Static | dreamy, warm | Eb maj | w | Ebmaj9 Gm7 Cm9 Abmaj9 Bb9sus4
+Night Heron | mysterious, sad | A min | 2 | Am9 Fmaj7#11 Em9 Dm11
+Seaglass | hopeful, calm | D maj | w | Dmaj9 F#m7 Gmaj9 A69
+Undertow Hymn | sad, epic | C min | l | Cm9 Gm/Bb Abmaj7 Eb/G Fm9 Gm7
+Moth Season | nostalgic, dreamy | E dor | w | Em9 A13 Em9 Dmaj9
+Amber Relay | warm, dreamy | Bb maj | l | Bbmaj9 Dm7 Gm9 F9sus4 Ebmaj9
+Shoreline Telemetry | calm, mysterious | F min | w | Fm9 Dbmaj9 Fm9 Ebadd9 Bbm9
+Cold Harvest Moon | sad, mysterious | B min | l | Bm9 Em9 Gmaj9 F#7sus4
+Wading | calm, warm | A maj | w | Amaj9 Dmaj9 F#m9 E9sus4
+Distant Generator | dreamy, tense | G min | l | Gm9 Ebmaj7 Cm9 D7alt
+Rookery | mysterious, dreamy | C# min | w | C#m9 Amaj9 F#m9 G#m7 Bsus2
+Halcyon Drift | euphoric, dreamy | E maj | w | Emaj9 C#m9 Amaj9 F#m9 B9sus4
+Paper Boats | nostalgic, hopeful | C maj | l | Cmaj9 G/B Am9 Em7 Fmaj9
+Whale Road | epic, calm | D dor | w | Dm11 Cadd9 G/B Bbmaj9
+Lichen | calm, mysterious | F# dor | l | F#m9 B9 Emaj9 F#m9 C#m7
+Signal Through Pines | mysterious, hopeful | A dor | w | Am9 Cmaj9 D9 Fmaj9
+Afterglow Canal | warm, nostalgic | Ab maj | l | Abmaj9 Fm9 Dbmaj9 Eb/G
+Ferrymans Lamp | sad, calm | D min | 2 | Dm9 Gm9 Am7 Bbmaj9 Fmaj7
+Submerged Garden | dreamy, mysterious | F lyd | w | Fmaj7#11 G6 Em9 Fmaj9
+Winter Migration | sad, epic | E min | w | Em9 G/D Cmaj9 Am9 Em/B D9sus4
+Milk Sky | dreamy, calm | Db maj | w | Dbmaj9 Fm7 Gbmaj9 Ebm9/Ab Bbm9
+Orbital Tea House | playful, warm | F maj | l | Fmaj9 Gm9 Am7 Bbmaj9
+Silver Birch | hopeful, sad | G min | l | Gm9 Bbmaj9 Fadd9 Cm9
+Ghost Ferry | eerie, mysterious | A min | w | Am9 Bbmaj7#11 Am9 Gm9
+Tape Lagoon | nostalgic, warm | D maj | l | Dmaj9 Bm9 Em9 Gmaj9 Asus2
+Pressure Front | tense, mysterious | C min | l | Cm11 Dbmaj9 Cm11 Bbm9 Abmaj9
+Long Wave Radio | nostalgic, dreamy | B min | w | Bm9 Dmaj9 Asus2 Em9 Gmaj9
+Fern Light | hopeful, calm | Bb maj | w | Bbmaj9 F/A Ebmaj9 Cm9
+Last Bus to the Coast | nostalgic, sad | F min | l | Fm9 Cm7 Dbmaj9 Abmaj9 Eb9sus4 Bbm9
+Moss Cathedral | epic, calm | E min | w | Em11 Bm7 Cmaj9 G69 Am9
+Blue Kiln | warm, mysterious | C dor | 2 | Cm9 F13 Ebmaj9 Cm9 Bbmaj9
+# Dark Jungle | DJ | 40
+Basement Clearance | dark, tense | D phr | p | Dm Eb Gm Dm Cm Ab
+Iron Stairwell | dark, eerie | C min | p | Cm Abm Cm Ebm
+Rat King | dark, eerie | F min | l | Fm9 Gbmaj7 Fm9 Em9
+Condemned | dark, sad | G min | l | Gm Ebmaj7 Gm Dbmaj7 Cm7
+Ventilation Shaft | tense, eerie | A phr | p | Am7 Bbm7 Am7 Gm7
+No Signal Below | dark, mysterious | E min | l | Em9 Fmaj7#11 Em9 Bbmaj7#11 Am9
+Pit Lamp | dark, sad | B min | l | Bm Gm Bm F#m
+Wire Cutter | tense, driving | C har | l | Cm Ddim Cm G7b9
+Concrete Lung | dark, eerie | F# chr | p | F#m9 Fm9 Em9 F#m9 Am9
+Sleepwalker Unit | eerie, tense | D har | l | Dm Bb C#dim7 Gm6 A7b9
+Grave Frequency | dark, epic | C phr | l | Cm Db Bbm Cm Ab
+Cellar Door Tax | dark, tense | G# min | l | G#m E G#m Ddim7
+Rust Prophet | dark, mysterious | A min | w | Am9 Fm9 Am9 C#m9
+Black Ice Lane | tense, sad | E har | l | Em Am C B7#9
+Dead Channel | eerie, mysterious | Bb min | w | Bbm9 Gbmaj7 Am9 Bbm9
+Fuse Wire | tense, driving | F phr | p | F5 Gb5 F5 Eb5 Ab5
+Hollow Point Hill | dark, sad | D min | l | Dm9 Bbm9 Gm9 Am7
+Bitumen | dark, driving | G phr | p | Gm Ab Fm Bbm Gm
+Tunnel Nine | eerie, tense | C# min | l | C#m A Fdim7 G#7b9
+The Quiet Ward | eerie, sad | A har | l | Am Dm Bdim7 E7b9 Am
+Crows on Pylons | dark, mysterious | F# phr | w | F#m9 Gmaj7 C#m9 Em9 F#m9 Bm9
+Night Shift Butcher | dark, tense | E phr | p | Em F Gm F
+Slag Heap | dark, epic | B min | l | Bm Bb Bm G Em F#m
+Phantom Tenant | eerie, mysterious | G min | w | GmMaj9 Ebmaj7#5 Cm9 Dcl
+Submarine Pen | dark, mysterious | C min | w | Cm11 Bbm11 Abm9 Bbm11
+Tarmac Psalm | dark, sad | F min | l | Fm Db Bbm Gdim C7b9
+Loose Cable | tense, eerie | D chr | p | Dm Fm Abm Bm
+Echo Bunker | dark, mysterious | A min | w | Am11 Ebmaj7#11 Am11 Gm9
+Wolf Interval | tense, eerie | B har | l | Bm C#dim F#7#9 Gmaj7
+Diesel Chapel | dark, epic | E min | w | Em9 Gm9 Bbm9 Am9
+Curfew Siren | tense, driving | F har | l | Fm Fdim7 C7b9 Fm Db
+Undersoil | dark, calm | C# phr | w | C#m9 Dmaj9/C# F#m9 Dmaj9 Bm9
+Broken Turnstile | tense, playful | G min | p | Gm7 Am7 Fm7 Cm7 Bbm7
+Witch Elm Road | eerie, dark | Bb har | l | Bbm Gb Cdim F7b9 Bbm
+Oil Slick Saints | dark, soulful | D min | l | Dm9 Fm9 Ebmaj9 C#m9
+Zero Hour Post | tense, dark | A phr | l | Am Bb Gm Eb Am
+Ash Collector | dark, sad | Eb min | w | Ebm9 Bmaj7 Abm9 Dbm9
+Trapdoor | tense, eerie | C chr | p | Cm7 Am7 F#m7 Ebm7
+Mortuary Clock | eerie, sad | F# har | l | F#m Bm G#dim C#7b9 Dmaj7
+Last Rites FM | dark, epic | G min | l | Gm F#m Fm Cm D7#9
+# Intelligent DnB | ID | 30
+Vector Garden | smooth, hopeful | F min | b | Fm9 Bb13 Ebmaj9 Abmaj9
+Parallel Processor | mysterious, smooth | D dor | p | Dm11 Fm11 Ebm11 Dm11
+Logic Bloom | hopeful, dreamy | C maj | b | Cmaj9 A7b9 Dm9 Fm6
+Glass Algorithm | mysterious, calm | A dor | w | Am11 F#m11 Am11 Gmaj9 C#m11
+Second Order | smooth, mysterious | E min | b | Em9 C#m7b5 Cmaj9 B7alt
+Civic Lights | warm, smooth | Bb maj | b | Bbmaj9 Gm9 Cm9 F13 Dm7
+Recursive Dawn | hopeful, euphoric | G maj | w | Gmaj9 Bbmaj9 Cmaj9 Ebmaj9
+Latency | mysterious, tense | C min | w | Cm11 Ebm11 Dbmaj9 Cm11
+Harmonic Census | smooth, soulful | F# min | b | F#m9 B13 Dmaj9 C#7#9
+Slow Modem | nostalgic, calm | D maj | w | Dmaj9 C69 Bm9 Bbmaj9
+Silent Protocol | mysterious, calm | G min | w | Gm11 Fm9 Ebmaj9 Fm9
+Cartographer | hopeful, smooth | A maj | b | Amaj9 F#m9 Bm9 E13 C#m7 F#7b9
+Wet Circuit | smooth, warm | Eb maj | 2 | Ebmaj9 Abmaj7#11 Gm7 Cm9
+Phase Botany | mysterious, dreamy | E lyd | w | Emaj7#11 F#6 G#m7 Emaj9
+Quiet Machine | calm, mysterious | B dor | b | Bm9 G#m7b5 Gmaj9 F#m7 Bm9 E13
+Inference | tense, smooth | C min | b | Cm9 Am7b5 Abmaj9 Fm9 Db13 G7alt
+Sine Orchard | dreamy, hopeful | Db maj | w | Dbmaj9 Ebm9 Fm7 Gbmaj9 Ab9sus4
+Modular Weather | mysterious, calm | F dor | w | Fm11 Gm7 Abmaj9 Gm7 Fm11 Ebmaj9
+Tensor Coast | smooth, epic | A min | b | Am9 D13 Gmaj9 F#m7b5 Fmaj9
+Null Island | calm, eerie | D min | w | Dq4 Cq4 Bbmaj9 Am11
+Fifth Column Rain | sad, smooth | E min | b | Em9 A13 Dmaj9 Gmaj9 F#m7b5 B7b9
+Soft Reset | warm, dreamy | Ab maj | w | Abmaj9 Bbm9 Cm7 Dbmaj9 Bbm9
+Long Division | smooth, tense | G min | b | Gm9 Em7b5 Ebmaj9 D7#9 Cm9
+Carrier Tone | calm, dreamy | C lyd | w | Cmaj7#11 D69 Cmaj7#11 Bm7
+Oblique Transit | mysterious, driving | Bb dor | p | Bbm9 Abm9 Bbm9 Dbm9
+Blue Lattice | smooth, sad | F# min | 3 | F#m9 Amaj7 Dmaj9 Bm9 C#7sus4
+Fractal Commute | playful, smooth | F maj | b | Fmaj9 D7#9 Gm9 C13 Am7 Abmaj7
+Night Compiler | mysterious, smooth | C# dor | b | C#m9 F#13 C#m9 Emaj9 D#m7
+Memory Palace | nostalgic, epic | E maj | w | Emaj9 Dmaj9 Amaj9 C#m9
+Clear Voltage | hopeful, driving | D min | l | Dm9 C9sus4 Bbmaj9 Gm9 Asus4
+# Liquid DnB | LD | 40
+Saltwater Sundays | warm, hopeful | F maj | l | Fmaj9 Dm9 Bbmaj9 C9sus4 Am7
+Second Wind | euphoric, hopeful | A min | l | Am9 Em7/G Fmaj9 Dm9 Cmaj9 G9sus4
+Rose Tinted Rearview | nostalgic, soulful | E min | b | Em9 Bm7 Cmaj9 D13 Gmaj9
+Soft Landing | warm, smooth | D maj | b | Dmaj9 Gmaj9 F#m7 Bm9 Em9 A13
+Copper Sky | warm, nostalgic | C min | b | Cm9 Gm7 Fm9 Bb13 Ebmaj9
+Kite String | hopeful, playful | G maj | l | Gmaj9 D/F# Em9 Cmaj9 Am9
+Tell Me Slowly | soulful, sad | G min | b | Gm9 Cm9 F13 Bbmaj9 Ebmaj9 D7#9
+Peach Horizon | warm, euphoric | Ab maj | l | Abmaj9 Cm7 Dbmaj9 Eb9sus4
+Butterfly Weight | dreamy, hopeful | B min | l | Bm9 A69 Gmaj9 D/F# Em9 F#7sus4
+River Knows | soulful, calm | F min | b | Fm9 Abmaj9 Dbmaj9 C7#9
+Morning After Rain | hopeful, calm | C maj | l | Cmaj9 Em7 Fmaj9 Am9 G9sus4
+Velvet Tide | smooth, soulful | Eb min | b | Ebm9 Ab13 Dbmaj9 Bmaj9
+Hold the Light | euphoric, soulful | D min | l | Dm9 Fmaj9 C/E Gm9 Bbmaj9
+Almost August | nostalgic, warm | E maj | l | Emaj9 Amaj9 G#m7 C#m9 F#m9 B9sus4
+Tender Mechanics | soulful, smooth | A min | b | Am9 D9 Bm7b5 E7#9 Am9 Gm9 C13
+Open Window Season | hopeful, warm | Bb maj | b | Bbmaj9 Ebmaj9 Dm7 G7b9 Cm9 F13
+Heartwood | soulful, warm | C# min | b | C#m9 Amaj9 F#m9 D#m7b5 G#7sus4
+Swimming Lessons | playful, hopeful | F maj | w | Fmaj9 Am7 Bbmaj9 Bbm6
+Glow in Transit | euphoric, driving | F# min | l | F#m9 Emaj9 Dmaj9 Bm9 E9sus4
+Letters Unsent | sad, soulful | D min | b | Dm9 Bbmaj9 Em7b5 A7b9 Dm9 C13
+Honey Static | warm, soulful | G maj | b | Gmaj9 B7#9 Em9 Dm9 G13 Cmaj9
+Weightless Promise | dreamy, euphoric | Db maj | w | Dbmaj9 Abadd9 Bbm9 Gbmaj9 Ebm9
+Tidepool Heart | sad, hopeful | E min | l | Em9 Am9 D13 Bm7 Cmaj9
+City Asleep | calm, smooth | C min | b | Cm9 Ebmaj9 Abmaj9 Dm7b5 G7b9
+Golden Hour Bypass | warm, driving | A maj | l | Amaj9 Bm9 D/E C#m7 F#m9 Dmaj9
+Turn the Page Softly | nostalgic, sad | Bb min | l | Bbm9 Fm7 Gbmaj9 Ebm9 Ab9sus4
+Lifted | euphoric, epic | F min | l | Fm9 Ebadd9 Dbmaj9 Ab/C Bbm9 Eb9sus4
+Blue Hour Swim | dreamy, smooth | D dor | b | Dm9 G13 Dm9 Em7 Fmaj9
+Somewhere Between Stops | nostalgic, calm | G min | l | Gm9 Dm7 Ebmaj9 Bbmaj9/D Cm9 F9sus4
+Feather Count | hopeful, soulful | E min | b | Em9 F#m7 Gmaj9 A13
+Falling Upwards | euphoric, dreamy | C maj | l | Cmaj9 D9 Fmaj9 Cmaj9/E
+Silk Route Home | smooth, warm | B min | b | Bm9 E9 Amaj9 F#7#9
+Evergreen Sundown | nostalgic, hopeful | D maj | l | Dmaj9 A/C# Bm9 Gmaj9 Em9 F#m7
+Cherry Coat | playful, soulful | Ab maj | b | Abmaj9 F7#9 Bbm9 Dbm6 Abmaj9/C
+Ocean Between Us | sad, epic | C# min | l | C#m9 B69 Amaj9 E/G# F#m9
+Easy Does It | smooth, calm | Eb maj | b | Ebmaj9 Dbmaj9 Abmaj9 Bb13
+Small Hours Sunshine | hopeful, soulful | F# min | b | F#m9 C#m7 Dmaj9 Amaj9/C# Bm9 E13
+Quiet Applause | calm, warm | G maj | b | Gmaj9 Am9 Bm7 Cmaj9 Cm6
+Lantern Street | nostalgic, soulful | A min | b | Am9 Em9 Fmaj9 G13 Cmaj9 E7b9
+Beneath the Pier | calm, sad | F min | l | Fm9 Cm9 Bbm9 Dbmaj9
+# Techstep / Darkstep | TS | 25
+Torque Limit | driving, dark | F phr | p | F5 F5 Gb5 E5
+Chassis | driving, tense | G chr | p | Gm Dbm Gm Em
+Hydraulic Fear | tense, dark | E chr | p | Em Fm Dm Em Gm
+Steel Mandible | dark, driving | D phr | l | Dm Eb Gm Eb
+Kill Switch Engaged | tense, driving | A phr | p | A5 Bb5 C5 Bb5 Eb5
+Exo Frame | dark, mysterious | C min | w | Cm9 F#m9 Cm9 Fm9
+Grinder Protocol | driving, tense | F# phr | p | F#m G Em F Em
+Dust Reactor | dark, tense | Bb min | p | Bb5 A5 Bb5 Db5 B5
+Servo Failure | eerie, tense | G chr | p | Gdim7 Abdim7 Adim7 Abdim7
+Plate Armour | driving, epic | D min | l | Dm Bb Dm Ab
+Black Box Recorder | mysterious, dark | E phr | w | Em11 Fmaj7#11 Em11 Bbmaj7#11
+Pressure Vessel | tense, dark | C# har | l | C#m D C#m G#7#9 A
+Scrap Metal Choir | eerie, epic | F min | l | Fm Dbaug Bbm Edim7
+Bone Conduction | dark, driving | A min | p | Am9 Abm9 Gm9 Abm9 Am9 Cm9
+Voltage Spine | driving, tense | B phr | p | B5 C5 B5 F5
+Machine Verdict | dark, epic | G phr | l | Gm Ab Bbm Ab Db
+Corrosion Index | dark, eerie | C chr | w | Ccl Dbcl Ccl Bcl
+Red Line Fever | driving, tense | E har | l | Em Em D#dim7 C B7b9
+Ballast | dark, calm | D min | w | Dm11 Abm11 Dm11 Fm11 Em11
+Splinter Block | tense, eerie | F# min | l | F#m D Cdim7 F#m A#dim
+Interlock | driving, mysterious | Bb phr | p | Bbm7 Bmaj7 Dbm7 Bmaj7 Gbmaj7 Abm7
+Dead Mans Handle | tense, dark | C phr | p | C5 Db5 G5 Gb5
+Grid Failure | dark, tense | A har | l | Am G#dim7 Am F Bbmaj7
+Furnace Ritual | dark, epic | F dor | l | Fm Bbm Fm Bm Em
+Cold Start Sequence | mysterious, driving | E min | p | Em7 Gm7 F#m7 Am7
+# Old-school Hardcore | OH | 25
+Laser Curfew | euphoric, driving | F min | p | Fm Fm Ab Eb
+Field Seventeen | euphoric, hopeful | C min | p | Cm Ab Eb Fm Gm Bb
+Whistle Posse Parade | playful, euphoric | A min | p | Am G Am C F
+Strobe Tax | driving, tense | G min | p | Gm7 Bbm7 Cm7 Ebm7 Dm7
+White Glove Service | euphoric, playful | D maj | l | D A Bm G F#m
+Convoy at Dawn | hopeful, nostalgic | E min | p | Em D C Bm
+Smiley Collector | playful, euphoric | C maj | l | C Am F Dm G
+Generator Hum | driving, dark | D min | p | Dm7 Dm7 Fm7 Cm7
+Air Horn Etiquette | playful, driving | Bb min | p | Bbm Gb Ebm Ab F
+Hands to the Tarpaulin | euphoric, epic | F# min | l | F#m D A E Bm
+Vapour and Lasers | dreamy, euphoric | G min | l | Gm Eb F Dm Eb
+Sirens Over Essex | driving, tense | C min | p | Cm Ebm Cm Dbm
+Pirate Aerial | nostalgic, driving | B min | p | Bm7 Dm7 Em7
+Muddy Trainers | playful, nostalgic | F maj | l | F C Dm Am Bb C
+Turnmill Lane | driving, dark | E min | p | Em Gm F#m Bm
+Breakfast Set | hopeful, euphoric | A maj | l | A E/G# F#m D Dm
+Stab Happy | driving, playful | D# min | p | D#m7 F#m7 G#m7 F#m7
+Orbital Motorway | euphoric, nostalgic | G maj | l | G Em Bm C D
+Lost the Meeting Point | sad, euphoric | C# min | l | C#m A B E F#m G#m
+Chipmunk Gospel | euphoric, soulful | Ab maj | l | Ab Eb/G Fm Cm Db Eb
+Tape Pack Volume Nine | nostalgic, playful | A dor | p | Am D Am G D
+Sub Rumble Riddim | dark, driving | F phr | p | Fm Gb Fm Cm Bbm
+Dry Ice Drama | tense, epic | D har | l | Dm Gm C# Bb A
+Running Uphill | euphoric, driving | C min | p | Cm7 Dm7 Ebm7 Fm7
+Sunrise Lay-by | hopeful, dreamy | E maj | l | E G#m A F#m B E/G# A
+# UK Garage | UG | 30
+Champagne Puddle | smooth, playful | F min | b | Fm9 Bbm9 Gm7b5 C7#9 Fm9 Ebm9 Ab13 Dbmaj9
+Gold Hoop Theory | playful, soulful | C min | l | Cm9 Fm7 Gm7 Fm7 Abmaj7
+Velvet Rope Politics | smooth, tense | D min | b | Dm9 Gm9 A7#9
+Two Steps Behind You | soulful, sad | A min | l | Am9 Dm9 Em7 Fmaj9 E7#9
+Taxi to Vauxhall | playful, driving | G min | p | Gm7 Am7 Dm7 Cm7
+Pocket Mirror | smooth, warm | Eb maj | b | Ebmaj9 Cm9 Fm9 Abm6 Bb13
+Linen Suit | smooth, soulful | Bb min | b | Bbm9 Ebm9 F7#9 Gbmaj9
+Slinky Offbeat | playful, smooth | E min | l | Em9 Am7 Bm7 Am7 Cmaj7 D
+Fizz on the Meter | playful, smooth | F# min | b | F#m9 G#m7 Amaj9 G#m7 C#7#9
+Call Waiting | soulful, nostalgic | C# min | l | C#m9 F#m9 G#m7 Amaj9 B13 C#m9/G#
+Side Street Serenade | warm, soulful | F maj | b | Fmaj9 E7#9 Am9 D9 Gm9 C13
+Crystal Decanter | smooth, mysterious | G min | b | Gm9 Abmaj7 Gm9 Cm9 Dbmaj7
+Rinse Out Romance | soulful, playful | D min | l | Dm9 Am7 Gm9 Bbmaj9 A7#5
+Swing Tax | playful, driving | Ab min | p | Abm7 Dbm7 Ebm7 Abm7 Gbm7
+Wine Bar Weather | smooth, calm | C maj | b | Cmaj9 Bm7 E7#9 Am9 Gm9 C13
+Shuffle Permit | playful, tense | B min | l | Bm9 G7 F#7#9 Em9
+After Party Etiquette | smooth, nostalgic | F min | l | Fm9 Gm7 Cm9 Dbmaj9 Eb13
+Patent Leather | tense, smooth | A min | b | Am9 Abmaj7 Gm9 C13 Fmaj9 E7#9
+Skipping Stones E8 | playful, hopeful | G maj | l | Gmaj9 F#m7 Em9 Dmaj9 Cmaj9
+Dub Plate Diplomacy | dark, playful | E phr | p | Em7 Fm7 Gm7
+Fresh Trim Friday | playful, warm | Db maj | b | Dbmaj9 Abm9 Db13 Gbmaj9 Gbm6 Fm7 Bb7#9
+Rooftop Lease | smooth, dreamy | B min | l | Bm9 F#m9 Em9 A13 Dmaj9 C#7#9
+Speak on It | soulful, tense | C min | b | Cm9 Bbm9 Eb13 Abmaj9 G7#9
+Night Bus Nocturne | sad, smooth | D min | b | Dm9 C#dim7 Cm9 F13 Bbmaj9
+Silk Scarf Signal | smooth, soulful | F# min | l | F#m9 Dmaj9 E13 C#m7 Bm9
+Bassline Etiquette | driving, dark | G min | p | Gm9 Fm9 Gm9 Bbm9 Am9
+Late Licence | smooth, warm | Bb maj | b | Bbmaj9 Am7 D7#9 Gm9 Ebmaj9
+Dress Code | smooth, playful | E min | b | Em9 G13 Cmaj9 B7#5
+Coat Check Confession | sad, soulful | Ab maj | l | Abmaj9 Gm7 Cm9 Bbm9 Dbmaj9
+Bounce Clause | playful, driving | A dor | p | Am9 Bm9 Am9 Em9 Dm9
+# Speed Garage | SG | 25
+Warp Nine Wardrobe | driving, dark | F min | p | Fm7 Ebm7 Fm7 Bbm7 Abm7
+Rubber Speaker | driving, playful | C min | p | Cm7 Fm7 Cm7 Bbm7
+Time Stretch Diva | soulful, driving | G min | l | Gm9 Cm9 Ebmaj9 F Gm9 Dm7
+Bricklane Turbo | driving, tense | D phr | p | Dm7 Ebm7 Fm7 Ebm7
+Warehouse Lift | euphoric, driving | A min | p | Am7 Cm7 Dm7 Em7
+Low Ride Curfew | dark, driving | E min | p | Em9 Gm9 Dm9 Em9 Bm9
+Getaway Limo Hire | dark, playful | Bb min | l | Bbm7 Gb7 F7#9
+Pitch Black Pumps | dark, smooth | C# min | b | C#m9 F#m9 C#m9 G#7#9
+Big Room Little Door | euphoric, driving | F maj | l | F6 G7 Bbmaj7 C
+Sub Contract | driving, dark | D min | p | Dm7 Cm7 Gm7 Bbm7
+Organ Donor Card | playful, driving | A dor | p | Am6 Cmaj7 D7 Bm7 Am6 G6
+Bump Mapping | playful, tense | G min | l | Gm7 Eb7 D7#9 Gm7 C7
+Rewind Tariff | driving, euphoric | F# min | p | F#m7 Am7 F#m7 Bm7 Dm7
+Neon Forecourt | nostalgic, driving | E min | l | Em7 Cmaj7 Am7 Bm7 G D
+Turbo Snail | playful, dark | C phr | p | Cm7 Dbmaj7 Cm7 Bbm7 Ebm7 Dbmaj7
+Sleeveless Weather | hopeful, playful | Eb maj | l | Ebmaj7 Ab6 Bb/D Cm7 Fm7 Bb7sus4
+Sticky Bass | driving, dark | B min | p | Bm7 Em7 F#m7 Am7 Gm7
+Double Drop Kerb | tense, driving | F har | l | Fm7 Db7 Gm7b5 C7#9
+M25 Loop | driving, nostalgic | Ab min | l | Abm7 Emaj7 Gb Ebm7 Dbm7
+Speed Bump Sermon | soulful, driving | C min | b | Cm9 F13 Fm9 Ab13 G7#9
+Chrome Alloy | driving, smooth | D dor | p | Dm9 Em9 Gm9 Fmaj9 Cmaj9
+Four Deck Fever | euphoric, tense | A min | l | Am7 F7 Bb7 E7#9
+Loud Exhaust | dark, driving | G phr | p | Gm7 Abm7 Gm7 Dbm7
+Queue Jumper | playful, driving | Bb dor | l | Bbm7 Eb7 Gbmaj7 Fm7 Eb7
+Hot Hatch Hymn | hopeful, driving | E maj | l | Eadd9 A B7sus4 C#m7 G#m7 A F#m7
+# Deep House | DH | 40
+Backroom Orchid | warm, smooth | C min | b | Cm9 Abmaj9 Gm7 Fm9 Bbm9
+Terracotta Terrace | warm, calm | A min | b | Am9 D9 Am9 Fmaj9 Em7
+Slow Lift Lobby | smooth, soulful | D min | b | Dm9 Gm9 Cm9 F13
+Plum Velvet | dark, smooth | F min | p | Fm9 Ebm9 Dbmaj9 Ebm9 Abm9
+Second Floor Salon | warm, soulful | G min | b | Gm9 Am7 Dm9 Cm9 Bbmaj9
+Low Table Conversation | smooth, calm | E min | b | Em9 Am9 Em9 F#m7b5 B7b9
+Cigar Box Rhodes | nostalgic, warm | Bb min | b | Bbm9 Ebm9 Ab13 Dbmaj9 Gbmaj9
+Ivory Coast Line | hopeful, warm | F maj | b | Fmaj9 Em7 Am9 Gm9 C13 Bbmaj9
+Amber Room | dark, warm | C# min | b | C#m9 Bm9 F#m9
+Linoleum Sunrise | hopeful, soulful | Ab maj | b | Abmaj9 Gm7 Fm9 Bbm9
+Loose Cotton | calm, smooth | D dor | p | Dm9 Em9 Dm9 Fmaj9 Em9 Am9
+Oil Lamp Dub | dark, calm | A min | p | Am11 Gm11 Cm11 Dm11
+Midnight Upholstery | smooth, mysterious | F# min | b | F#m9 A13 Dmaj9 C#m7
+Rainy Tuesday Keys | sad, soulful | E min | b | Em9 Cmaj9 F#m7b5 B7#9 Em9 A13
+Basil and Smoke | warm, playful | C min | b | Cm7 F9 Abmaj7 Ebmaj7 Dbmaj7
+Ferry Terminal Jazz | nostalgic, smooth | G min | b | Gm9 C13 Fmaj9 Bbmaj9 Em7b5 A7#9
+Corner Booth | warm, soulful | Bb maj | b | Bbmaj9 Gm9 Ebmaj9 Dm7 Cm9
+Paper Moon Motel | dreamy, nostalgic | Eb maj | l | Ebmaj9 Fm9 Gm7 Dbmaj9
+Quiet Elevator | calm, mysterious | B min | p | Bm9 Dm9 C#m9 Bm9
+Suede Shoes Shuffle | playful, smooth | F min | l | Fm7 Bb9 Fm7 Dbmaj7 C7#9
+Warm Up Set | warm, calm | A dor | b | Am7 D13 Em9 Cmaj9 Bm7
+Half Past Lisbon | hopeful, warm | D maj | b | Dmaj9 Em9 F#m7 Em9 Gmaj9
+Coffee Skin | soulful, smooth | Eb min | b | Ebm9 Bbm7 Abm9 Db13 Bmaj9
+Sofa Island | calm, warm | C maj | b | Cmaj9 Dm9 Am9 Em7
+Tobacco Leaf | dark, nostalgic | G min | l | Gm7 Fm7 Ebmaj7 Dm7 Cm7
+Lost Umbrella | sad, calm | D min | b | Dm9 Fmaj9 Am9 Gm9
+Brass Lamp Boogie | playful, warm | E dor | b | Em9 A13 Gmaj9 F#m7
+Sandalwood | warm, mysterious | C# min | b | C#m9 Amaj7 G#m7 F#m9 D#m7
+Kitchen Light Left On | nostalgic, soulful | F maj | b | Fmaj9 Bbmaj9 Am7 Dm9 Gm9 Dbmaj9
+Weeknight Glow | smooth, warm | Ab min | b | Abm9 Db13 Gbmaj9 Emaj9 Ebm7
+Marble Counter | smooth, calm | A maj | b | Amaj9 G#m7 F#m9 E6
+Pressed Linen | smooth, calm | Bb min | p | Bbm9 Cm9 Bbm9 Abm9 Gbmaj9
+Alleyway Magnolia | dreamy, soulful | G maj | b | Gmaj9 F9 Em9 Ebmaj9
+Olive Grove Loop | hopeful, warm | B dor | b | Bm9 C#m7 Dmaj9 E13 F#m7
+Honeycomb Dub | warm, dreamy | C min | p | Cm11 Bbm11 Gm11 Cm11 Fm11 Ebm11
+Second Cup | calm, hopeful | E maj | b | Emaj9 F#m9 A6 G#m7
+Late Checkout | smooth, sad | F min | b | Fm9 Eb13 Dbmaj9 Cm7 Bbm9 C7#9
+Wooden Floor | driving, warm | D min | l | Dm7 Am7 Cadd9 Gm7
+Dusty Pink | dreamy, warm | F# maj | b | F#maj9 D#m9 G#m9 Bmaj9
+Final Hour Handclap | soulful, euphoric | A min | l | Am9 Em7 Fmaj9 G6 D9
+# Chicago House | CH | 20
+Loading Dock Gospel | euphoric, soulful | C min | l | Cm7 Bb Ab Bb Fm7
+South Loop Special | driving, soulful | F min | l | Fm7 Cm7 Eb Bbm7 Db
+Corrugated Joy | euphoric, playful | G min | p | Gm7 Cm7 Fm7
+Jackin the Boiler | driving, playful | A min | p | Am Dm Am Em F
+Church Shoes | soulful, hopeful | Bb maj | l | Bb F/A Gm7 Eb Edim7 F
+Freight Elevator Stomp | driving, dark | D min | p | Dm7 Fm7 Cm7 Am7
+Piano by the Fire Exit | euphoric, hopeful | A min | l | Am F C/E G Dm
+Preacher on Track Two | soulful, epic | Eb maj | l | Eb Cm7 Ab Fm7 Bb7sus4 Bb7
+Cold Lake Breeze | nostalgic, calm | E min | l | Em7 D Cmaj7 D G
+Hands on the Rail | euphoric, driving | F# min | l | F#m7 E D F#m7 Bm7 C#m7
+Nickel Beer Night | playful, warm | C maj | l | C6 A7 D9 G9 C6 F9 Fm6
+Bassment Baptism | soulful, dark | G min | l | Gm7 D7#9 Gm7 Eb7
+Radiator Rhythm | driving, tense | C phr | p | Cm7 Dbm7 Ebm7 Cm7 Bbm7
+All Night Choir | soulful, euphoric | F maj | l | F Am7 Bb C7sus4 Dm7
+Wax Pencil Mark | nostalgic, playful | D dor | p | Dm7 Em7 G7 Em7
+Brick and Mortar Jack | driving, playful | Bb min | l | Bbm7 Gb Bbm7 Abadd9 Ebm7 Fm7
+Reel to Real Love | soulful, warm | Ab maj | l | Abmaj7 Bb7 Eb7sus4 Cm7 Db
+Fire Hydrant Summer | hopeful, playful | G maj | l | G Bm7 C Am7 D
+Steel Door Shuffle | dark, driving | E min | p | Em7 Bm7 Dm7 Am7
+Last Song Before Church | soulful, hopeful | Db maj | l | Db Ab/C Bbm7 Gb Gbm6 Ab7sus4
+# Detroit Techno | DT | 25
+Assembly Line Dream | hopeful, mysterious | C min | p | Cm7 Ebm7 Cm7 Gm7 Bbm7
+Chrome Horizon | driving, epic | A min | p | Am9 Fm9 Gm9
+Satellite Foreman | mysterious, driving | F min | p | Fm9 Gm9 Ebm9 Bbm9 Cm9
+Robot Lullaby | sad, dreamy | D min | w | Dm9 Fmaj9 C6 Gm9 Bbmaj7 Am7
+Eight Mile Orbit | nostalgic, mysterious | E min | p | Em9 F#m9 Am9 Gm9 F#m9 C#m9
+Motor Pool Strings | epic, sad | B min | w | Bm A/C# D Em7 F#7sus4
+Empty Factory Ballet | sad, epic | G min | w | Gm9 Dm9 Ebmaj9 Cm9 Bbadd9
+Titanium Soul | soulful, driving | Bb min | p | Bbm11 Cm11 Fm11 Cm11 Ebm11
+Blueprint | mysterious, calm | F# min | p | F#m7 G#m7 Em7 Bm7
+Magnetic Boulevard | driving, hopeful | D dor | p | Dm7 Fmaj7 Em7 G7 Dm7 Cmaj7
+Solar Payroll | hopeful, driving | C min | l | Cm9 Ab6 Ebmaj7 Bb6 F9
+Midwest Android | mysterious, soulful | Ab min | p | Abm9 Bbm9 Ebm9 Bmaj9 Dbm9
+Pneumatic Heart | tense, driving | E chr | p | Em7 Gm7 Bbm7 Gm7
+Night Shift Astronomer | dreamy, mysterious | A min | w | Am11 Fmaj7#11 Dm11 Fmaj7#11
+Copper Wire Waltz | nostalgic, sad | F min | w | Fm9 Cm9 Dbmaj9 Fm9/Ab Bbm9
+River Rouge Reverie | calm, epic | D min | w | Dm9 Fm9 Cm9 Gm9 Bbmaj9
+Tool and Die | driving, dark | G phr | p | Gm9 Abmaj7 Gm9 Dbmaj7 Fm9
+Signal Lamp | hopeful, driving | C# min | p | C#m7 F#m7 Em7 D#m7
+Hydroplane | driving, euphoric | F maj | p | Fmaj9 Gm9 Abmaj9 Bbmaj9
+Vacant Lot Symphony | sad, epic | E min | w | Em9 Bm9 Am9 Cmaj9 D69
+Second Wave Commuter | driving, nostalgic | B dor | p | Bm7 Em7 C#m7 F#m7 Am7
+Alloy Garden | dreamy, calm | Bb min | w | Bbm9 Abadd9 Ebm9 Gbmaj9 Dbadd9 Fm7
+Afterimage | mysterious, tense | G min | p | Gm11 Bbm11 Fm11 Am11
+Gantry | driving, dark | C min | p | Cm Gm Bbm Cm Fm
+Future Pension Plan | playful, driving | A dor | p | Am9 Bm9 F#m9 Em9 Dm9
+# Dub Techno | DB | 25
+Submerged Pier | calm, dark | C min | l | Cm9 Cm11 Cm7
+Salt Fog | calm, mysterious | A min | w | Am9 Am11 Gmaj9/A
+Concrete Tide | dark, calm | F min | l | Fm9 Fm6 Fm7 Fm11
+Drowned Relay | mysterious, dark | D min | w | Dm11 Cmaj9/D Bbmaj9/D
+Grey Harbour | sad, calm | G min | w | Gm9 Ebmaj9/G
+Basalt | dark, mysterious | E min | w | Em11 Fmaj7#11/E Em9
+Slow Turbine | calm, driving | B min | p | Bm7 Am7
+Peat | dark, calm | C# min | l | C#m9 A6/C# F#m/C#
+Trawler Lights | mysterious, calm | F# min | w | F#m9 Emaj9/F# Bm9/F#
+Permafrost | eerie, calm | Bb min | w | Bbm11 Bmaj7#11/Bb Ebm9/Bb
+Dredger | dark, driving | D phr | p | Dm9 Dm9 Ebmaj9 Dm9
+North Sea Repeater | dark, sad | Eb min | l | Ebm9 Dbm9/Eb Ebm11 Bmaj7/Eb
+Soft Machinery | calm, warm | G dor | w | Gm11 C9sus4 Gm9
+Oxide | mysterious, tense | A phr | w | Am9 Bbmaj7/A Am11 Gm9/A
+Vapour Trail Dub | dreamy, calm | F min | w | Fm9 Abmaj9 Fm11
+Tide Table | calm, sad | E min | w | Em9 Am9/E
+Cable Layer | mysterious, dark | C min | w | Cm9 Fm9/C Gm7/C
+Reverb Tank | dark, dreamy | Ab min | l | Abm9 Emaj9/Ab Dbm9 Abm11
+Distant Foghorn | sad, dark | B min | w | Bm9 Em9/B Gmaj9/B Bm11
+Undercurrent | dark, driving | D min | p | Dm7 Cm7 Am7
+Frozen Canal | calm, eerie | F# min | w | F#q4 F#m11 Bq4
+Slate | calm, dark | G min | p | Gm9 Cm9 Gm9 Gm9 Dm9
+Long Exposure | dreamy, warm | Db maj | w | Dbmaj9 Dbmaj7#11 Ebm9/Db
+Ballast Stone | dark, eerie | E chr | p | Em9 Ebm9
+Buoy Number Six | calm, hopeful | Bb dor | w | Bbm9 Eb9/Bb Abmaj9/Bb
+# Ambient | AM | 35
+First Snow Second Floor | calm, dreamy | C maj | w | Cmaj9 Gsus2 Fmaj9 Cadd9/E
+Windowsill Herbs | warm, calm | G maj | w | G69 Cmaj9 G69 Am9
+The Long Afternoon | nostalgic, calm | D maj | w | Dadd9 Gmaj9/D A69 Bm7
+Porcelain Weather | dreamy, sad | A min | w | Am9 Em7/G Fmaj7#11 Cadd9
+Glacier Mail | calm, epic | E maj | w | Eadd9 Bsus2 F#m9 C#m7 Amaj9
+Lullaby for a Lighthouse | calm, nostalgic | F maj | w | Fadd9 Bbmaj9 Am7 Gm9 Dm9 C6
+Unlit Chapel | sad, mysterious | D min | w | Dsus2 Bbmaj9 Gm9 Dm/A
+Pollen | hopeful, dreamy | A lyd | w | Amaj7#11 E69 Amaj9 B69
+Resting Heart Rate | calm, warm | Bb maj | w | Bbmaj9 Ebmaj9
+Cloud Inventory | dreamy, calm | Eb lyd | w | Ebmaj7#11 Cm9 F6 Gm9 Bbmaj9
+Hours Without Names | sad, dreamy | F# min | w | F#m11 Dmaj9 Asus2 Eadd9 Bm9
+Tin Roof Rain | nostalgic, sad | B min | w | Bm9 Gmaj9 Em9 Bm7/D A69
+Empty Aquarium | eerie, calm | C lyd | w | Cmaj7#11 Bbmaj7#11 Cmaj7#11 Abmaj7#11
+Held Breath | tense, calm | G min | w | Gsus2 Gm9 Ebmaj9 Gsus4
+Deep Field | epic, mysterious | E min | w | Eq4 Dq4 Cmaj9 Aq4
+Letters to the Sea | sad, nostalgic | C min | w | Cm9 Bbsus2 Abmaj9 Ebadd9/G Fm9
+Small Kindness | hopeful, warm | Ab maj | w | Abadd9 Eb/G Dbmaj9 Fm7 Absus2
+Thaw | hopeful, epic | D min | w | Dm9 Fadd9 Csus2 Gadd9
+Parallel Gardens | mysterious, dreamy | C chr | w | Cmaj9 Ebmaj9 Gbmaj9 Amaj9
+Violet Static | dreamy, eerie | F# lyd | w | F#maj7#11 E69 F#maj7#11 D#m9
+Floating Post Office | playful, dreamy | G lyd | w | Gmaj7#11 F#m7 Em9 Asus2
+Moonlit Laundry | calm, playful | A maj | w | Aadd9 F#m9 C#m7 Dmaj9 Dm6
+Quiet Orbit | calm, mysterious | D dor | w | Dm11 Em7 Csus2 Dm11
+Sleeping Giants | epic, calm | Bb min | w | Bbm9 Dbadd9 Abadd9 Gbmaj9 Fm7
+Ripple Study | calm, dreamy | E dor | w | Esus2 A69 Em9 Dadd9
+Orchard in Fog | mysterious, nostalgic | F min | w | Fm9 Csus2 Dbmaj9 Ebsus2
+Slowly Then the Sea | epic, hopeful | G maj | w | Gadd9 Em9 Bm7 Cmaj9 Cm6 Gadd9/D
+Dust in a Sunbeam | warm, nostalgic | C maj | w | Cadd9 Em7 Am9 Dm9 Fmaj9 G9sus4
+Night Garden Gate | mysterious, calm | A min | w | Asus2 Fmaj9 Em11 Dm9
+Echo of a Bell | eerie, sad | C# min | w | C#m9 Amaj7#11 F#m9 C#sus2
+Paper Snow | dreamy, hopeful | Db maj | w | Dbadd9 Fm7 Gbmaj9 Bbm9 Ebm9 Absus4
+Wide Awake at Five | calm, sad | E min | w | Em9 D69 Em9 Cmaj7#11
+Last Page | nostalgic, sad | F maj | w | Fmaj9 Bbmaj9/F C6 Bbm6
+Meridian | epic, dreamy | B maj | w | Bmaj9 F#sus2 G#m9 Emaj9 C#m9
+Stillwater | calm, warm | D maj | w | D69 Em9 D69 F#m7 Gmaj9
+# Jazz / Neo Soul | JZ | 40
+Butter on Brass | soulful, smooth | Eb maj | b | Ebmaj9 C7alt F13 Abm6 Bb13
+Second Set Table Nine | smooth, nostalgic | F maj | b | Fmaj9 Bb13 Am7 D7b9 Gm9 C13
+Marmalade | warm, playful | C min | b | Cm9 F13 Dm7 G7alt Cm9 Ebmaj9
+Sunday Shoes Off | warm, soulful | Ab maj | b | Abmaj9 Gm7b5 C7alt Fm9 Dbmaj9 Dbm6 Eb13
+Cinnamon Ledger | soulful, mysterious | D min | b | Dm9 Ebmaj9 Dm9 C13 Bmaj9
+Half Smile | smooth, warm | G maj | b | Gmaj9 C#m7b5 F#7#9 Bm9 E13
+Blue Enamel | smooth, sad | E min | b | Em9 A13 Am9 D13 Gmaj9 B7alt
+Soft Collar | soulful, smooth | Bb min | b | Bbm9 Eb13 Abmaj9 Gm7b5 C7#9 Fm9
+Ink and Honey | mysterious, soulful | F# min | b | F#m9 Fmaj9 Em9 A13
+Stairwell Trumpet | nostalgic, sad | C min | b | Cm9 Am7b5 Abmaj9 Gm7 Fm9 Dm7b5 G7b9
+Warm Vinyl Weather | warm, nostalgic | Db maj | b | Dbmaj9 Dbm9 Gb13 Abmaj9 Bbm9 Eb13 Ab13
+Pearl Button | playful, smooth | A min | b | Am9 Abm9 Gm9 C13
+Cardamom | warm, mysterious | G min | b | Gm9 Abmaj9 Gm9 F13 Ebmaj9 D7alt
+Late Bloomer | hopeful, soulful | C maj | b | Cmaj9 E7#9 Fmaj9 F#dim7 Cmaj9/G A7b9 Dm9 G13
+Tea Before Rehearsal | calm, warm | F min | 2 | Fm9 Bbm9 Eb13 Abmaj7 Dbmaj7 Gm7b5 C7b9
+Velour | smooth, soulful | B min | b | Bm9 E13 Gmaj9 Em9 F#7alt
+Left Hand Knows | smooth, playful | Bb maj | 3 | Bbmaj7 Ebmaj7 Dm7 Dbdim7 Cm7 F13
+Crushed Mint | hopeful, playful | D maj | b | Dmaj9 B7#9 Em9 A13 F#m7 Fm7
+Two Lumps | playful, warm | F min | b | Fm9 E9 Ebmaj9 Dbmaj9
+Slow Burn Sermon | soulful, epic | C# min | b | C#m9 G#m7 Amaj9 E/G# F#m9 A13 G#7alt
+Magnolia Rhodes | warm, dreamy | E maj | b | Emaj9 Gmaj9 F#m9 Fmaj9
+Crooked Bow Tie | playful, tense | G min | b | Gm6 Ebm6 Gm6 D7alt
+Rent Party Blues | playful, nostalgic | F mix | b | F13 Bb9 F13 D7#9 G13 C7#9
+Unhurried | calm, soulful | A maj | b | Amaj9 F#m9 D6 Dm6 C#m7 Bm9
+Cocoa Stand | warm, soulful | Eb min | b | Ebm9 Ab13 Dbmaj9 Gbmaj9 Bmaj9 Bb7#9
+Suitcase Keys | nostalgic, smooth | D dor | b | Dm9 G13 Cmaj9 Ebmaj9
+Paper Fan | smooth, dreamy | Ab lyd | b | Abmaj7#11 Gm9 Cm9 Bbm9 Abmaj7#11 Fm9
+Second Line Home | hopeful, playful | Bb maj | b | Bb6 Bdim7 Cm7 C#dim7 Dm7
+Mood Ring | mysterious, soulful | E min | b | Em9 Gm9 F#m9 Cmaj9
+Sweet Talk Tax | playful, soulful | C mix | b | C9 F9 C9 A7alt Dm9 G13
+Candlewax | dark, soulful | Bb min | b | Bbm9 Cm7b5 F7alt Bbm9 Gbmaj9
+Lavender Bus Stop | dreamy, sad | F maj | b | Fmaj9 Fm9 Em7 A7b9 Dm9
+Good Shoes Bad Weather | sad, playful | A min | b | Am9 Dm9 Bb13 E7#9 Am9 F9
+Hush Money | dark, mysterious | C min | b | Cm9 Db9 Cm9 Bmaj9
+Porch Light Theory | warm, hopeful | G maj | 2 | Gmaj7 Em9 Cmaj7 C#dim7 Bm7 Am7 D13
+Tortoiseshell | nostalgic, warm | E dor | b | Em9 F#m9 Gmaj9 G#m7b5 A13
+Elbow Patches | playful, calm | D mix | b | D9sus4 D13 Cmaj9 Gmaj9
+Goodnight Cloakroom | sad, smooth | F# min | b | F#m9 G#m7b5 C#7b9 F#m9 B13 Dmaj9
+Ripe Fig | soulful, warm | Db maj | b | Dbmaj9 Fm7 Emaj9 Ebm9 Ab7alt
+Closing Time Waltz | nostalgic, soulful | C maj | b | Cmaj9 Bm7b5 E7b9 Am9 Fmaj9 Fm6 Em7
+# Downtempo | DW | 25
+Kettle Steam | calm, warm | D min | b | Dm9 Am9 Bbmaj9 Gm9 Am7
+Hammock Physics | warm, calm | G dor | l | Gm7 C7 Gm7 Bbmaj7 F
+Sunken Lounge | smooth, mysterious | C min | l | Cm9 Ebmaj7 Dbmaj7 Cm9 Bb6
+Cassette Garden | nostalgic, warm | A min | l | Am7 Fmaj7 Cmaj7 Em7 Dm7 E7
+Slow Bicycle | playful, hopeful | F maj | l | Fmaj7 Gm7 Bbmaj7 C6
+Smoked Glass | dark, smooth | E min | b | Em9 Cmaj9 Am9 F#7#9 B7#9
+Beach Towel Philosophy | warm, playful | E mix | l | Eadd9 Dadd9 Amaj7 Eadd9 F#m7
+Fever Dream Bossa | mysterious, tense | G min | b | Gm9 F#dim7 Fm9 Bb13 Ebmaj9 Am7b5 D7b9
+Dimmer Switch | dark, calm | Bb min | l | Bbm9 Gb6 Fm9 Bbm9 Ebm9
+Thrift Store Spaceman | playful, dreamy | C maj | w | Cmaj9 Abmaj9 Fmaj9 Dbmaj9
+Brown Paper Bag Lunch | nostalgic, warm | D dor | l | Dm7 Cmaj7 F6 G7 Am7
+Night Swimming Pool | dreamy, mysterious | F# min | w | F#m9 Cmaj7#11 Bm9 F#m9 E69
+Clay Pot | warm, calm | B min | l | Bm7 Gmaj7 D6 Em7 F#m7
+Three Day Weekend | hopeful, warm | A maj | l | Amaj7 C#m7 Dmaj7 Amaj7 Bm7 E7sus4
+Slow Leak | sad, calm | C min | l | Cm7 Cm/Bb Abmaj7 G7sus4 Fm7
+Postcard From Nowhere | nostalgic, mysterious | F min | w | Fm9 Emaj9 Dbmaj9 Fm9
+Jam Jar Fireflies | dreamy, hopeful | D maj | w | Dmaj9 F#m7 Bm9 Gmaj9 Gm6
+Unread Messages | sad, tense | G# min | l | G#m9 F#6 Emaj9 D#7#9
+Lazy River Dub | calm, smooth | A dor | p | Am7 G6 Am7 D9 Em7
+Curtains Drawn | dark, sad | D min | b | Dm9 Bbm6 Dm9 Gm9 E7#9 A7#9
+Bamboo Scaffold | mysterious, calm | E min | w | Eq3 Dq3 Gq3 Aq3
+Warm Concrete | warm, soulful | Ab maj | l | Abmaj7 Eb/G Gbmaj7 Dbmaj7
+Pigeon Politics | playful, dark | F# dor | l | F#m7 B7 Amaj7 G#m7 C#7#9
+Overdue Library Book | nostalgic, playful | Bb maj | l | Bbmaj7 D7 Gm7 Ebmaj7 Ebm6
+Tomorrow Is Laundry | calm, playful | C min | b | Cm9 Gm9 Abmaj9 Ebmaj9 Dbmaj9
+# Cinematic | CN | 35
+The Cartographers Daughter | epic, hopeful | D min | w | Dm Bb C Am Bb F/A Gm
+Cathedral of Dust | epic, sad | C min | w | Cm Ab Fm Cm/Eb G7sus4 G
+Snowblind | tense, epic | E min | w | Em C Am F#dim B
+First Light on Steel | epic, hopeful | A min | w | Am Em/G F C/E Dm Esus4
+The Long Corridor | tense, eerie | F# min | w | F#m Dm F#m Cm
+Oath | epic, dark | G min | w | Gm Bb Dm Ebmaj7 Cm9
+Beneath the Ice Shelf | eerie, mysterious | B min | w | BmMaj7 Gmaj7#11 Em9 A#dim7
+Homecoming Unannounced | nostalgic, hopeful | Bb maj | w | Bbadd9 Gm7 Ebadd9 F/A Cm7
+Machine God | dark, epic | C chr | p | Cm Em Abm Cm Gm
+Farewell at Platform Six | sad, nostalgic | F maj | w | Fadd9 C/E Bbm6/Db F/C Bbmaj9
+Constellation Engine | epic, mysterious | C lyd | w | C D Bm Em9 Fmaj7#11
+Ash on the Snow | sad, dark | F min | w | Fm Cm Db Bbm6 C7sus4
+Distant Thunder Cue | tense, dark | D phr | w | Dm Ebmaj7#11 Gm Dm Cm9 Bbm
+The Clockmakers Secret | mysterious, playful | A har | w | AmMaj7 Dm6 G#dim7 E7b9 Am6 Fmaj7
+Last Transmission Home | sad, epic | E min | w | Em9 Gadd9 Dsus4 D Am9 Cadd9
+Glass Desert | mysterious, epic | E chr | w | E C E Abm
+Marching in Sleep | dark, tense | Bb min | w | Bbm Ebm Bbm Dm
+Unspoken Treaty | tense, hopeful | G maj | w | Gsus4 G Ebmaj7 F Bbadd9
+The Weight of Water | sad, epic | C# min | w | C#m9 G#m/B Amaj7 F#m7 G#sus4 G#
+Red Planet Harvest | mysterious, hopeful | D lyd | w | D E/D Bm9 C#m7 Gmaj7
+Hollow Crown | dark, epic | C min | w | Cm Gb Abm Ebm Bb
+Two Suns Setting | nostalgic, epic | A maj | w | Aadd9 Fmaj7 Dadd9 Bbmaj7 Cadd9 Esus4
+The Mirror Lies | eerie, tense | F min | w | FmMaj9 Dbmaj7#5 Gbmaj7#11 Bbm9 C7alt
+Slow Zoom Out | epic, calm | D maj | w | D Bm7 F#m7 G Em9 Asus4
+Bloodline | dark, tense | A min | w | Am Cm Fm Am G#m
+Field of Lanterns | hopeful, epic | Eb maj | w | Eb Bb/D Cm7 Abadd9 Fm7 Absus2
+Interrogation Lamp | tense, dark | G har | w | Gm Cm6 D7b9 Ebaug
+The Orphans March | sad, playful | E har | w | Em Am6 B7 Em C7
+Salt Flats at Midnight | mysterious, calm | B phr | w | Bsus4 Cmaj7#11 Bm Am9
+A Door in the Sea | dreamy, epic | Gb maj | w | Gbadd9 Dadd9 Abm9 Emaj9
+Ember Vigil | sad, calm | D min | w | Dm9 Am/C Bbadd9 F Gm6
+Black Banner | dark, epic | F# phr | p | F#5 A5 G5 E5
+Small Hands Big Sky | hopeful, nostalgic | C maj | w | Cadd9 F6 Am7 G/B Dm9
+Descent Protocol | tense, dark | C chr | w | Cdim7 Bm7b5 Bbm9 Am7b5
+What the River Kept | sad, mysterious | A min | w | Am9 Bbmaj9 Fmaj9 Dm9 Em7

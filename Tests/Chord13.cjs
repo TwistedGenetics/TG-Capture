@@ -14,7 +14,7 @@ eq([K.note(60),K.note(48),K.note(59),K.note(0),K.note(127)],['C3','C2','B2','C-2
 const study=fs.readFileSync(path.join(__dirname,'../docs/j13/TG-Capture-J13-ION.html'),'utf8').split('<script>')[1];
 const S=new Function(study.slice(study.indexOf('const names='),study.indexOf('let song='))+';return {types,songs,voice}')();
 for(const [t,iv] of Object.entries(S.types))eq(K.types[t][1],iv,t);
-eq(K.seeds.length,Object.keys(S.songs).length);Object.entries(S.songs).forEach(([title,text],i)=>{eq(title.startsWith(K.seeds[i].name),true);eq(K.seeds[i].rows.map(r=>r.root+r.type).join(' '),text.split(' ').map(t=>+t.slice(0,2)+t.slice(2)).join(' '))});
+eq(K.seeds.length,Object.keys(S.songs).length);ok(K.seeds.every(s=>s.style==='Sketches'));Object.entries(S.songs).forEach(([title,text],i)=>{eq(title.startsWith(K.seeds[i].name),true);eq(K.seeds[i].rows.map(r=>r.root+r.type).join(' '),text.split(' ').map(t=>+t.slice(0,2)+t.slice(2)).join(' '))});
 for(const t of Object.keys(S.types))for(let inv=0;inv<S.types[t].length;inv++)for(const wide of [false,true])eq(v(K.row(55,t,{inv,wide})),S.voice({root:55,type:t,inv,wide},0),t+inv+wide);
 // Every shape, root, inversion and spread: rising, no repeats, same pitch classes, planner-sized.
 for(const [t,[,iv]] of Object.entries(K.types))for(const root of [24,59,80])for(let inv=0;inv<iv.length;inv++)for(const wide of [false,true])for(const bass of [-1,0,7]){
@@ -34,7 +34,7 @@ eq(K.sameType('m9',48,60,3).map(K.chordName),['Cm9','Ebm9','F#m9','Am9','Cm9']);
 for(const x of ['','0','8','x','1 9'])eq(K.diatonic(57,'minor',4,x),null);
 for(const s of Object.keys(K.scales))for(const size of [3,4,5]){const rows=K.diatonic(48,s,size,'1 2 3 4 5 6 7');ok(rows.length===7);for(const r of rows)ok(v(r).every(n=>K.scales[s].includes(K.pc(n-48))),s+size)}
 // Search.
-const find=q=>K.search(K.seeds,q).map(x=>x.name);eq(find({text:'m11'}),['Forgotten Satellites','Inner Space','Lost Frequencies']);eq(find({text:'deep house'}),['Basement']);eq(find({text:'B♭maj7 dm9'}),['Bristol Mist']);eq(find({text:'zzz'}),[]);eq(find({style:'Liquid DnB'}),['Reflections']);eq(find({key:0,style:'Jungle'}),['Midnight Transmission','Lost Frequencies']);eq(find({only:['tg-0002']}),['Midnight Transmission']);eq(find({length:3}),[]);eq(find({}).length,14);
+const find=q=>K.search(K.seeds,q).map(x=>x.name);eq(find({text:'m11'}),['Forgotten Satellites','Inner Space','Lost Frequencies']);eq(find({text:'deep house'}),['Basement']);eq(find({text:'B♭maj7 dm9'}),['Bristol Mist']);eq(find({text:'zzz'}),[]);eq(find({text:'liquid'}),['Reflections']);eq(find({key:0,scale:'minor'}),['Midnight Transmission','Lost Frequencies','Motor City']);eq(find({chord:'m11'}),['Forgotten Satellites','Inner Space','Lost Frequencies']);eq(find({mood:'dark'}),[]);eq(find({only:['tg-0002']}),['Midnight Transmission']);eq(find({length:3}),[]);eq(find({}).length,14);
 // The request for the plug-in: exact notes, bass as a pitch, hand-picked keys in pass order, one chord for the range mappings.
 {const q=K.request({...mist,rows:[{...mist.rows[0],bass:7},...mist.rows.slice(1)]},{port:'p'});eq(q.port,'p');eq(q.chord.rows[0].notes,[55,62,65,69,72,76]);eq(q.chord.rows[0].bass,55);eq(q.levels,[32,80,127]);ok(!('overrides' in q.chord));eq(q.chord.passes,3)}
 {const c={...mist,rows:mist.rows.map((r,i)=>i===1?{...r,keys:{0:50,2:90}}:r),set:{...mist.set}};eq(K.request(c).chord.overrides,[-1,50,-1,-1,-1,-1,-1,-1,-1,90,-1,-1]);c.set.mapping=4;ok(K.request(c).chord.overrides.length===12);c.set.mapping=5;c.sel=2;const q=K.request(c).chord;ok(q.rows.length===1&&q.rows[0].name==='Fmaj7'&&q.passes===1&&!q.overrides)}
@@ -74,4 +74,31 @@ for(const x of [null,1,'x',[],{},{v:2,rows:[]},{v:1},{v:1,rows:'x'},{v:1,rows:[]
   if(one){eq(sent(a),[K.chordName(mist.rows[saved])]);eq(sent(b),[K.chordName(mist.rows[now])])}}
  eq([K.sameKeys(at(5,2),at(5,0)),K.sameKeys(at(6,2),at(6,0)),K.sameKeys(at(0,2),at(0,0)),K.sameKeys(at(5,2),at(6,2))],[false,false,true,false]); // Fmaj7 against Dm9
  eq(sent(K.place(at(5,3),item(at(0,0,mist.rows.slice(0,2))),false)),['Dm9'])} // a shorter progression has no fourth chord, so its first is used
-console.log('Chord editor logic passed '+checks+' checks: voicings, study parity, learning, voice leading, generators, search, saved state and saved keys');
+// Checkpoint 4. Drop voicings: the same pitch classes, one note an octave down, and an exact round trip.
+for(const [t,[,iv]] of Object.entries(K.types))for(const d of [2,3])for(let inv=0;inv<iv.length;inv++){
+ const r=K.row(60,t,{inv,drop:d}),n=v(r),close=v(K.row(60,t,{inv}));eq(n.length,close.length);eq([...new Set(n.map(K.pc))].sort(),[...new Set(close.map(K.pc))].sort());ok(n.every((x,i)=>!i||x>n[i-1]));
+ if(iv.length>d){eq(n.filter(x=>!close.includes(x)).length,1);ok(n[0]<close[0]||n.some(x=>!close.includes(x)))}eq(v(K.load(JSON.parse(JSON.stringify(K.save({...mist,rows:[r]})))).rows[0]),n)}
+eq(v(K.row(60,'maj7',{drop:2})),[55,60,64,71]);eq(v(K.row(60,'maj7',{drop:3})),[52,60,67,71]);
+// Tokens in the library file mean exactly the row they were made from.
+for(const x of [{},{inv:2},{wide:true},{drop:3,inv:1},{bass:7},{bass:0,inv:3,wide:true}])for(const t of ['m9','7sus4','69','5'])eq(K.untoken(K.token(K.row(48,t,x)),{}),K.row(48,t,x));
+// Keys are found from the notes.
+eq(K.keyOf(K.diatonic(57,'minor',4,'1 6 3 7')),{tonic:9,scale:'minor'});eq(K.keyOf(K.diatonic(60,'major',3,'1 4 5 1')),{tonic:0,scale:'major'});eq(K.keyOf(K.diatonic(50,'dorian',4,'1 4 1 7')),{tonic:2,scale:'dorian'});
+// Darken: every step really is darker, keeps the root, ends, and leaves locked and learned chords alone.
+for(const [a,b] of Object.entries(K.darker)){ok(K.types[a]&&K.types[b],a);ok(K.brightness(b)<K.brightness(a)-1e-9,a+' to '+b)}
+for(const t of Object.keys(K.types)){let r=[K.row(60,t)],n=0;for(;n<20;n++){const next=K.darken(r);if(next[0].type===r[0].type)break;ok(next[0].root===60);r=next}ok(n<8,t)}
+eq(K.darken(mist.rows).map(K.chordName),['Dm7b5','Bbm7','Fm7','Cmadd9']);eq(K.darken(mist.rows,1).map(K.chordName),['Dm9','Bbm7','Fmaj7','Cadd9']);
+// Every variation tool: input untouched, same answer for the same seed, valid notes, hand-picked keys kept in place.
+{const mixed=[K.row(62,'m9',{keys:{0:70}}),K.row(58,'maj7',{lock:true,keys:{0:71}}),{...learned,keys:{0:72}},K.row(55,'7b9',{bass:7,keys:{0:73}}),K.row(50,'5',{keys:{0:74}}),K.row(48,'13r',{bass:0,wide:true,keys:{0:75}})],frozen=JSON.stringify(mixed);let changed=0,wildest=0;
+ for(let seed=1;seed<=400;seed++)for(const level of [0,1,2])for(const count of [1,3,6]){
+  const a=K.mutate(mixed,level,count,seed),b=K.mutate(mixed,level,count,seed);eq(a,b);eq(JSON.stringify(mixed),frozen);eq(a.length,6);ok(same(a[1],mixed[1])&&same(a[2],mixed[2]),'locked or learned chord changed');eq(a.map(r=>r.keys[0]),[70,71,72,73,74,75]);
+  ok(a.every(r=>v(r).every(n=>n>=0&&n<=127)&&new Set(v(r)).size===v(r).length&&r.root>=0&&r.inv<(r.type==='custom'?r.base.length:K.types[r.type][1].length)));
+  const n=a.filter((r,i)=>K.chordName(r)+v(r)!==K.chordName(mixed[i])+v(mixed[i])).length;ok(n>=1&&n<=2*count,'changed '+n);if(level===0)ok(a.every((r,i)=>r.root===mixed[i].root),'gentle keeps the roots');changed+=n;wildest=Math.max(wildest,n);eq(K.load(JSON.parse(JSON.stringify(K.save({...mist,rows:a})))).rows,a)}
+ ok(new Set(Array.from({length:50},(_,i)=>K.chords({rows:K.mutate(mist.rows,2,4,i+1)}))).size>40,'seeds differ');ok(wildest>3);
+ for(let seed=1;seed<=300;seed++)for(const amount of [0,1,2]){
+  const h=K.humanise(mixed,amount,seed),[ms,percent]=K.feels[amount];eq(h,K.humanise(mixed,amount,seed));eq(JSON.stringify(mixed),frozen);eq(h[1],mixed[1]);eq(h.map(v),mixed.map(v)); // learned chords are humanised, but keep their notes and order
+  for(const [i,r] of h.entries())if(i!==1){eq([r.late.length,r.soft.length],[v(r).length,v(r).length]);eq(r.late[0],0);eq(Math.min(...r.soft),0);ok(r.late.every(x=>Number.isInteger(x)&&x>=0&&x<=ms)&&r.soft.every(x=>Number.isInteger(x)&&x>=0&&x<=percent))}
+  const c={...mist,rows:h};eq(K.load(JSON.parse(JSON.stringify(K.save(c)))),c);eq(K.request(c).chord.rows.map(r=>r.late),h.map(r=>r.late));eq(h.map(K.plainRow),mixed)}
+ const short=K.row(60,'m9',{hold:.1,strum:20});ok(K.humanise([short],2,1)[0]===short);const flat=K.humanise([K.row(60,'m9',{strum:0})],2,5)[0];eq(Math.min(...flat.late),0);ok(Math.max(...flat.late)>0);
+ ok(!('late' in K.request({...mist,rows:[{...K.row(60,'m7'),late:[0,1],soft:[0,0]}]}).chord.rows[0]),'values for another chord are never sent');ok(!('late' in K.request(mist).chord.rows[0]));
+ for(const bad of [[0,1,2,3],[0,1,2,3,201],[0,1,2,3,-1],[0,1,2,3,.5],'x',null,{}]){const d=JSON.parse(JSON.stringify(K.save({...mist,rows:K.humanise(mist.rows,1,3)})));d.rows[0].late=bad;const l=K.load(d);ok(!l.rows[0].late&&l.rows[1].late);eq(v(l.rows[0]),v(mist.rows[0]))}}
+console.log('Chord editor logic passed '+checks+' checks: voicings, study parity, learning, voice leading, generators, search, saved state, saved keys, darken, humanise and mutate');

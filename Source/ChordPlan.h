@@ -5,6 +5,7 @@
 // A row stores every pitch explicitly. type, bass and inversion only describe the notes,
 // so the planner never rebuilds, sorts, folds or re-inverts a voicing.
 // Anything out of range is an error with a location. Nothing is clamped or dropped.
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -16,6 +17,7 @@ namespace tg::chord {
 
 constexpr int maxRows=128,maxNotes=16,maxPasses=8,maxLayers=3,maxSlots=384;
 constexpr int maxInterval=24,maxTranspose=48,maxRecordPitch=48; // Plugin.cpp limits a zone's pitch to +/-48.
+constexpr int maxLateMs=200,maxSoftPercent=50;                 // Humanise limits for one note
 constexpr double shortNoteMs=25; // a last note this close to the note-off gets a warning
 constexpr double minHold=.1,maxTake=55,maxGap=30;               // Same limits as J12d startBank().
 
@@ -37,7 +39,16 @@ struct Row {
  int bass=-1;                 // description only; must be one of notes when set
  int inversion=0;             // description only; 0 to notes.size()-1, never applied again
  double hold=4,tail=2,strumMs=0; // hold runs from the first note-on to the common note-off
+ // Humanise. Empty, or one value per note: extra delay in ms, and how much softer in percent. Every pass, velocity
+ // layer, retry and preview repeats the same values, so a take can always be made again.
+ std::vector<int> late,soft;
 };
+// When each chord's last note starts, in ms after the chord begins.
+inline double lastOnsetMs(std::size_t notes,double strumMs,const std::vector<int>& late){
+ double last=0;
+ for(std::size_t i=0;i<notes;++i)last=std::max(last,strumMs*double(i)+(i<late.size()?late[i]:0));
+ return last;
+}
 
 struct Settings {
  int transpose=0,startOctave=0,passes=1,interval=12;
@@ -70,6 +81,8 @@ struct Key {
  int trigger=0,low=0,high=0;  // trigger is also the zone root, so it plays at unity
  int playbackPitch=0;
  double hold=0,tail=0,strumMs=0;
+ std::vector<int> late,soft;  // as in Row
+ double lastOnset()const{return lastOnsetMs(notes.size(),strumMs,late);}
 };
 struct Take {int key=0,layer=0;};
 
@@ -81,7 +94,7 @@ struct Stats {
 };
 
 enum class Code {
- none,rows,voicing,duration,strum,setting,velocity,sourceRange,triggerRange,
+ none,rows,voicing,duration,strum,feel,setting,velocity,sourceRange,triggerRange,
  triggerNotWhite,triggerOutsideBank,triggerMissing,bankTooWide,duplicateTrigger,slots,storage,polyphony,shortNote
 };
 struct Issue {
@@ -159,7 +172,13 @@ inline Issue checkRows(const std::vector<Row>& rows){
   // Written so that NaN fails too.
   if(!(r.hold>=minHold&&r.tail>=0&&r.hold+r.tail<=maxTake))
    return {Code::duration,-1,i,-1,-1,0,at+": hold must be at least 0.1 s, tail 0 s or more, and both together 55 s or less."};
-  if(!(r.strumMs>=0&&r.strumMs*double(r.notes.size()-1)<r.hold*1000))
+  if(!(r.late.empty()&&r.soft.empty())){
+   bool fits=r.late.size()==r.notes.size()&&r.soft.size()==r.notes.size();
+   for(int v:r.late)fits=fits&&between(v,0,maxLateMs);
+   for(int v:r.soft)fits=fits&&between(v,0,maxSoftPercent);
+   if(!fits)return {Code::feel,-1,i,-1,-1,0,at+": Humanise needs one delay of 0-200 ms and one softness of 0-50% for every note. Humanise this chord again."};
+  }
+  if(!(r.strumMs>=0&&lastOnsetMs(r.notes.size(),r.strumMs,r.late)<r.hold*1000))
    return {Code::strum,-1,i,-1,-1,0,at+": the strum runs past the hold. Shorten the strum or extend the hold."};
  }
  return {};
@@ -230,7 +249,7 @@ inline Plan make(const std::vector<Row>& rows,const Settings& s){
  for(int i=0;i<total;++i){
   const int pass=range?0:i/count,row=range?0:i%count;
   const Row& r=rows[std::size_t(row)];
-  Key k;k.pass=pass;k.row=row;k.hold=r.hold;k.tail=r.tail;k.strumMs=r.strumMs;
+  Key k;k.pass=pass;k.row=row;k.hold=r.hold;k.tail=r.tail;k.strumMs=r.strumMs;k.late=r.late;k.soft=r.soft;
   k.playbackPitch=s.compensate?-s.recordPitch:0;
   k.sourceOffset=base+passMultiplier(s.direction,pass)*s.interval+(range?s.low+i*s.step-r.root:0);
   k.sourceRoot=r.root+k.sourceOffset;
@@ -307,7 +326,7 @@ inline Plan make(const std::vector<Row>& rows,const Settings& s){
   out.warnings.push_back({Code::polyphony,-1,i,-1,int(rows[std::size_t(i)].notes.size()),0,"R"+rowLabel(rows,i).substr(1)+" sends "
    +std::to_string(rows[std::size_t(i)].notes.size())+" notes and the source plays "+std::to_string(s.sourcePolyphony)+". Some notes may be stolen."});
  for(int i=0;i<count;++i){
-  const Row& r=rows[std::size_t(i)];const double left=r.hold*1000-r.strumMs*double(r.notes.size()-1);
+  const Row& r=rows[std::size_t(i)];const double left=r.hold*1000-lastOnsetMs(r.notes.size(),r.strumMs,r.late);
   if(r.notes.size()>1&&left<shortNoteMs)out.warnings.push_back({Code::shortNote,-1,i,int(r.notes.size())-1,int(left),0,"R"+rowLabel(rows,i).substr(1)
    +": the last note starts less than 25 ms before the chord ends, so takes may be refused. Shorten the strum or extend the hold."});
  }

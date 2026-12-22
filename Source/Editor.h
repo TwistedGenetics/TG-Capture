@@ -17,8 +17,12 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  .withEventListener("tg",[this](var v){handle(v);})
  .withResourceProvider([](const String& path)->std::optional<Web::Resource>{
    if(path!="/")return {};
-   auto* data=reinterpret_cast<const std::byte*>(BinaryData::Alloy_html);
-   return Web::Resource{std::vector<std::byte>(data,data+BinaryData::Alloy_htmlSize),"text/html"};
+   // The chord library is a separate file, so that it can be read and reviewed on its own. It joins the page here.
+   const std::string_view page(BinaryData::Alloy_html,size_t(BinaryData::Alloy_htmlSize)),bank(BinaryData::ChordBank_txt,size_t(BinaryData::ChordBank_txtSize)),mark("<!--CHORDBANK-->");
+   std::vector<std::byte> out;out.reserve(page.size()+bank.size());
+   auto add=[&out](std::string_view text){auto* data=reinterpret_cast<const std::byte*>(text.data());out.insert(out.end(),data,data+text.size());};
+   if(const auto at=page.find(mark);at==page.npos)add(page);else{add(page.substr(0,at));add(bank);add(page.substr(at+mark.size()));}
+   return Web::Resource{std::move(out),"text/html"};
  })){
   p.liveDispatch=[this](var q){liveSend(q);};
   setResizable(true,true);

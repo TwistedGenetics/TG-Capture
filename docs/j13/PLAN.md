@@ -4,7 +4,8 @@ Base: `b6140d67306d40321583886e5c13e9efd7e550dc` (J12d 0.2.19), through handoff 
 
 - **Checkpoint 1** (reviewed): the chord planner, `BankSwap`, their tests and the first version of this note.
 - **Checkpoint 2** (reviewed): chord capture inside the existing sampler.
-- **Checkpoint 3** (this version, with the corrections from its review): the chord editor, generator, voice leading, MIDI Learn, starter library and octave controls.
+- **Checkpoint 3** (reviewed): the chord editor, generator, voice leading, MIDI Learn, starter library and octave controls.
+- **Checkpoint 4** (this version): the library of 500 progressions, variation tools, user banks and the release candidate.
 
 ## What the planner does
 
@@ -103,20 +104,21 @@ A strum may finish anywhere inside the hold. If the last note would sound for le
 `Tests/Host` compiles the actual `Source/Plugin.cpp` against JUCE 8.0.10 on Linux. Only the outside world is replaced: MIDI ports, clock, high-resolution timer and one simple synth. It builds no AU, installs nothing, and the Mac workflow does not use it.
 
 - `NotesTrace` prints everything observable from the Notes sampler in 14 scenarios. The output for J12d and for this branch must be identical.
-- `ChordHost` runs complete banks through hardware, Live's virtual port and the IAC port, then interrupts them in every way listed above. It can hold up the clock at any chosen reading, or while any message is sent, and then checks the notes really played against the plan. It takes about four minutes. Give a section name, such as `timing`, to run one part.
+- `ChordHost` runs complete banks through hardware, Live's virtual port and the IAC port, then interrupts them in every way listed above. It can hold up the clock at any chosen reading, or while any message is sent, and then checks the notes really played against the plan. The `library` section puts all 500 progressions through the real planner. The whole program takes about four minutes. Give a section name, such as `timing`, to run one part.
 - `ClockHost` uses JUCE's real clock and thread, and stops at random moments.
 - `RecallHost` saves projects, `.tgcap` files and samples of every kind, then opens each, plays 37 keys at two velocities through `processBlock`, and prints everything found. Files written by J12d must read identically in both versions, and J12d must still open files written by this branch.
 - `EditorHost` opens the real editor window in WebKit and runs `editor.js`, which clicks, types and plays MIDI like a user. At every step it checks that nothing overlaps, leaves the window, is cut short, is smaller than 13 px or needs scrolling. It also takes the screenshots in `docs/j13/screens`. WebKitGTK is a close relative of the Mac's WKWebView, not the same thing, so fonts and menus will differ slightly.
 
 ## The chord editor (checkpoint 3)
 
-Capture → Multi Sample has a **Notes | Chords** switch. Notes is the default and looks as it did in J12d. Chords uses the waveform's space while it is open, so everything fits in the window without scrolling. Six views share a fixed strip with the trigger keys, preview controls and Sample all.
+Capture → Multi Sample has a **Notes | Chords** switch. Notes is the default and looks as it did in J12d. Chords uses the waveform's space while it is open, so everything fits in the window without scrolling. Seven views share a fixed strip with the trigger keys, preview controls and Sample all.
 
 | View | What it does |
 |---|---|
-| Progression | Root, chord, inversion, slash bass, hold, tail, strum and lock for each chord. Add, duplicate, move, remove, voice lead, add colour, simplify, spread, undo and redo |
-| Library | The 14 starter progressions and the user's own. Search, filters, favourites, recents, shuffle, save and delete |
+| Progression | Root, chord, inversion, slash bass, hold, tail, strum and lock for each chord. Add, duplicate, move, remove, voice lead, add colour, simplify, voicing (close, spread, Drop 2, Drop 3), undo and redo |
+| Library | 500 progressions, the 14 sketches from the study, and the user's own banks. Search, seven filters, favourites, recents, shuffle within the filters |
 | Generator | One chord over many roots, or chords from a scale |
+| Vary | Darken, Humanise and seeded Mutate, each with a preview before it is applied |
 | Learn | MIDI Learn with sustain pedal, or clicking keys. Keeps exact notes and playing order |
 | Octaves & keys | Start octave, passes, interval, direction, all seven mappings, velocities, gap, recording pitch, and a key for each chord by hand |
 | Source | The Notes sampler's own MIDI, audio return and Ableton controls, moved here while Chords is open |
@@ -125,13 +127,13 @@ Capture → Multi Sample has a **Notes | Chords** switch. Notes is the default a
 
 **Previews.** A preview plays every strum exactly as it will be recorded. If the chosen beat is too short for the slowest strum in the preview, plus 100 ms to hear its last note, the beat is lengthened evenly for the whole preview. The status line gives the new length and keeps showing it after the preview ends. A preview with several chords leaves 20 ms between them.
 
-**Loading a progression.** A saved progression includes its key layout: mapping, hand-picked keys, octave, pass, transpose, recording pitch and range settings. Velocities and gap are not part of it. When the layout differs from the one in use, the user chooses "Use saved keys" or "Keep current mapping". Keeping the current mapping also keeps hand-picked keys, by position, so a Custom mapping is never dropped. Saved keys are checked twice before that choice is offered: a strict read of the file, where one wrong value refuses the whole layout, and then the C++ planner. If either fails, the reason is shown and only the chords can be loaded. Undo reverses the whole load in one step.
+**Loading a progression.** A saved progression includes its key layout: mapping, hand-picked keys, octave, pass, transpose, recording pitch and range settings. Velocities and gap are not part of it. In Root range and Across keys only the selected chord is sampled, so there the selection is part of the layout as well. When the layout differs from the one in use, the user chooses "Use saved keys" or "Keep current mapping". Keeping the current mapping also keeps hand-picked keys and, in those two mappings, the selected chord, all by position. Saved keys are checked twice before that choice is offered: a strict read of the file, where one wrong value refuses the whole layout, and then the C++ planner. If either fails, the reason is shown and only the chords can be loaded. Undo reverses the whole load in one step.
 
 **Keeping the loaded instrument.** Going to Capture with an instrument loaded still asks first. There is a new choice, "Keep it & capture chords". In that state only the chord sampler is offered, because the other Capture pages would clear the instrument. "Sample all" asks before replacing.
 
 **Saved with the project.** One `chordCapture` object, version 1, with every chord's exact notes. If saved notes and a chord name ever disagree, the notes win. Damaged or missing values fall back to defaults. Older projects have no such object and open in Notes. An older `.tgcap` keeps the current progression. MIDI and audio device choices are not stored.
 
-**Saved on the computer.** The user's progressions are JSON files in `Chord Progressions` inside the preset folder. Favourites and recents sit next to the existing preset-folder setting.
+**Saved on the computer.** The user's progressions are JSON files in `Chord Progressions` inside the preset folder. A progression can belong to a named bank, which is a field in its file, not a folder. Favourites and recents sit next to the existing preset-folder setting.
 
 | File | Change |
 |---|---|
@@ -150,9 +152,44 @@ Capture → Multi Sample has a **Notes | Chords** switch. Notes is the default a
 - The study plays an internal synth. The plug-in plays the chosen MIDI output or Ableton track.
 - MIDI Learn, slash bass, locks, strum per chord, scale chords, custom keys, favourites that persist and saved progressions are additions from the brief.
 
-### Checkpoint 4 outline
+## Library and variation tools (checkpoint 4)
 
-The full library of 500 original progressions across the brief's 16 genres, with the counts it sets for each, darken, humanise and seeded variation, near-duplicate reporting, and release preparation. The version text on screen still says J12d, because the version number should only change with a release.
+**Where the library lives.** `Library/progressions.txt` is the source: 500 lines written by hand as chord names, with name, moods, key and voicing style. `node Library/build.cjs` checks them and writes the rest:
+
+| File | Use |
+|---|---|
+| `Source/ChordBank.txt` | What the plug-in contains. Every voicing is written out, with a stable ID |
+| `Library/manifest.json` | Exact MIDI notes, tags, key, provenance and a checksum of the bank |
+| `Library/REPORT.md` | Counts, rules and the closest near duplicates |
+| `Library/near-duplicates.csv` | All pairs that are one chord apart |
+| `Library/audition.html` | Plays all 500 in a browser and lists the ones to replace |
+
+`Editor.h` puts the bank into the page as it is served, so the page stays one document and needs no new transport.
+
+**What counts as a duplicate.** Two progressions are the same if they match after ignoring key, starting chord, voicing, inversion and added colour, and after joining repeated chords. The build stops on any match, including a match with a sketch. It also stops if neighbouring chords have different names but sound the same, such as Em7 and G6. The first draft broke these rules 123 times, and those entries were recomposed. `Tests/Library13.cjs` repeats the duplicate check from the MIDI notes alone, with separate code.
+
+**Loading.** Each genre has its own hold, tail and strum, so stabs load short and pads load long. They are normal per-chord values that can be edited.
+
+**Darken** moves chords one step down a fixed ladder on the same root: major to minor, minor 7 to half-diminished, dominant to b9 and altered. It takes the brightest one, half or all of them.
+
+**Humanise** gives every note a delay of up to 28 ms and up to 28% less velocity. The first note stays on time and one note keeps full velocity. The values are stored with the chord, so every pass, layer, retry and preview repeats them. They travel as two optional lists, `late` and `soft`. Without them the planner and `NoteQueue` behave as before.
+
+**Mutate** changes a chosen number of chords. Gentle changes colour and inversion, Medium adds relatives and suspensions, Wild adds tritone and third moves and swaps. It uses an integer generator, so a seed gives the same result on every computer.
+
+All three leave locked chords alone. Darken and Mutate also leave learned chords alone, and Humanise never changes their notes. Each is one undo step.
+
+**Existing files changed in checkpoint 4**
+
+| File | Change |
+|---|---|
+| `Source/ChordPlan.h`, `Source/NoteQueue.h` | Optional delay and softness per note, with limits and errors |
+| `Source/ChordRun.h` | Reads those two lists and passes them on |
+| `Source/Editor.h` | Puts the library into the page |
+| `Source/Alloy.html` | Library filters and banks, Vary, Drop 2 and Drop 3, four chord types, label J13 |
+| `CMakeLists.txt` | Version 0.2.20 and the library file. Product IDs, AU type and install path unchanged |
+| `Tests/CheckView.h` | The Mac editor test also checks that 500 progressions reach the page |
+
+Also fixed: in Root range and Across keys, selecting another chord did not refresh the key map, so the screen could describe a different chord from the one that would be sampled.
 
 ## Risks
 
@@ -188,6 +225,7 @@ tmp=$(mktemp -d)
 cmake -S . -B "$tmp/unit" -DENGINE_ONLY=ON && cmake --build "$tmp/unit" && ctest --test-dir "$tmp/unit" --output-on-failure
 node docs/j13/check.cjs
 node Tests/Chord13.cjs
+node Tests/Library13.cjs
 python3 J12Live/test12.py
 ```
 
@@ -210,4 +248,4 @@ done
 
 The JavaScript regression commands are listed in `.github/workflows/mac.yml`.
 
-To roll back checkpoint 3, revert its commit. Checkpoint 2 then works as before, without an editor.
+To roll back checkpoint 4, revert its commits. Projects saved with it still open: checkpoint 3 ignores Humanise values and Drop voicings load as their exact notes. J12d ignores all chord settings and plays finished banks as normal.

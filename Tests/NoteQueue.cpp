@@ -54,6 +54,16 @@ int main(){
  // A message with nowhere to go means the chord was not sent.
  for(int dead=0;dead<8;++dead){Bench b;b.deadSend=dead;b.q.start({60,64,67,71},90,30,200,0);b.service();b.to(300);CHECK(b.q.finished()&&!b.q.complete());CHECK(b.q.sounding()==0);}
 
+ // Humanise: each note has its own delay and softness. The order is the order they sound, and equal times keep the strum order.
+ {Bench b;CHECK(b.q.start({60,64,67,71},100,10,200,0,{0,15,0,2},{0,20,50,7}));b.service();b.to(250);
+  const std::vector<Sent> want{{0,60,100},{20,67,50},{25,64,80},{32,71,93},{200,60,0},{200,67,0},{200,64,0},{200,71,0}};CHECK(b.log==want);CHECK(b.q.complete());b.balanced();}
+ {Bench b;b.q.start({76,52,67},90,5,60,0,{0,0,0},{0,0,0});b.service();b.to(80);Bench c;c.q.start({76,52,67},90,5,60,0);c.service();c.to(80);CHECK(b.log==c.log);} // all zero is the same as none
+ {Bench b;b.q.start({60,64,67},90,0,60,0,{5,5,5},{});b.service();CHECK(b.log.empty());b.to(5);CHECK(b.log.size()==3&&b.log[0].note==60&&b.log[2].note==67);b.to(80);b.balanced();}
+ for(int v=1;v<=127;++v)for(int soft=0;soft<=50;++soft){Bench b;CHECK(b.q.start({60},v,0,20,0,{0},{soft}));b.service();CHECK(b.log.size()==1&&b.log[0].velocity>=1&&b.log[0].velocity<=v);b.to(30);b.balanced();}
+ for(int at=0;at<60;++at){Bench b;b.q.start({60,64,67,71},90,5,80,0,{0,30,2,9},{0,5,9,1});b.service();b.to(at);b.q.release(b.send());b.balanced();const auto n=b.log.size();b.to(200);CHECK(b.log.size()==n&&!b.q.complete());}
+ for(int note=1;note<4;++note)for(double ms:{0.,25.,26.,200.}){Bench b;b.slowSend=note;b.slow=ms;b.q.start({60,64,67,71},90,40,400,0,{0,20,0,20},{0,0,0,0});b.service();b.to(900);CHECK(b.q.complete()==(ms<=25));b.balanced();}
+ {Bench b;CHECK(!b.q.start({60,64},90,0,100,0,{0},{0,0}));CHECK(!b.q.start({60,64},90,0,100,0,{0,0},{0}));CHECK(!b.q.start({60,64},90,0,100,0,{0,100},{}));CHECK(!b.q.start({60,64},90,0,100,0,{0,-1},{}));CHECK(!b.q.start({60,64},90,0,100,0,{},{0,51}));CHECK(!b.q.start({60,64},90,0,100,0,{},{0,-1}));CHECK(b.log.empty());}
+
  // Review 2, case 2: ending the chord before the last strummed note must never look complete.
  // Strums that finish just inside the hold, judged from every quarter of a millisecond around the end.
  for(double strum:{90.,97.,99.,99.75})for(double stop=95;stop<=103;stop+=.25){

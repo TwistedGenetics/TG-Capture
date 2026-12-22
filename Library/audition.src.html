@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TG Capture chord library audition</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:18px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:820px;margin:0 auto;padding:18px 16px 60px}h1{font-size:26px;line-height:1.2;margin:0 0 6px}p{margin:0 0 14px}
+.bar{position:sticky;top:0;background:#fff;border-bottom:2px solid #111;padding:8px 0;z-index:1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:inherit;font-weight:600;min-height:46px;padding:0 16px;border:2px solid #111;border-radius:8px;background:#fff;color:#111}button.on{background:#ffd34d}button:focus-visible,select:focus-visible{outline:3px solid #0a66c2;outline-offset:2px}
+.menus{display:flex;gap:10px;margin:0 0 6px}.menus select{flex:1 1 0;min-width:0;padding:0 8px}.bar button{flex:1 1 auto;padding:0 10px}
+#now{font-size:22px;font-weight:700;flex-basis:100%;min-height:62px}#now small{display:block;font-size:19px;font-weight:500}
+ol{list-style:none;margin:0;padding:0}li{border-bottom:1px solid #bbb;padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}li.now{background:#fff6d6}li b{font-size:20px}li span{grid-column:1;overflow-wrap:anywhere}li i{font-style:normal;color:#444;font-size:16px}li div{grid-row:1/4;grid-column:2;display:flex;flex-direction:column;gap:8px}
+mark{background:#ffd34d;padding:0 4px}textarea{width:100%;height:160px;font:16px ui-monospace,Menlo,monospace;padding:10px;border:2px solid #111;border-radius:8px}
+</style></head><body><main>
+<h1>Chord library audition</h1><p>Plays the exact notes of all 500 progressions with a simple test sound. Tap “Replace” on any you don’t like, then copy the list at the bottom.</p>
+<div class="menus"><select id="genre" aria-label="Genre"></select><select id="speed" aria-label="Chord length"><option value="1.1">Short chords</option><option value="1.8" selected>Medium chords</option><option value="3">Long chords</option></select></div>
+<div class="bar"><div id="now" aria-live="polite">Press Play all, or play any row.</div><button id="all">▶ Play all</button><button id="next">Next</button><button id="flag">Replace</button></div>
+<ol id="list"></ol><h2>To replace</h2><p id="count"></p><textarea id="out" readonly aria-label="Progressions to replace"></textarea><p><button id="copy">Copy list</button></p></main>
+<script>
+const DATA=/*DATA*/[];
+const $=id=>document.getElementById(id);let ctx,timer=null,at=-1,going=false,voices=[],marks=new Set;
+try{marks=new Set(JSON.parse(localStorage.getItem('tg-audition')||'[]'))}catch(e){}
+const shown=()=>DATA.map((x,i)=>i).filter(i=>!$('genre').value||DATA[i][2]===$('genre').value);
+for(const g of ['',...new Set(DATA.map(x=>x[2]))])$('genre').append(new Option(g||'All genres',g));
+function tone(n,t,len,level){const o=ctx.createOscillator(),p=ctx.createOscillator(),f=ctx.createBiquadFilter(),a=ctx.createGain(),hz=440*2**((n-69)/12);o.type='sawtooth';p.type='triangle';o.frequency.value=hz;p.frequency.value=hz*1.004;f.type='lowpass';f.frequency.setValueAtTime(2600,t);f.frequency.exponentialRampToValueAtTime(700,t+len);
+ a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(level,t+.02);a.gain.setTargetAtTime(level*.55,t+.05,.4);a.gain.setTargetAtTime(0,t+len,.12);o.connect(f);p.connect(f);f.connect(a).connect(ctx.destination);for(const x of [o,p]){x.start(t);x.stop(t+len+.9)}voices.push(o,p)}
+function stop(){clearTimeout(timer);for(const v of voices)try{v.stop()}catch(e){}voices=[]}
+function play(i){stop();if(i==null||!DATA[i])return end();ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();at=i;const [id,name,genre,chords,notes]=DATA[i],step=+$('speed').value,t=ctx.currentTime+.08;
+ notes.forEach((c,k)=>c.forEach((n,j)=>tone(n,t+k*step+j*.012,step*.93,.16/Math.sqrt(c.length))));$('now').textContent=name;$('now').append(Object.assign(document.createElement('small'),{textContent:chords.join('  ')}));
+ document.querySelector('li.now')?.classList.remove('now');const row=document.querySelector('[data-i="'+i+'"]');row?.classList.add('now');if(going)row?.scrollIntoView({block:'center'});buttons();timer=setTimeout(()=>going?follow():end(),(notes.length*step+.5)*1000)}
+const follow=()=>{const s=shown(),k=s.indexOf(at);play(s[k+1])},end=()=>{stop();going=false;buttons()};
+function buttons(){$('all').textContent=going?'■ Stop':'▶ Play all';$('flag').className=marks.has(DATA[at]?.[0])?'on':'';$('flag').textContent=marks.has(DATA[at]?.[0])?'Marked':'Replace'}
+function flag(i){const id=DATA[i]?.[0];if(!id)return;marks.has(id)?marks.delete(id):marks.add(id);try{localStorage.setItem('tg-audition',JSON.stringify([...marks]))}catch(e){}const b=document.querySelector('[data-i="'+i+'"] .flag');if(b){b.className='flag'+(marks.has(id)?' on':'');b.textContent=marks.has(id)?'Marked':'Replace'}buttons();list()}
+function list(){const m=DATA.filter(x=>marks.has(x[0]));$('count').textContent=m.length?m.length+(m.length===1?' progression marked.':' progressions marked.'):'None marked yet.';$('out').value=m.map(x=>x[0]+' '+x[1]+' ('+x[2]+')').join('\n')}
+function draw(){const o=$('list');o.replaceChildren();for(const i of shown()){const [id,name,genre,chords,,tags]=DATA[i],li=document.createElement('li'),add=(tag,text,cls='')=>Object.assign(document.createElement(tag),{textContent:text,className:cls}),d=add('div','');li.dataset.i=i;const p=add('button','▶ Play'),f=add('button',marks.has(id)?'Marked':'Replace','flag'+(marks.has(id)?' on':''));p.setAttribute('aria-label','Play '+name);p.onclick=()=>{going=false;play(i)};f.onclick=()=>flag(i);d.append(p,f);li.append(add('b',name),d,add('span',chords.join('  ')),add('i',id+' · '+genre+' · '+tags));o.append(li)}}
+$('all').onclick=()=>{if(going)return end();going=true;const s=shown();play(s.includes(at)?at:s[0])};$('next').onclick=()=>{const s=shown();play(s[(s.indexOf(at)+1)%s.length])};$('flag').onclick=()=>flag(at);$('genre').onchange=()=>{end();at=-1;draw()};
+$('copy').onclick=async()=>{$('out').select();try{await navigator.clipboard.writeText($('out').value)}catch(e){document.execCommand('copy')}$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy list',1500)};
+draw();list();
+</script></body></html>

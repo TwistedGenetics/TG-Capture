@@ -1,0 +1,84 @@
+# PROPOSAL ONLY. GitHub does not run files in this folder. To use it, after Jamie approves a build: copy it over
+# .github/workflows/mac.yml on a new build branch, with the real branch name and the full SHA of the approved commit.
+name: TG Capture Mac
+run-name: TG Capture J13 · ${{ github.ref_name }}
+on:
+  push:
+    branches: ['build/j13-chords-CANDIDATE']
+concurrency:
+  group: tg-capture-au
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  mac:
+    if: github.event.before == 'CANDIDATE_SHA'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test sampler engine
+        run: |
+          cmake -S . -B unit -DENGINE_ONLY=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build unit --parallel 3
+          ctest --test-dir unit --output-on-failure
+      - name: Waveform resize regression
+        run: |
+          node Tests/WaveformResize.js
+          node Tests/ScreenRecall.js
+          node Tests/SliceUI.js
+          node Tests/PresetMenu.cjs
+          node Tests/Spotlight.cjs
+          node Tests/J07.js
+          node Tests/J08.js
+          node Tests/J09.cjs
+          node Tests/LiveFocus.cjs
+          node Tests/Routes10.cjs
+          node Tests/Dialog10.cjs
+          node Tests/Chord13.cjs
+          node Tests/Library13.cjs
+          node docs/j13/check.cjs
+          python3 J12Live/test12.py
+      - name: Build JUCE AU
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64
+          cmake --build build --config Release --target TGCapture_AU --parallel 3
+      - name: Verify and package Apple Silicon bundles
+        run: |
+          mkdir -p package
+          mkdir -p package/Live
+          mkdir -p package/Live/TG_Capture
+          cp J12Live/TG_Capture/__init__.py package/Live/TG_Capture/
+          cp J12Live/*.txt package/Live/
+          echo "TG Capture J13 0.2.20 Apple Silicon AU. Quit Live and back up your previous component, then install TG Capture.component in ~/Library/Audio/Plug-Ins/Components. See Live/Start Here.txt for setup." > package/Readme.txt
+          for item in "AU/TG Capture.component"; do
+            bundle="build/TGCapture_artefacts/Release/$item"
+            lipo "$bundle/Contents/MacOS/TG Capture" -verify_arch arm64
+            codesign --force --sign - "$bundle"
+            codesign --verify --strict "$bundle"
+            ditto "$bundle" "package/${item#*/}"
+          done
+
+      - name: Validate AU and open editor twice in disposable Mac host
+        timeout-minutes: 3
+        run: |
+          bash Tests/validate.sh
+          grep -Fq "AU class-info round trip completed" "$RUNNER_TEMP/tg-editor-test.txt"
+          grep -Fq "native waveform and keyboard WAV drops passed" "$RUNNER_TEMP/tg-editor-test.txt"
+          ditto -c -k --keepParent package TG-Capture-J13-AU-arm64.zip
+      - name: Editor evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: J13-Screens
+          path: screens/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TG-Capture-J13-AU-macOS
+          path: TG-Capture-J13-AU-arm64.zip
+          if-no-files-found: error
+          retention-days: 7

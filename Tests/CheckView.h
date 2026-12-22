@@ -57,6 +57,8 @@ static bool checkView(NSView *root,int cycle){
  return (good?'PASS ':'FAIL ')+JSON.stringify(info);
 })())JS"];
  if(!waitForSnapshot(web)||!evaluate(web,probe)){photograph(web,@"startup-error.png");return false;}
+ // The chord library joins the page when the plug-in serves it.
+ if(!evaluate(web,@"(()=>{const n=CHORD13.readBank(document.getElementById('chordBank').textContent).length;return (n===500?'PASS ':'FAIL ')+n+' progressions'})()"))return false;
  if(cycle)return true;
  if(!evaluate(web,@"(()=>{const s=document.getElementById('skinSelect');if(s.value!=='ion'||S.skin!=='ion')return 'FAIL default';s.value='alloy';s.dispatchEvent(new Event('change',{bubbles:true}));return 'PASS default ION'})()"))return false;
  pump(.6);

@@ -16,10 +16,10 @@ void serviceChord(){
  chordNotes.service([]{return Time::getMillisecondCounterHiRes();},[this](int n,int v){return sendChordNote(n,v);});
 }
 // begin is the one time reference for this chord. The queue schedules from it and also decides when the chord is over.
-bool playChord(const std::vector<int>& notes,int velocity,double strumMs,double holdMs,double begin){
+bool playChord(const tg::chord::Key& k,int velocity,double holdMs,double begin){
  {const ScopedLock lock(chordLock);
   chordOut=output12();
-  if(!chordOut||!chordNotes.start(notes,velocity,strumMs,holdMs,begin))return false;
+  if(!chordOut||!chordNotes.start(k.notes,velocity,k.strumMs,holdMs,begin,k.late,k.soft))return false;
   due=chordNotes.end();
  }
  serviceChord();chordClock.startTimer(1);return true;
@@ -61,6 +61,7 @@ static bool readChords(const var& a,std::vector<tg::chord::Row>& rows,tg::chord:
   r.name=q["name"].toString().toStdString();r.type=q["type"].toString().toStdString();
   if(!(readInt(q,"root",r.root)&&readInt(q,"bass",r.bass)&&readInt(q,"inversion",r.inversion)
    &&readDouble(q,"hold",r.hold)&&readDouble(q,"tail",r.tail)&&readDouble(q,"strum",r.strumMs)))return false;
+  if((q.hasProperty("late")&&!readInts(q["late"],tg::chord::maxNotes,r.late))||(q.hasProperty("soft")&&!readInts(q["soft"],tg::chord::maxNotes,r.soft)))return false;
   rows.push_back(std::move(r));
  }
  int direction=0,mapping=0;
@@ -109,14 +110,14 @@ int64 freeForTakes()const{
  auto dir=folder;while(!dir.exists()&&dir.getParentDirectory()!=dir)dir=dir.getParentDirectory(); // a missing folder reports no space
  return jmax(int64(0),dir.getBytesFreeOnVolume()-int64(64*1048576));
 }
-// One chord of a preview, with the strum exactly as it will be recorded. The sequence keeps its own beat, so one late step does not delay the rest.
+// One chord of a preview, with the strum and any Humanise exactly as they will be recorded. The sequence keeps its own beat, so one late step does not delay the rest.
 double previewGap()const{return previewCount>1?20:0;} // one editor timer step, so a chord that starts late still ends before the next
 bool playPreview(){
  const auto& k=chordPlan->keys[size_t(previewKey)];
  const double now=Time::getMillisecondCounterHiRes(),hold=previewStep-previewGap();
  if(now-previewAt>previewStep)previewAt=now;
  previewAt+=previewStep;changed=true;
- if(playChord(k.notes,chordPreviewVelocity,k.strumMs,hold,now))return true;
+ if(playChord(k,chordPreviewVelocity,hold,now))return true;
  autoEnd("Cannot play chord");return false;
 }
 // a uses the same fields as startBank, plus chord, and replace when an instrument is already loaded.
@@ -142,7 +143,7 @@ void startChordBank(var a,bool test){
  }
  // A strum is never shortened to fit the beat. The beat grows instead, evenly for the whole preview, and the status says so.
  previewCount=previewEnd-previewKey;double needed=0;
- for(int i=previewKey;i<previewEnd;++i){const auto& k=next->keys[size_t(i)];needed=jmax(needed,k.strumMs*double(k.notes.size()-1)+previewLastNoteMs);}
+ for(int i=previewKey;i<previewEnd;++i)needed=jmax(needed,next->keys[size_t(i)].lastOnset()+previewLastNoteMs);
  needed=std::ceil(needed+previewGap());previewExtended=test&&needed>previewStep;if(previewExtended)previewStep=needed;
  if(!openOutput(a))return;
  channelOut=channel;chordPreviewVelocity=previewVelocity;recipe=a;stepIndex=0;pauseNext=false;accepted.clear();recorded.clear();schedule.clear();
@@ -221,7 +222,7 @@ void beginChord(){
  }
  auto& k=chordKey();
  chordFrames=int(std::llround((k.hold+k.tail)*rate));chordRate=rate;phase=holding;
- if(!playChord(k.notes,schedule[size_t(stepIndex)].velocity,k.strumMs,1000*k.hold,begin)){pauseChord("The chord could not be sent");return;}
+ if(!playChord(k,schedule[size_t(stepIndex)].velocity,1000*k.hold,begin)){pauseChord("The chord could not be sent");return;}
  watchdog=due+1000*k.tail+2000;
 }
 // Returns true when the take is complete and ready to save. Anything less waits, or pauses for retry or skip.
