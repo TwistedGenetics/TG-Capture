@@ -78,6 +78,7 @@ struct App:JUCEApplication,private Timer {
   if(k=="load"){auto& s=states[q["name"].toString()];p->setStateInformation(s.getData(),int(s.getSize()));}
   if(k=="loadOld"){auto m=p->model.clone();m.getDynamicObject()->removeProperty("chordCapture");MemoryOutputStream o;o.writeString(JSON::toString(m,true));p->setStateInformation(o.getData(),int(o.getDataSize()));}
   if(k=="live"){if(!p->virtual12)p->virtual12=TestMidiOutput::createNewDevice("TG Capture J12");p->midiRoute12="virtual";p->directRevision=int(q["rev"]);} // what LiveLink.h does when the script answers
+  if(k=="progression"){auto f=p->progressionFolder().getChildFile(q["name"].toString()+".json");f.getParentDirectory().createDirectory();if(q["data"].isObject())f.replaceWithText(JSON::toString(q["data"]));d->setProperty("data",JSON::parse(f));} // edits a saved file behind the editor's back
   if(k=="nudge")p->changed=true; // a background refresh
   if(k=="info"){
    d->setProperty("messages",int(world.log.size()));d->setProperty("sounding",world.sounding());d->setProperty("phase",int(p->phase));d->setProperty("zones",p->model["zones"].size());

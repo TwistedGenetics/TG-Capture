@@ -14,7 +14,7 @@ add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/ascii/Alloy.html DEPENDS ${TG_SOUR
  COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/ascii
  COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/ascii_page.py ${TG_SOURCE}/Alloy.html ${CMAKE_BINARY_DIR}/ascii/Alloy.html)
 juce_add_binary_data(EditorData SOURCES ${CMAKE_BINARY_DIR}/ascii/Alloy.html ${TG_SOURCE}/defaults.json)
-set(targets NotesTrace)
+set(targets NotesTrace RecallHost)
 if(EXISTS ${TG_SOURCE}/ChordRun.h)
  list(APPEND targets ChordHost ClockHost EditorHost)
 endif()

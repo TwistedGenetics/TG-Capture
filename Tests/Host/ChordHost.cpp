@@ -301,6 +301,25 @@ static void editor(){
   CHECK(at==world.log.size());}
  for(auto bad:{R"({"from":-1})",R"({"from":12})",R"({"from":11,"count":2})",R"({"count":0})",R"({"velocity":0})",R"({"velocity":128})",R"({"step":10})",R"({"step":"x"})",R"({"from":0.5})",R"({"count":2147483647,"from":1})"}){
   Rig r;auto a=request("synth",3,false);put(a,"preview",JSON::parse(bad));r.p->startChordBank(a,true);CHECK(r.p->status=="Invalid preview"&&r.p->phase==P::inactive&&!r.p->port);r.run(300);CHECK(world.log.empty());}
+ // Review 3: a preview plays every strum exactly as it will be recorded. If the beat is too short for that, the beat is
+ // made longer and the user is told. Each chord's own strum is used, and the beat stays even.
+ for(double strum:{0.,8.,30.,49.})for(double step:{100.,150.,250.,500.,1000.})for(int count:{1,4,12}){
+  Rig r;auto a=request("synth",3,false);const double strums[]={strum,strum/2,8,0};for(int i=0;i<4;++i)put(a["chord"]["rows"][i],"strum",strums[i]);
+  auto v=JSON::parse("{}");put(v,"count",count);put(v,"step",step);put(a,"preview",v);r.p->startChordBank(a,true);
+  double need=0;for(int i=0;i<jmin(count,4);++i)need=jmax(need,strums[i]*double(bristol[size_t(i)].size()-1)+100);if(count>1)need+=20;
+  const double beat=jmax(step,std::ceil(need));const auto info=r.p->chordStatus();
+  CHECK(bool(info["extended"])==(beat>step)&&double(info["step"])==beat);
+  CHECK(r.p->status==(beat>step?"Preview lengthened to "+String(beat/1000,2)+" s per chord, so strums play as recorded":String("Preview")));
+  CHECK(r.finish(int(beat*count+500)));stopped(r);size_t at=0;double first=0;
+  for(int i=0;i<count;++i){const auto& notes=bristol[size_t(i)];const double begin=world.log[at].at;if(!i)first=begin;CHECK(std::abs(begin-first-beat*i)<=20);
+   for(size_t j=0;j<notes.size();++j){auto& m=world.log[at++];CHECK(m.note==notes[j]&&m.velocity==127);CHECK(std::abs(m.at-begin-strums[i%4]*double(j))<=1);}
+   for(size_t j=0;j<notes.size();++j){auto& m=world.log[at++];CHECK(m.velocity==0&&m.at-begin>=strums[i%4]*double(notes.size()-1)+100);}}
+  CHECK(at==world.log.size());}
+ // The preview's onsets are the recording's onsets.
+ {auto onsets=[](bool preview){Rig r;auto a=request("synth",1,false);for(int i=0;i<4;++i)put(a["chord"]["rows"][i],"strum",45);put(a,"levels",var(Array<var>{100}));
+   if(preview)put(a,"preview",JSON::parse(R"({"count":4,"step":120,"velocity":100})"));r.p->startChordBank(a,preview);CHECK(r.finish(20000));
+   std::vector<double> out;double begin=0;bool off=true;for(auto& m:world.log){if(m.velocity){if(off)begin=m.at;out.push_back(m.at-begin);off=false;}else off=true;}return out;};
+  const auto recorded=onsets(false),heard=onsets(true);CHECK(recorded.size()==17&&heard.size()==17);for(size_t i=0;i<17;++i)CHECK(std::abs(recorded[i]-heard[i])<=1);}
  // Stop, close and unplug during a preview at every 5 ms.
  for(int at=0;at<700;at+=5)for(int way=0;way<3;++way){Rig r;oldBank(r);const Snapshot before(r);auto a=request("synth",3,false);put(a,"preview",JSON::parse(R"({"from":0,"count":12,"step":120})"));r.p->startChordBank(a,true);r.run(at);
   if(way==0)r.p->autoControl("cancel");if(way==1){r.p.reset();CHECK(world.sounding()==0);balanced();continue;}if(way==2){world.ports.erase("synth");CHECK(r.finish(600));world.held.clear();}stopped(r);intact(r,before);}

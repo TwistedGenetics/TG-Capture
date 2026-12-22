@@ -47,4 +47,22 @@ for(const x of [null,1,'x',[],{},{v:2,rows:[]},{v:1},{v:1,rows:'x'},{v:1,rows:[]
 {let seed=7;const rnd=n=>{seed=(seed*16807)%2147483647;return seed%n},junk=[null,-1,1e9,NaN,'x',{},[],true,.5];
  for(let i=0;i<4000;i++){const s=JSON.parse(JSON.stringify(K.save(rich)));for(let j=0;j<4;j++){const at=[s,s.set,s.rows[rnd(6)]][rnd(3)];if(!at)continue;const k=Object.keys(at);at[k[rnd(k.length)]]=junk[rnd(junk.length)];if(!Array.isArray(s.rows)||!s.set||typeof s.set!=='object')break}
   const c=K.load(s);if(!c)continue;const q=K.request(c);ok(q.chord.rows.every(r=>r.notes.length>0&&r.notes.length<=17&&r.notes.every(Number.isInteger)&&Number.isInteger(r.root)));ok(same(K.load(JSON.parse(JSON.stringify(K.save(c)))),c))}}
-console.log('Chord editor logic passed '+checks+' checks: voicings, study parity, learning, voice leading, generators, search and saved state');
+// Review 3: a saved progression keeps its key layout. Reading it back is strict, and the user picks which layout to use.
+{const mine={...mist,name:'Mine',sel:1,rows:mist.rows.map((r,i)=>({...r,keys:{0:40+i*7,1:90-i}})),set:{...mist.set,passes:2,mapping:4,transpose:3,start:-1,interval:7,direction:1,first:20,pitch:12,comp:true,levels:'100',gap:2}};
+ const file=()=>JSON.parse(JSON.stringify(K.progression(mine))),item=d=>{const rows=K.load({v:1,rows:d.rows}).rows;return {name:'Mine',rows,layout:K.readLayout(d,rows)}};
+ const it=item(file()),now={...K.defaults(),name:'Now',rows:K.seeds[1].rows.map((r,i)=>i===2?{...r,keys:{0:99}}:r)};
+ const back=K.place(now,it,true);eq(K.request(back).chord.overrides,K.request(mine).chord.overrides);eq(K.request(back).chord.overrides,[40,47,54,61,90,89,88,87]);
+ eq({...back.set,levels:0,gap:0},{...mine.set,levels:0,gap:0});eq([back.set.levels,back.set.gap,back.sel,back.name],[now.set.levels,now.set.gap,1,'Mine']); // velocities and gap stay as they are
+ const keep=K.place(now,it,false);eq(keep.set,now.set);eq(keep.rows.map(r=>r.keys),[{},{},{0:99},{}]);eq(keep.rows.map(v),mine.rows.map(v)); // the third chord keeps the third key
+ ok(!K.sameKeys(back,keep));ok(K.sameKeys(K.place(mine,it,true),K.place(mine,it,false))); // nothing to ask when both are the same
+ const custom=K.place(mine,{name:'x',rows:K.seeds[3].rows},false);eq(custom.set.mapping,4);eq(K.request(custom).chord.overrides,K.request(mine).chord.overrides); // loading never drops a custom mapping
+ eq(K.readLayout({v:1,rows:mist.rows},mist.rows),null); // saved before layouts existed
+ const damage=change=>{const d=file();change(d);const l=item(d).layout;ok(l&&l.problem&&!l.set,JSON.stringify(l));return l.problem};
+ ok(damage(d=>{d.rows[2].keys[1]=128}).includes('chord 3'));ok(damage(d=>{delete d.rows[1].keys[1]}).includes('Chord 2 has no saved key for pass 2'));
+ for(const bad of [-1,128,60.5,'60',null,NaN,{}])damage(d=>{d.rows[0].keys[0]=bad});
+ for(const bad of [null,[],'x',5])damage(d=>{d.rows[0].keys=bad});for(const bad of ['8','-1','x','00'])damage(d=>{d.rows[0].keys[bad]=60});
+ for(const bad of [null,5,'x',[],{},{v:2,sel:0,set:{}}])damage(d=>{d.layout=bad});
+ for(const k of Object.keys(file().layout.set))for(const bad of [undefined,null,'1',1.5,9999,-9999])damage(d=>{d.layout.set[k]=bad});
+ for(const bad of [-1,4,'0',null])damage(d=>{d.layout.sel=bad});for(const m of [0,4])ok(damage(d=>{d.layout.set.mapping=m;d.rows.splice(1,0,{type:'broken'})}).includes('damaged'));
+ for(const [i,m] of K.mappings.entries()){const c={...mist,set:{...mist.set,mapping:i,passes:i>4?1:3},rows:mist.rows.map((r,j)=>i===4?{...r,keys:{0:j,1:20+j,2:40+j}}:r)},d=JSON.parse(JSON.stringify(K.progression(c)));eq(K.request(K.place(now,item(d),true)).chord,K.request(c).chord,m)}}
+console.log('Chord editor logic passed '+checks+' checks: voicings, study parity, learning, voice leading, generators, search, saved state and saved keys');

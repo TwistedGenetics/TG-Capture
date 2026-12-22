@@ -4,7 +4,7 @@ Base: `b6140d67306d40321583886e5c13e9efd7e550dc` (J12d 0.2.19), through handoff 
 
 - **Checkpoint 1** (reviewed): the chord planner, `BankSwap`, their tests and the first version of this note.
 - **Checkpoint 2** (reviewed): chord capture inside the existing sampler.
-- **Checkpoint 3** (this version): the chord editor, generator, voice leading, MIDI Learn, starter library and octave controls.
+- **Checkpoint 3** (this version, with the corrections from its review): the chord editor, generator, voice leading, MIDI Learn, starter library and octave controls.
 
 ## What the planner does
 
@@ -105,6 +105,7 @@ A strum may finish anywhere inside the hold. If the last note would sound for le
 - `NotesTrace` prints everything observable from the Notes sampler in 14 scenarios. The output for J12d and for this branch must be identical.
 - `ChordHost` runs complete banks through hardware, Live's virtual port and the IAC port, then interrupts them in every way listed above. It can hold up the clock at any chosen reading, or while any message is sent, and then checks the notes really played against the plan. It takes about four minutes. Give a section name, such as `timing`, to run one part.
 - `ClockHost` uses JUCE's real clock and thread, and stops at random moments.
+- `RecallHost` saves projects, `.tgcap` files and samples of every kind, then opens each, plays 37 keys at two velocities through `processBlock`, and prints everything found. Files written by J12d must read identically in both versions, and J12d must still open files written by this branch.
 - `EditorHost` opens the real editor window in WebKit and runs `editor.js`, which clicks, types and plays MIDI like a user. At every step it checks that nothing overlaps, leaves the window, is cut short, is smaller than 13 px or needs scrolling. It also takes the screenshots in `docs/j13/screens`. WebKitGTK is a close relative of the Mac's WKWebView, not the same thing, so fonts and menus will differ slightly.
 
 ## The chord editor (checkpoint 3)
@@ -121,6 +122,10 @@ Capture → Multi Sample has a **Notes | Chords** switch. Notes is the default a
 | Source | The Notes sampler's own MIDI, audio return and Ableton controls, moved here while Chords is open |
 
 **Who decides what.** The page only edits. `chordPlanInfo` asks the C++ planner for the key map, estimate, warnings and errors, so the screen shows what will really be recorded. There is no second planner in JavaScript.
+
+**Previews.** A preview plays every strum exactly as it will be recorded. If the chosen beat is too short for the slowest strum in the preview, plus 100 ms to hear its last note, the beat is lengthened evenly for the whole preview. The status line gives the new length and keeps showing it after the preview ends. A preview with several chords leaves 20 ms between them.
+
+**Loading a progression.** A saved progression includes its key layout: mapping, hand-picked keys, octave, pass, transpose, recording pitch and range settings. Velocities and gap are not part of it. When the layout differs from the one in use, the user chooses "Use saved keys" or "Keep current mapping". Keeping the current mapping also keeps hand-picked keys, by position, so a Custom mapping is never dropped. Saved keys are checked twice before that choice is offered: a strict read of the file, where one wrong value refuses the whole layout, and then the C++ planner. If either fails, the reason is shown and only the chords can be loaded. Undo reverses the whole load in one step.
 
 **Keeping the loaded instrument.** Going to Capture with an instrument loaded still asks first. There is a new choice, "Keep it & capture chords". In that state only the chord sampler is offered, because the other Capture pages would clear the instrument. "Sample all" asks before replacing.
 
@@ -147,7 +152,7 @@ Capture → Multi Sample has a **Notes | Chords** switch. Notes is the default a
 
 ### Checkpoint 4 outline
 
-The curated library, darken, humanise and seeded variation, near-duplicate reporting, and release preparation. The version text on screen still says J12d, because the version number should only change with a release.
+The full library of 500 original progressions across the brief's 16 genres, with the counts it sets for each, darken, humanise and seeded variation, near-duplicate reporting, and release preparation. The version text on screen still says J12d, because the version number should only change with a release.
 
 ## Risks
 
@@ -186,7 +191,7 @@ node Tests/Chord13.cjs
 python3 J12Live/test12.py
 ```
 
-Plug-in tests on Linux, with JUCE 8.0.10 checked out and its usual GTK, WebKitGTK and ALSA packages installed. Four programs each compile JUCE, so allow about 15 minutes. `EditorHost` also needs Xvfb and ImageMagick.
+Plug-in tests on Linux, with JUCE 8.0.10 checked out and its usual GTK, WebKitGTK and ALSA packages installed. Five programs each compile JUCE, so allow about 20 minutes. `EditorHost` also needs Xvfb and ImageMagick.
 
 ```
 cmake -S Tests/Host -B "$tmp/host" -DJUCE_DIR=/path/to/JUCE -DCMAKE_BUILD_TYPE=Release && cmake --build "$tmp/host"
@@ -197,6 +202,10 @@ WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 xvfb-run -a -s "-screen 0 1830x1308x2
 mkdir "$tmp/j12d" && git archive b6140d6 Source | tar x -C "$tmp/j12d"
 cmake -S Tests/Host -B "$tmp/old" -DJUCE_DIR=/path/to/JUCE -DTG_SOURCE="$tmp/j12d/Source" -DCMAKE_BUILD_TYPE=Release && cmake --build "$tmp/old"
 diff <("$tmp/old/NotesTrace_artefacts/Release/NotesTrace") <("$tmp/host/NotesTrace_artefacts/Release/NotesTrace")
+for from in old host; do
+ export HOME="$tmp/home"; "$tmp/$from/RecallHost_artefacts/Release/RecallHost" write "$tmp/files-$from"
+ diff <("$tmp/old/RecallHost_artefacts/Release/RecallHost" read "$tmp/files-$from") <("$tmp/host/RecallHost_artefacts/Release/RecallHost" read "$tmp/files-$from")
+done
 ```
 
 The JavaScript regression commands are listed in `.github/workflows/mac.yml`.

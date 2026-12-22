@@ -1745,6 +1745,34 @@ const CHORD13=(()=>{
    set:{transpose:int(s.transpose,-48,48,0),start:int(s.start,-3,3,0),passes:int(s.passes,1,8,e.passes),interval:int(s.interval,1,24,12),direction:int(s.direction,0,2,0),mapping:int(s.mapping,0,6,0),first:int(s.first,0,127,48),
     levels:typeof s.levels==='string'?s.levels.slice(0,40):e.levels,gap:num(s.gap,0,30,.5),pitch:int(s.pitch,-48,48,0),comp:s.comp===true,low:int(s.low,0,127,36),high:int(s.high,0,127,60),step:int(s.step,1,127,12)}}
  }
+ // A saved progression also remembers how its chords were laid out on the keys: everything in "Octaves & keys" that moves a
+ // trigger or a pitch, with the keys chosen by hand. Velocities and gap belong to the current session.
+ const layoutLimits={transpose:[-48,48],start:[-3,3],passes:[1,8],interval:[1,24],direction:[0,2],mapping:[0,6],first:[0,127],pitch:[-48,48],low:[0,127],high:[0,127],step:[1,127]};
+ const layoutOf=c=>({v:1,sel:c.sel,set:Object.fromEntries([...Object.keys(layoutLimits),'comp'].map(k=>[k,c.set[k]]))});
+ const progression=c=>({v:1,style:'',rows:save(c).rows,layout:layoutOf(c)});
+ // Reads a saved layout strictly. One wrong value refuses the whole layout, because a guessed key is worse than none.
+ // Returns null if none was saved, {set,sel} if it can be offered, or {problem}. The plug-in's planner checks it as well.
+ function readLayout(data,rows){
+  const m=data?.layout,no=problem=>({problem});if(m===undefined)return null;
+  if(!m||typeof m!=='object'||m.v!==1||!m.set||typeof m.set!=='object')return no('They were saved by a different version.');
+  if(!rows||data.rows.length!==rows.length)return no('Some of the saved chords are damaged.');
+  const set={};for(const [k,[lo,hi]] of Object.entries(layoutLimits)){const v=m.set[k];if(!Number.isInteger(v)||v<lo||v>hi)return no('A saved setting is damaged.');set[k]=v}
+  if(typeof m.set.comp!=='boolean'||!Number.isInteger(m.sel)||m.sel<0||m.sel>=rows.length)return no('A saved setting is damaged.');set.comp=m.set.comp;
+  for(const [i,q] of data.rows.entries()){
+   const keys=q.keys===undefined?{}:q.keys;if(!keys||typeof keys!=='object'||Array.isArray(keys))return no('The saved keys are damaged.');
+   for(const [p,n] of Object.entries(keys))if(!/^[0-7]$/.test(p)||!Number.isInteger(n)||n<0||n>127)return no('The saved key for chord '+(i+1)+' is damaged.');
+   if(set.mapping===4)for(let p=0;p<set.passes;p++)if(!(p in keys))return no('Chord '+(i+1)+' has no saved key for pass '+(p+1)+'.');
+  }
+  return {set,sel:m.sel}
+ }
+ // Puts a progression into the editor, either with its saved layout or on the layout in use now.
+ // On the current layout, keys chosen by hand stay with their position: the second chord keeps the second chord's keys.
+ function place(c,item,saved){
+  const rows=structuredClone(item.rows);
+  if(saved)return {...c,name:item.name,rows,sel:item.layout.sel,set:{...c.set,...item.layout.set}};
+  return {...c,name:item.name,rows:rows.map((r,i)=>({...r,keys:{...(c.rows[i]?.keys||{})}})),sel:0}
+ }
+ const sameKeys=(a,b)=>JSON.stringify([layoutOf({...a,sel:0}),a.rows.map(r=>r.keys)])===JSON.stringify([layoutOf({...b,sel:0}),b.rows.map(r=>r.keys)]);
  const save=c=>({...c,rows:c.rows.map(r=>({...r,notes:voicing(r)}))});
  // Starter progressions from the approved study. The full library is checkpoint 4.
  const seeds=[['Bristol Mist','Atmospheric Jungle','62m9 58maj7 53maj7 60add9'],['Midnight Transmission','Jungle','60m9 56maj7 53m9 557sus4'],['Forgotten Satellites','Jungle','57m11 53maj9 52m7 556'],['Blue Horizon','Jungle','52m9 48maj9 55maj7 50add9'],
@@ -1761,7 +1789,7 @@ const CHORD13=(()=>{
    return words.every(w=>plain.includes(w)||list.some(c=>c.startsWith(w)))
   })
  }
- return {types,names,scales,mappings,pc,note,pretty,pcName,invert,open,voicing,chordName,identify,row,learnedRow,setRoot,voiceLead,colour,simplify,sameType,diatonic,overrides,request,levels,defaults,load,save,seeds,chords,search,custom,inRange}
+ return {types,names,scales,mappings,pc,note,pretty,pcName,invert,open,voicing,chordName,identify,row,learnedRow,setRoot,voiceLead,colour,simplify,sameType,diatonic,overrides,request,levels,defaults,load,save,layoutOf,progression,readLayout,place,sameKeys,seeds,chords,search,custom,inRange}
 })();
 // ---- end of J13 chord core ----
 // J13 chord editor. The page edits a progression; the plug-in plans, plays and records it.
@@ -1769,7 +1797,7 @@ const CHORD13=(()=>{
  const bus=window.__JUCE__.backend,tell=(...a)=>bus.emitEvent('tg',a),K=CHORD13;
  const box=$('auto8').parentElement,panel=el('div'),mode=el('div');panel.id='chord13';mode.id='c13mode';
  let c=K.defaults(),plan={ok:false,keys:[],warnings:[]},good=[],undo=[],redo=[],page={},loads=null,library={user:[],favourites:[],recents:[]},learn={notes:[],done:false,on:false},typed=[],
-  pick=0,libPick='tg-0001',filter={text:'',style:'',key:'',length:'',set:''},keyBase=48,follow=true,seq=0,planTimer=null,saveTimer=null,trace=[],note='',kept=false,wasBusy=false,wantNotes=false,lastKey=-1;
+  pick=0,libPick='tg-0001',filter={text:'',style:'',key:'',length:'',set:''},keyBase=48,follow=true,seq=0,planTimer=null,saveTimer=null,trace=[],note='',kept=false,wasBusy=false,wantNotes=false,lastKey=-1,longer='',checking=null,checks=0;
  const views=[['rows','Progression'],['library','Library'],['make','Generator'],['learn','Learn'],['keys','Octaves & keys'],['source','Source']];
  const nm=n=>K.pretty(K.note(n)),run=()=>S.chordRun||{mode:'idle'},busy=()=>!!S.autoBusy,sel=()=>c.rows[c.sel];
  const chords=()=>c.mode==='chords',shown=()=>activeTab==='capture'&&!box.hidden&&chords();
@@ -1790,7 +1818,7 @@ const CHORD13=(()=>{
  }
  const setRow=(i,patch)=>edit(()=>{c.rows[i]=typeof patch==='function'?patch(c.rows[i]):{...c.rows[i],...patch};c.sel=i});
  const setSet=patch=>edit(()=>{c.set={...c.set,...patch}});
- function step(from,to){if(busy()||!from.length)return;to.push(JSON.stringify(c));const keep={mode:c.mode,view:c.view};c={...JSON.parse(from.pop()),...keep};commit()}
+ function step(from,to){if(busy()||!from.length)return;to.push(JSON.stringify(c));const keep={mode:c.mode,view:c.view};c={...JSON.parse(from.pop()),...keep};note='';commit()}
  // Custom mapping needs a key for every chord. New chords get the next free key, in view and ready to change.
  function fillCustom(){
   if(c.set.mapping!==4)return;const used=new Set();for(const r of c.rows)for(let p=0;p<c.set.passes;p++)if(r.keys[p]>=0)used.add(r.keys[p]);
@@ -1809,7 +1837,7 @@ const CHORD13=(()=>{
   if(run().mode!=='idle'&&run().mode!=='preview'||quiet&&!$('aPort').value||!ready())return;
   if(!rows&&!plan.ok)return;
   const r=rows?rows[0]:c.rows[plan.keys[from]?.row];if(!r)return;
-  const q=rows?K.request({...c,rows,sel:0,set:{...c.set,passes:1,mapping:0,first:48}},common()):K.request(c,common());
+  const q=rows?K.request({...c,rows:rows.map(r=>({...r,keys:{}})),sel:0,set:{...c.set,passes:1,mapping:0,first:0}},common()):K.request(c,common());
   tell('chordPreview',{...q,preview:{from:rows?0:from,count,velocity:Math.max(...K.levels(c.set.levels),1),step:Math.max(100,beatMs()||r.hold*1000)}})
  }
  function sample(){
@@ -1864,7 +1892,7 @@ const CHORD13=(()=>{
    out.append(line(f('Search',find,230),f('Show',pickList([['','All'],['fav','Favourites'],['recent','Recent'],['mine','My progressions']],filter.set,set('set')),160),f('Style',pickList([['','Any style'],...styles.map(x=>[x,x])],filter.style,set('style')),190),
     f('First chord',pickList([['','Any key'],...K.names.map((x,i)=>[i,K.pretty(x)])],filter.key,set('key')),110),f('Length',pickList([['','Any'],...[...new Set(all.map(x=>x.rows.length))].sort((a,z)=>a-z).map(n=>[n,n+' chords'])],filter.length,set('length')),110),gap(),el('span','',items.length+' found'),pager('library',items.length,perLib)));
    const g=el('div','c13lib');
-   for(const x of items.slice((page.library||0)*perLib,(page.library||0)*perLib+perLib)){const q=btn('',()=>{libPick=x.id;draw()},x.id===libPick?'active':'');q.append(el('b','',(library.favourites.includes(x.id)?'★ ':'')+x.name),el('i','',x.style||'Mine'),el('small','',K.pretty(x.rows.map(K.chordName).join('   '))));q.dataset.id=x.id;q.ondblclick=()=>use(x);g.append(q)}
+   for(const x of items.slice((page.library||0)*perLib,(page.library||0)*perLib+perLib)){const q=btn('',()=>{libPick=x.id;draw()},x.id===libPick?'active':'');q.append(el('b','',(library.favourites.includes(x.id)?'★ ':'')+x.name),el('i','',(x.style||'Mine')+(x.layout?' · own keys':'')),el('small','',K.pretty(x.rows.map(K.chordName).join('   '))));q.dataset.id=x.id;q.ondblclick=()=>use(x);g.append(q)}
    if(!items.length)g.append(el('p','c13help',filter.set==='mine'?'Save a progression here with “Save current”.':'Nothing matches. Clear a filter or change the search.'));
    const mine=library.user.some(x=>x.id===libPick);
    out.append(g,line(b('Load',()=>use(item),{off:!item,cls:'active',tip:'Replaces the progression. Undo brings the old one back. Your instrument is not touched.'}),b('▶ Hear',()=>preview(0,item.rows.length,item.rows),{off:!item}),
@@ -1920,11 +1948,25 @@ const CHORD13=(()=>{
   source(){const out=el('div');out.id='c13source';out.append(el('p','c13help','Where the chords are sent, and where their sound comes back. These are the same settings the Notes sampler uses.'));return out}
  };
  const pagerRows=()=>{const total=c.rows.length,pages=Math.ceil(total/perRows);if(pages<2)return el('span');const go=d=>()=>{c.sel=Math.max(0,Math.min(total-1,(page.rows+d)*perRows));draw()};return line(b('‹',go(-1),{off:!page.rows}),el('span','',(page.rows+1)+' / '+pages),b('›',go(1),{off:page.rows===pages-1}))};
- function use(x){if(!x||busy())return;edit(()=>{c.rows=structuredClone(x.rows).map(r=>({...r,keys:{}}));c.name=x.name;c.sel=0;pick=0;c.set={...c.set,mapping:c.set.mapping===4?0:c.set.mapping}});libPick=x.id;library.recents=[x.id,...library.recents.filter(i=>i!==x.id)].slice(0,20);prefs();draw()}
+ // Loading. If the progression was saved with its own keys and they differ from the ones in use, the user chooses.
+ // Saved keys go through the plug-in's planner first, so a layout that cannot work is never put in place.
+ function use(x){
+  if(!x||busy())return;checking=null;const m=x.layout;if(!m)return put(x,false);if(m.problem)return refuse(x,m.problem);
+  const next=K.place(c,x,true);if(K.sameKeys(next,K.place(c,x,false)))return put(x,true);
+  checking={x,id:'check'+ ++checks};tell('chordPlan',K.request({...next,set:{...next.set,levels:'100',gap:0}}),checking.id)
+ }
+ function checked(p){
+  if(!checking||p.seq!==checking.id)return;const {x}=checking;checking=null;if(busy()||!shown())return;if(!p.ok)return refuse(x,p.error.message);
+  const t=p.keys.map(k=>k.trigger),n=t.length;
+  modal8('Load '+x.name+'?','It was saved with its own keys: '+K.mappings[x.layout.set.mapping]+' mapping, '+(n===1?'1 key':n+' keys')+' from '+nm(Math.min(...t))+' to '+nm(Math.max(...t))+'. Saved keys also bring back its octave, pass and transpose settings.',
+   [['Cancel'],['Use saved keys',()=>put(x,true)],['Keep current mapping',()=>put(x,false)]])
+ }
+ const refuse=(x,why)=>modal8('The saved keys of '+x.name+' cannot be used',why+' The chords themselves are fine.',[['Cancel'],['Load with current mapping',()=>put(x,false)]]);
+ function put(x,saved){edit(()=>{const {mode,view,bpm,beat}=c;c={...K.place(c,x,saved),mode,view,bpm,beat};pick=0});libPick=x.id;library.recents=[x.id,...library.recents.filter(i=>i!==x.id)].slice(0,20);prefs();draw()}
  const prefs=()=>send('chordPrefs',{favourites:library.favourites,recents:library.recents});
  function saveMine(){
   const name=c.name.replace(/[\/\\:*?"<>|#@,;^]/g,'').trim();if(!name){note='Give the progression a name first';return draw()}
-  const go=over=>send('chordSave',name,{v:1,style:'',rows:K.save(c).rows},over);
+  const go=over=>send('chordSave',name,K.progression(c),over);
   if(library.user.some(x=>x.name===name))modal8('Replace '+name+'?','You already saved a progression with this name.',[['Cancel'],['Replace',()=>go(true)]]);else go(false)
  }
  const current=()=>run().mode!=='idle'&&run().key>=0?run().key:c.view==='keys'?Math.min(pick,Math.max(0,plan.keys.length-1)):Math.max(0,plan.keys.findIndex(k=>k.row===c.sel&&k.pass===0));
@@ -1945,7 +1987,7 @@ const CHORD13=(()=>{
  function transport(){
   const r=run(),k=plan.keys[current()],row=k&&(c.set.mapping>4?sel():c.rows[k.row]),recording=['recording','paused'].includes(r.mode),bad=!plan.ok&&plan.error;
   const label=!k||!row?'':nm(k.trigger)+' plays '+K.pretty(K.chordName(row))+'  ·  '+k.notes.map(nm).join(' ');
-  const msg=el('span','',recording||r.mode==='preview'&&!label?S.status:note||(bad?plan.error.message:plan.warnings[0]?.message||label));msg.id='c13msg';msg.title=msg.textContent;if(r.mode==='paused'||!recording&&!note&&(bad||plan.warnings.length)||note)msg.className='bad';if(msg.textContent.length>62)msg.classList.add('long');
+  const msg=el('span','',recording||r.mode==='preview'&&(r.extended||!label)?S.status:note||(bad?plan.error.message:plan.warnings[0]?.message||label));msg.id='c13msg';msg.title=msg.textContent;if(r.mode==='paused'||r.extended||!recording&&!note&&(bad||plan.warnings.length)||note)msg.className='bad';if(msg.textContent.length>62)msg.classList.add('long');
   const scope=el('canvas');scope.id='c13scope';scope.title='Sound coming in';
   const top=line(),low=line();
   if(recording)top.append(msg,scope,b(r.pausing?'Cancel pause':'Pause',()=>send('autoControl','pause'),{off:r.mode==='paused',tip:'Pause after this take'}),b('Retry',()=>send('autoControl','retry'),{off:r.mode!=='paused',cls:r.mode==='paused'?'go':''}),b('Skip',()=>send('autoControl','skip'),{off:r.mode!=='paused'}),b('Cancel',()=>send('autoControl','cancel'),{tip:'Stop. The loaded instrument and all finished WAVs are kept.'}));
@@ -1996,15 +2038,16 @@ const CHORD13=(()=>{
   if(wantNotes&&locked()&&!document.querySelector('dialog.modal8[open]'))wantNotes=false;
   if(locked()!==kept){kept=locked();if(kept){c.mode='chords';groupChoice.capture=3}else if(wantNotes&&activeTab==='capture'){wantNotes=false;c.mode='notes';groupChoice.capture=3;commit()}if(activeTab==='capture')showSubgroups('capture')}
   const r=run();if(wasBusy&&!busy()){note='';askPlan();if(!/complete$|^Preview finished$/.test(S.status||''))note=S.status||''}
+  if(r.extended)longer=S.status;else if(!busy()&&longer){note=longer;longer=''} // stays in view after a short preview
   wasBusy=busy();if(!busy()&&/^(Confirm|Choose another prog|Could not|Preset folder|Progression already|Cannot|Select an|Apply a Live|Invalid|Use idle)/.test(S.status||'')&&S.status!==sync.said)note=S.status;sync.said=S.status;
   if(r.key!==lastKey){lastKey=r.key;if(r.mode!=='idle'){follow=true;if(c.view==='keys')page.keys=Math.floor(Math.max(0,r.key)/perCards)}}
   if(kept&&activeTab==='capture')tab.style.opacity='1';
   refresh()
  }
  bus.addEventListener('snapshot',()=>setTimeout(sync,0));
- bus.addEventListener('chordPlan',p=>{if(p.seq!==seq)return;plan=p;if(p.ok){good=p.keys;pick=Math.min(pick,Math.max(0,p.keys.length-1))}refresh()});
+ bus.addEventListener('chordPlan',p=>{if(typeof p.seq==='string')return checked(p);if(p.seq!==seq)return;plan=p;if(p.ok){good=p.keys;pick=Math.min(pick,Math.max(0,p.keys.length-1))}refresh()});
  bus.addEventListener('chordLearn',x=>{learn=x;if(x.notes.length)typed=[...x.notes];if(x.lost)note='Some MIDI was missed. Play the chord again.';if(shown())refresh()});
- bus.addEventListener('chordLibrary',x=>{library={favourites:x.favourites.filter(i=>typeof i==='string'),recents:x.recents.filter(i=>typeof i==='string'),user:x.user.map(u=>({id:'my-'+u.name,name:u.name,style:typeof u.data.style==='string'?u.data.style:'',rows:K.load({v:1,rows:u.data.rows})?.rows})).filter(u=>u.rows)};if(shown())refresh()});
+ bus.addEventListener('chordLibrary',x=>{library={favourites:x.favourites.filter(i=>typeof i==='string'),recents:x.recents.filter(i=>typeof i==='string'),user:x.user.map(u=>({id:'my-'+u.name,name:u.name,style:typeof u.data.style==='string'?u.data.style:'',rows:K.load({v:1,rows:u.data.rows})?.rows,data:u.data})).filter(u=>u.rows).map(({data,...u})=>({...u,layout:K.readLayout(data,u.rows)}))};if(shown())refresh()});
  bus.addEventListener('trace',t=>{trace=t;scope()});
  const base=showSubgroups;showSubgroups=name=>{base(name);
   if(name==='capture'&&locked())for(const x of $('subTabs').children)if(x.textContent!=='Multi Sample')x.hidden=true;

@@ -99,21 +99,24 @@ var chordStatus()const{
  const int key=phase==testing?previewKey:stepIndex<takes?chordPlan->takes[size_t(stepIndex)].key:-1;
  o->setProperty("mode",phase==testing?"preview":phase==paused?"paused":"recording");o->setProperty("take",jmin(stepIndex,takes));o->setProperty("takes",takes);o->setProperty("key",key);
  o->setProperty("pausing",pauseNext&&phase!=paused);
+ if(phase==testing){o->setProperty("step",previewStep);o->setProperty("extended",previewExtended);}
  if(phase!=testing&&key>=0)o->setProperty("velocity",schedule[size_t(stepIndex)].velocity);
  return out;
 }
+static constexpr double previewLastNoteMs=100; // the last note of a strum is held at least this long, so it can be heard
 bool instrumentLoaded()const{return model["zones"].size()>0||model["slices"].size()>0||engine.wave.size()>0||model["path"].toString().isNotEmpty();}
 int64 freeForTakes()const{
  auto dir=folder;while(!dir.exists()&&dir.getParentDirectory()!=dir)dir=dir.getParentDirectory(); // a missing folder reports no space
  return jmax(int64(0),dir.getBytesFreeOnVolume()-int64(64*1048576));
 }
-// One chord of a preview. The sequence keeps its own beat, so one late step does not delay the rest.
+// One chord of a preview, with the strum exactly as it will be recorded. The sequence keeps its own beat, so one late step does not delay the rest.
+double previewGap()const{return previewCount>1?20:0;} // one editor timer step, so a chord that starts late still ends before the next
 bool playPreview(){
  const auto& k=chordPlan->keys[size_t(previewKey)];
- const double now=Time::getMillisecondCounterHiRes(),hold=previewEnd-previewKey>1?previewStep-10:previewStep;
+ const double now=Time::getMillisecondCounterHiRes(),hold=previewStep-previewGap();
  if(now-previewAt>previewStep)previewAt=now;
  previewAt+=previewStep;changed=true;
- if(playChord(k.notes,chordPreviewVelocity,jmin(k.strumMs,hold/(2.*double(k.notes.size()))),hold,now))return true;
+ if(playChord(k.notes,chordPreviewVelocity,k.strumMs,hold,now))return true;
  autoEnd("Cannot play chord");return false;
 }
 // a uses the same fields as startBank, plus chord, and replace when an instrument is already loaded.
@@ -137,6 +140,10 @@ void startChordBank(var a,bool test){
    ||previewKey<0||count<1||previewKey>=int(next->keys.size())||count>int(next->keys.size())-previewKey||previewVelocity<1||previewVelocity>127||!(previewStep>=100&&previewStep<=55000)){status="Invalid preview";return;}
   previewEnd=previewKey+count;
  }
+ // A strum is never shortened to fit the beat. The beat grows instead, evenly for the whole preview, and the status says so.
+ previewCount=previewEnd-previewKey;double needed=0;
+ for(int i=previewKey;i<previewEnd;++i){const auto& k=next->keys[size_t(i)];needed=jmax(needed,k.strumMs*double(k.notes.size()-1)+previewLastNoteMs);}
+ needed=std::ceil(needed+previewGap());previewExtended=test&&needed>previewStep;if(previewExtended)previewStep=needed;
  if(!openOutput(a))return;
  channelOut=channel;chordPreviewVelocity=previewVelocity;recipe=a;stepIndex=0;pauseNext=false;accepted.clear();recorded.clear();schedule.clear();
  chordNames.clear();for(auto& r:rows)chordNames.add(String::fromUTF8(r.name.c_str()).retainCharacters(chordFileCharacters()).replaceCharacter('/','-').substring(0,24).trim());
@@ -145,7 +152,7 @@ void startChordBank(var a,bool test){
  chordPlan=std::move(next);due=nextPortCheck=Time::getMillisecondCounterHiRes();set("autoBusy",true);
  if(test){
   phase=testing;previewAt=due;
-  if(playPreview())status="Preview";
+  if(playPreview())status=previewExtended?"Preview lengthened to "+String(previewStep/1000,2)+" s per chord, so strums play as recorded":String("Preview");
   return;
  }
  phase=waiting;status="Starting chord sampler";

@@ -104,6 +104,32 @@
   await click('Save current');await dialog('Cancel');await layout('my progressions');await click('Delete');await dialog('Delete');await until(()=>!all('.c13lib button').length,'deleted');await type(field('Show'),'');
   await log('  library');
 
+  // ---- review 3: saved keys
+  const load=async text=>{await view('library');await type(field('Show'),'mine');await type(field('Search'),text);await until(()=>all('.c13lib button').length===1,'one match for '+text);await click(q('.c13lib button'));await click('Load')},asked=()=>q('dialog.modal8[open]')?.textContent||'';
+  const own='30,48,49,127,0,70,71,72,90,91,92,93';
+  await view('keys');await type(field('Key mapping'),4);await settled();
+  for(const [i,key] of own.split(',').entries())if(plan().keys[i].trigger!==+key){await click(q('.c13cards button:nth-child('+(i+1)+')'));await type(all('#c13view .c13row select').at(-1),key);await settled()}
+  // 48 and 49 pass through a clash on the way, so set them again now that they are free
+  for(const [i,key] of own.split(',').entries())if((state().rows[i%4].keys[Math.floor(i/4)])!==+key){await click(q('.c13cards button:nth-child('+(i+1)+')'));await type(all('#c13view .c13row select').at(-1),key);await settled()}
+  await check(plan().ok&&triggers()===own,'custom keys set by hand: '+triggers());
+  await view('rows');await type(q('#chord13 [data-k=name]'),'Own keys');await view('library');await click('Save current');await until(async()=>(await info()).status==='Saved progression Own keys','saved with keys');
+  await type(field('Show'),'');await type(field('Search'),'Blue Horizon');await click('Blue Horizon');await click('Load');await settled();await check(!asked()&&state().set.mapping===4&&triggers()===own&&names().startsWith('Em9'),'loading another progression keeps the custom keys in use');
+  await view('keys');await type(field('Key mapping'),1);await settled();const white=triggers();await check(white!==own,'now on white keys');
+  await load('Own');await until(()=>asked(),'asks which keys to use');await check(asked().includes('Custom mapping, 12 keys from C-2 to G8'),'says what was saved: '+asked());await host('shot',{name:'17-saved-keys-ion'});
+  await dialog('Cancel');await settled();await check(names().startsWith('Em9')&&triggers()===white,'cancel changes nothing');
+  await click('Load');await until(()=>asked(),'asks again');await dialog('Keep current mapping');await settled();await check(names()==='Dm9 Bbmaj7 Fmaj7 Cadd9'&&triggers()===white&&state().set.mapping===1,'current mapping kept');await click('Undo');await settled();
+  await click('Load');await until(()=>asked(),'asks once more');await dialog('Use saved keys');await settled();await check(names()==='Dm9 Bbmaj7 Fmaj7 Cadd9'&&triggers()===own&&state().set.mapping===4,'saved keys restored');
+  await click('Load');await pause(400);await check(!asked()&&triggers()===own,'no question when both are the same');
+  await click('Undo');await settled();await check(names().startsWith('Em9')&&triggers()===white,'one undo brings everything back');
+  // A file changed outside the plug-in: first damaged, then valid values that clash with each other.
+  const file=(await host('progression',{name:'Own keys'})).data,write=async change=>{const d=JSON.parse(JSON.stringify(file));change(d);await host('progression',{name:'Own keys',data:d});await view('rows');await view('library');await pause(250)};
+  await write(d=>{d.rows[2].keys[1]=200});await load('Own');await until(()=>asked(),'refuses damaged keys');await check(asked().includes('cannot be used')&&asked().includes('chord 3')&&!asked().includes('Use saved keys'),'explains');await host('shot',{name:'18-saved-keys-refused-ion'});await dialog('Load with current mapping');await settled();await check(names()==='Dm9 Bbmaj7 Fmaj7 Cadd9'&&triggers()===white,'chords load, damaged keys do not');await click('Undo');await settled();
+  await write(d=>{d.rows[2].keys[1]=30});await load('Own');await until(()=>asked(),'refuses clashing keys');await check(asked().includes('already used by pass 1, row 1'),'the planner finds the clash: '+asked());await dialog('Cancel');await settled();await check(triggers()===white&&names().startsWith('Em9'),'nothing changed');
+  await write(d=>{d.layout.set.mapping=2;d.layout.set.first=48});await load('Own');await until(()=>asked(),'refuses keys outside their bank');await check(asked().includes('outside this pass'),'the planner checks the bank: '+asked());await dialog('Cancel');
+  await write(d=>{delete d.layout});await load('Own');await pause(400);await settled();await check(!asked()&&names()==='Dm9 Bbmaj7 Fmaj7 Cadd9'&&triggers()===white,'a file without saved keys just loads');
+  await click('Delete');await dialog('Delete');await pause(200);await type(field('Show'),'');await type(field('Search'),'');while(!button('Undo').disabled)await click('Undo');await settled();await check(plan().ok&&names()==='Dm9 Bbmaj7 Fmaj7 Cadd9'&&state().set.mapping===0,'back to the start');
+  await log('  saved keys');
+
   // ---- generator
   await view('make');await layout('generator');await host('shot',{name:'06-generator-ion'});
   const boxes=()=>all('.c13box');await click(([...boxes()[1].querySelectorAll('button')].find(b=>b.textContent==='Replace progression')));await settled();await check(names()==='Am7 Fmaj7 Cmaj7 G7'&&state().view==='rows','scale chords');await click('Undo');
@@ -126,6 +152,9 @@
   await click('▶ Chord');await until(async()=>(await info()).sounding===5,'preview plays the chord');await click('Stop');await until(async()=>{const x=await info();return !x.sounding&&!x.phase},'stop');
   await info({clear:true});await type(all('#chord13 .c13row select').at(-1),.5);await type(q('#chord13 .c13row input[max="250"]'),240);await click('▶ Sequence');await until(()=>S.chordRun?.mode==='preview'&&S.chordRun.key>=2,'sequence moves on');await check(q('#c13keys .hit'),'the playing key is lit');
   await until(async()=>!(await info()).phase,'sequence ends',12000);const played=(await info()).notes;await check(played.length===51&&played.slice(0,5).join()==='62,65,69,72,76'&&played.slice(17,22).join()==='74,77,81,84,88'&&(await info()).zones===0,'whole sequence, all three passes');
+  // A strum too slow for the beat: the beat grows, and the user is told, also after it has finished.
+  await view('rows');await type(cell(0,8),200);await settled();await info({clear:true});await click('▶ Chord');await until(()=>S.chordRun?.extended,'the preview is lengthened');await settled();await check(message()==='Preview lengthened to 0.90 s per chord, so strums play as recorded','says so: '+message());await layout('lengthened preview');await host('shot',{name:'19-preview-lengthened-ion'});
+  await until(async()=>!(await info()).phase,'preview over');await settled();await check((await info()).notes.join()==='62,65,69,72,76'&&message().startsWith('Preview lengthened'),'every note, and the message stays');await click('Undo');await settled();await check(!message().startsWith('Preview'),'until the next edit');
   await log('  source and preview');
 
   // ---- sampling
