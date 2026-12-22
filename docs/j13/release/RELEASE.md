@@ -1,6 +1,6 @@
 # TG Capture J13 · 0.2.20 · release candidate
 
-Status: **candidate, not released.** No Mac build has been made. Nothing here has been heard or seen on a Mac.
+Status: **RC1 built, not released.** The build, its test results, known faults, install and rollback steps and the acceptance checklist are in `0.2.20-RC1`.
 
 ## What is new since J12d 0.2.19
 

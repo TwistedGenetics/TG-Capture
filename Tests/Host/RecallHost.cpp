@@ -1,5 +1,6 @@
 // Do old projects still open, and open the same? Build this against J12d and against the working copy.
 //   RecallHost write folder   saves projects and instruments of every kind
+//   RecallHost fixtures folder  saves the three small projects in Tests/fixtures
 //   RecallHost read folder    opens each one, plays it, and prints everything it finds
 // Files written by J12d must read the same in both versions, and J12d must still open files written by this version.
 #include "HostRig.h"
@@ -44,6 +45,14 @@ static void write(){
  {Rig r;auto q=JSON::parse(R"({"title":"Sampled","port":"synth","channel":1,"low":48,"high":60,"step":6,"levels":[40,110],"hold":0.2,"tail":0.1,"gap":0,"norm":2,"trim":true,"loop":true})");
   r.p->folder=base;r.p->startBank(q,false);r.finish();std::cout<<r.p->status<<"\n";save(r,"sampled");}
 }
+// Small projects saved by J12d, for the Mac test to open in the real AU. Run this from the J12d build.
+static void fixtures(){
+ auto a=tone("a.wav",.05,24000),b=tone("b.wav",.09,16000);
+ auto keep=[](Rig& r,const char* name,const char* tab){r.p->set("editorTab",tab);r.p->set("embedAudio",true);r.p->configure();MemoryBlock s;r.p->getStateInformation(s);base.getChildFile(name).replaceWithData(s.getData(),s.getSize());};
+ {Rig r;r.p->load(a);keep(r,"take.state","playback");}
+ {Rig r;r.p->load(a);Array<var> v{"slicecreate","equal",4};r.p->action("slicecreate",v);keep(r,"slices.state","slice");}
+ {Rig r;r.p->dropZone(a,48);r.p->dropZone(b,60);keep(r,"mapped.state","map");}
+}
 static void read(){
  auto files=base.findChildFiles(File::findFiles,false,"*.state;*.tgcap");files.sort();
  for(auto& f:files){
@@ -58,5 +67,5 @@ static void read(){
 }
 int main(int argc,char** argv){
  ScopedJuceInitialiser_GUI gui;std::cout.precision(12);if(argc<3)return 2;base=File(argv[2]);base.createDirectory();
- if(String(argv[1])=="write")write();else read();
+ if(String(argv[1])=="write")write();else if(String(argv[1])=="fixtures")fixtures();else read();
 }

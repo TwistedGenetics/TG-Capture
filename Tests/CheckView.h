@@ -104,11 +104,11 @@ static bool checkView(NSView *root,int cycle){
    photograph(web,[tab stringByAppendingString:@".png"]);
    if(!evaluate(web,@"(()=>{const p=document.querySelector('.sam-page:not([hidden]) > :not([hidden])');return (p&&p.clientHeight>0&&!window.editorErrors.length?'PASS ':'FAIL ')+JSON.stringify({tab:activeTab,errors:window.editorErrors,height:p?.clientHeight,content:p?.scrollHeight})})()"))return false;
  }
- if(!evaluate(web,@"(()=>{groupChoice.capture=3;showTab('capture',false);return document.getElementById('aTest').offsetWidth?'PASS hardware controls':'FAIL Auto Sampler'})()"))return false;
- pump(.4);photograph(web,@"auto-sampler.png");
- if(!evaluate(web,@"(()=>{const r=document.querySelector('#auto8 .route11'),s=r.querySelector('select');s.value='1';s.onchange();return r.querySelectorAll('select').length===4&&r.querySelectorAll('select')[1].offsetWidth>0&&document.getElementById('aPort').offsetWidth===0?'PASS inline Live source':'FAIL source selector'})()"))return false;
- pump(.3);photograph(web,@"live-source.png");
- if(!evaluate(web,@"(()=>{const s=document.querySelector('#auto8 .route11 select');s.value='0';s.onchange();return document.getElementById('aPort').offsetWidth?'PASS hardware restored':'FAIL hardware restored'})()"))return false;
+ // J13: with an instrument loaded, Capture offers only the chord sampler, because everything else there would clear it.
+ if(!evaluate(web,@"(()=>{groupChoice.capture=3;showTab('capture',false);return 'PASS open capture'})()"))return false;
+ pump(.6);
+ if(!evaluate(web,@"(()=>{const x=document.getElementById('chord13');return x.offsetWidth&&!document.getElementById('aTest').offsetWidth&&S.zones.length?'PASS chords beside the loaded bank':'FAIL chords beside a bank'})()"))return false;
+ photograph(web,@"chords-beside-bank.png");
  if(!evaluate(web,@"(()=>{groupChoice.map=3;showTab('map',false);return document.getElementById('mapEdit8').offsetWidth?'PASS mapped controls':'FAIL region'})()"))return false;
  pump(.4);photograph(web,@"region-editor.png");
  if(!evaluate(web,@"(()=>{navigate8('slice');const b=[...document.querySelectorAll('dialog.modal8[open]:not(#liveRoutes10) button')].find(x=>x.textContent==='Cancel');if(!b||!b.offsetWidth)return 'FAIL no visible Cancel';b.click();return activeTab==='map'&&S.zones.length?'PASS protected map':'FAIL lost mapping'})()"))return false;
@@ -123,6 +123,17 @@ static bool checkView(NSView *root,int cycle){
  pump(.6);
  if(!evaluate(web,@"activeTab==='map'&&!S.ready&&!S.file&&!S.duration&&!S.slices.length&&!bins.length&&document.getElementById('regWave8').hidden?'PASS empty map':'FAIL stale slice audio'"))return false;
  photograph(web,@"empty-after-discard.png");
+ // Leave the instrument the way a user does. The Notes sampler and its hardware and Live controls are then all there, as in J12d.
+ if(!evaluate(web,@"(()=>{navigate8('capture');const b=[...document.querySelectorAll('dialog.modal8[open]:not(#liveRoutes10) button')].find(x=>x.textContent==='Discard & continue');if(!b||!b.offsetWidth)return 'FAIL no visible Discard';b.click();return 'PASS leave the instrument'})()"))return false;
+ if(!evaluate(web,@"(()=>{groupChoice.capture=3;showTab('capture',false);return 'PASS Multi Sample page'})()"))return false;
+ pump(.8);
+ if(!evaluate(web,@"(()=>{const b=document.querySelector('#c13mode [data-mode=notes]');if(!b.offsetWidth)return 'FAIL no Notes switch';b.click();return 'PASS choose Notes'})()"))return false;
+ pump(.6);
+ if(!evaluate(web,@"(()=>{groupChoice.capture=3;showTab('capture',false);return document.getElementById('aTest').offsetWidth?'PASS hardware controls':'FAIL Auto Sampler'})()"))return false;
+ pump(.4);photograph(web,@"auto-sampler.png");
+ if(!evaluate(web,@"(()=>{const r=document.querySelector('#auto8 .route11'),s=r.querySelector('select');s.value='1';s.onchange();return r.querySelectorAll('select').length===4&&r.querySelectorAll('select')[1].offsetWidth>0&&document.getElementById('aPort').offsetWidth===0?'PASS inline Live source':'FAIL source selector'})()"))return false;
+ pump(.3);photograph(web,@"live-source.png");
+ if(!evaluate(web,@"(()=>{const s=document.querySelector('#auto8 .route11 select');s.value='0';s.onchange();return document.getElementById('aPort').offsetWidth?'PASS hardware restored':'FAIL hardware restored'})()"))return false;
  printf("J08 WebKit tabs, skins, native waveform and keyboard WAV drops passed\n");
  return true;
 }
