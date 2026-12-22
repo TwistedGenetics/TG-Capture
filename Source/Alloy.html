@@ -1767,12 +1767,14 @@ const CHORD13=(()=>{
  }
  // Puts a progression into the editor, either with its saved layout or on the layout in use now.
  // On the current layout, keys chosen by hand stay with their position: the second chord keeps the second chord's keys.
+ // Root range and Across keys sample only the selected chord, so there the selection is part of the layout too.
+ const single=c=>c.set.mapping>4;
  function place(c,item,saved){
   const rows=structuredClone(item.rows);
   if(saved)return {...c,name:item.name,rows,sel:item.layout.sel,set:{...c.set,...item.layout.set}};
-  return {...c,name:item.name,rows:rows.map((r,i)=>({...r,keys:{...(c.rows[i]?.keys||{})}})),sel:0}
+  return {...c,name:item.name,rows:rows.map((r,i)=>({...r,keys:{...(c.rows[i]?.keys||{})}})),sel:single(c)&&rows[c.sel]?c.sel:0}
  }
- const sameKeys=(a,b)=>JSON.stringify([layoutOf({...a,sel:0}),a.rows.map(r=>r.keys)])===JSON.stringify([layoutOf({...b,sel:0}),b.rows.map(r=>r.keys)]);
+ const sameKeys=(a,b)=>{const key=c=>JSON.stringify([layoutOf({...c,sel:single(c)?c.sel:0}),c.rows.map(r=>r.keys)]);return key(a)===key(b)};
  const save=c=>({...c,rows:c.rows.map(r=>({...r,notes:voicing(r)}))});
  // Starter progressions from the approved study. The full library is checkpoint 4.
  const seeds=[['Bristol Mist','Atmospheric Jungle','62m9 58maj7 53maj7 60add9'],['Midnight Transmission','Jungle','60m9 56maj7 53m9 557sus4'],['Forgotten Satellites','Jungle','57m11 53maj9 52m7 556'],['Blue Horizon','Jungle','52m9 48maj9 55maj7 50add9'],
@@ -1958,7 +1960,7 @@ const CHORD13=(()=>{
  function checked(p){
   if(!checking||p.seq!==checking.id)return;const {x}=checking;checking=null;if(busy()||!shown())return;if(!p.ok)return refuse(x,p.error.message);
   const t=p.keys.map(k=>k.trigger),n=t.length;
-  modal8('Load '+x.name+'?','It was saved with its own keys: '+K.mappings[x.layout.set.mapping]+' mapping, '+(n===1?'1 key':n+' keys')+' from '+nm(Math.min(...t))+' to '+nm(Math.max(...t))+'. Saved keys also bring back its octave, pass and transpose settings.',
+  modal8('Load '+x.name+'?','It was saved with its own keys: '+K.mappings[x.layout.set.mapping]+' mapping'+(x.layout.set.mapping>4?' of chord '+(x.layout.sel+1)+', '+K.pretty(K.chordName(x.rows[x.layout.sel])):'')+', '+(n===1?'1 key':n+' keys')+' from '+nm(Math.min(...t))+' to '+nm(Math.max(...t))+'. Saved keys also bring back its octave, pass and transpose settings.',
    [['Cancel'],['Use saved keys',()=>put(x,true)],['Keep current mapping',()=>put(x,false)]])
  }
  const refuse=(x,why)=>modal8('The saved keys of '+x.name+' cannot be used',why+' The chords themselves are fine.',[['Cancel'],['Load with current mapping',()=>put(x,false)]]);

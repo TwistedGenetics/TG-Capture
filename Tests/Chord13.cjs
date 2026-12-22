@@ -65,4 +65,13 @@ for(const x of [null,1,'x',[],{},{v:2,rows:[]},{v:1},{v:1,rows:'x'},{v:1,rows:[]
  for(const k of Object.keys(file().layout.set))for(const bad of [undefined,null,'1',1.5,9999,-9999])damage(d=>{d.layout.set[k]=bad});
  for(const bad of [-1,4,'0',null])damage(d=>{d.layout.sel=bad});for(const m of [0,4])ok(damage(d=>{d.layout.set.mapping=m;d.rows.splice(1,0,{type:'broken'})}).includes('damaged'));
  for(const [i,m] of K.mappings.entries()){const c={...mist,set:{...mist.set,mapping:i,passes:i>4?1:3},rows:mist.rows.map((r,j)=>i===4?{...r,keys:{0:j,1:20+j,2:40+j}}:r)},d=JSON.parse(JSON.stringify(K.progression(c)));eq(K.request(K.place(now,item(d),true)).chord,K.request(c).chord,m)}}
+// Review 3b: Root range and Across keys sample only the selected chord, so there the selection is part of the layout.
+{const at=(mapping,sel,rows=mist.rows)=>({...mist,rows,sel,set:{...mist.set,mapping,passes:1}}),item=c=>{const d=JSON.parse(JSON.stringify(K.progression(c))),rows=K.load({v:1,rows:d.rows}).rows;return {name:c.name,rows,layout:K.readLayout(d,rows)}},sent=c=>K.request(c).chord.rows.map(r=>r.name);
+ for(const m of [0,1,2,3,4,5,6])for(let saved=0;saved<4;saved++)for(let now=0;now<4;now++){
+  const x=item(at(m,saved)),c=at(m,now),a=K.place(c,x,true),b=K.place(c,x,false),one=m>4;
+  eq(K.sameKeys(a,b),!one||saved===now,K.mappings[m]+' '+saved+' '+now);
+  ok(!K.sameKeys(a,b)||same(K.request(a),K.request(b))); // "same" always means the same capture
+  if(one){eq(sent(a),[K.chordName(mist.rows[saved])]);eq(sent(b),[K.chordName(mist.rows[now])])}}
+ eq([K.sameKeys(at(5,2),at(5,0)),K.sameKeys(at(6,2),at(6,0)),K.sameKeys(at(0,2),at(0,0)),K.sameKeys(at(5,2),at(6,2))],[false,false,true,false]); // Fmaj7 against Dm9
+ eq(sent(K.place(at(5,3),item(at(0,0,mist.rows.slice(0,2))),false)),['Dm9'])} // a shorter progression has no fourth chord, so its first is used
 console.log('Chord editor logic passed '+checks+' checks: voicings, study parity, learning, voice leading, generators, search, saved state and saved keys');
