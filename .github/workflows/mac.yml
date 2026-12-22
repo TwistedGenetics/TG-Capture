@@ -1,8 +1,8 @@
 name: TG Capture Mac
-run-name: TG Capture J12d · ${{ github.ref_name }}
+run-name: TG Capture J13 · ${{ github.ref_name }}
 on:
   push:
-    branches: ['build/j12d-presets-2ac8807']
+    branches: ['build/j13-chords-badf9ac']
 concurrency:
   group: tg-capture-au
   cancel-in-progress: false
@@ -10,19 +10,29 @@ permissions:
   contents: read
 jobs:
   mac:
-    if: github.event.before == '2ac880721581f030aa64d09cedf42af8b531c933'
+    if: github.event.before == 'badf9ac3b51ed5343bb9fad60b8ae4319a741176'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Confirm the source is the reviewed commit
+        run: |
+          approved=badf9ac3b51ed5343bb9fad60b8ae4319a741176
+          test "$(git rev-parse HEAD^)" = "$approved"
+          git diff --exit-code "$approved" HEAD -- Source CMakeLists.txt Library J12Live Live J09Bridge
+          echo "Built by commit $(git rev-parse HEAD). Plug-in source is identical to $approved."
+          git diff --stat "$approved" HEAD
+          sw_vers
+          xcodebuild -version
       - name: Build and test sampler engine
         run: |
           cmake -S . -B unit -DENGINE_ONLY=ON -DCMAKE_BUILD_TYPE=Release
           cmake --build unit --parallel 3
           ctest --test-dir unit --output-on-failure
-      - name: Waveform resize regression
+      - name: Editor, library and Live script regressions
         run: |
           node Tests/WaveformResize.js
           node Tests/ScreenRecall.js
@@ -35,6 +45,9 @@ jobs:
           node Tests/LiveFocus.cjs
           node Tests/Routes10.cjs
           node Tests/Dialog10.cjs
+          node Tests/Chord13.cjs
+          node Tests/Library13.cjs
+          node docs/j13/check.cjs
           python3 J12Live/test12.py
       - name: Build JUCE AU
         run: |
@@ -47,7 +60,7 @@ jobs:
           mkdir -p package/Live/TG_Capture
           cp J12Live/TG_Capture/__init__.py package/Live/TG_Capture/
           cp J12Live/*.txt package/Live/
-          echo "TG Capture J12d 0.2.19 Apple Silicon AU. Quit Live and back up your previous component, then install TG Capture.component in ~/Library/Audio/Plug-Ins/Components. See Live/Start Here.txt for setup." > package/Readme.txt
+          echo "TG Capture J13 0.2.20 Apple Silicon AU. Quit Live and back up your previous component, then install TG Capture.component in ~/Library/Audio/Plug-Ins/Components. See Live/Start Here.txt for setup." > package/Readme.txt
           for item in "AU/TG Capture.component"; do
             bundle="build/TGCapture_artefacts/Release/$item"
             lipo "$bundle/Contents/MacOS/TG Capture" -verify_arch arm64
@@ -57,26 +70,45 @@ jobs:
           done
 
       - name: Validate AU and open editor twice in disposable Mac host
-        timeout-minutes: 3
+        timeout-minutes: 6
         run: |
           bash Tests/validate.sh
           grep -Fq "AU class-info round trip completed" "$RUNNER_TEMP/tg-editor-test.txt"
           grep -Fq "native waveform and keyboard WAV drops passed" "$RUNNER_TEMP/tg-editor-test.txt"
-          ditto -c -k --keepParent package TG-Capture-J12d-AU-arm64.zip
-      - name: Editor evidence
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "package/TG Capture.component/Contents/Info.plist"
+          shasum -a 256 "package/TG Capture.component/Contents/MacOS/TG Capture"
+          ditto -c -k --keepParent package TG-Capture-J13-AU-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TG-Capture-J13-AU-macOS
+          path: TG-Capture-J13-AU-arm64.zip
+          if-no-files-found: error
+          retention-days: 30
+      # Extra evidence, after the AU is safe. A failure here is reported and does not undo the build.
+      - name: J12d projects, CoreMIDI chord sampling, cancellation and layout in the real AU
+        id: j13
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          set -o pipefail
+          xcrun clang++ -std=c++17 -fobjc-arc Tests/MacJ13.mm -framework WebKit -framework Cocoa -framework AudioUnit -framework AudioToolbox -framework CoreMIDI -o "$RUNNER_TEMP/macJ13"
+          "$RUNNER_TEMP/macJ13" Tests/fixtures/j12d Tests/mac13.js 2>&1 | tee "$RUNNER_TEMP/tg-j13-test.txt"
+      - name: Collect evidence
+        if: always()
+        run: |
+          mkdir -p evidence
+          cp "$RUNNER_TEMP"/tg-*.txt evidence/ 2>/dev/null || true
+          cp screens/*.png evidence/ 2>/dev/null || true
+      - name: Keep an unvalidated copy only if something failed
+        if: failure()
+        run: |
+          mkdir -p evidence
+          if [ -d package ]; then ditto -c -k --keepParent package evidence/UNVALIDATED-do-not-install.zip; fi
+      - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: J12d-Screens
-          path: screens/*.png
+          name: J13-Evidence
+          path: evidence
           if-no-files-found: warn
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        with:
-          name: TG-Capture-J12d-AU-macOS
-          path: TG-Capture-J12d-AU-arm64.zip
-          if-no-files-found: error
-          retention-days: 7
-
-
-
+          retention-days: 30
