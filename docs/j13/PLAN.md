@@ -1,8 +1,9 @@
-# J13 checkpoint 1 · planner and integration note
+# J13 · planner, sampler integration and review notes
 
 Base: `b6140d67306d40321583886e5c13e9efd7e550dc` (J12d 0.2.19), through handoff `f57d2875ff56a1038798e76455380a7885e12f09`.
 
-Checkpoint 1 adds five files: `Source/ChordPlan.h`, `Source/BankSwap.h`, a test for each, and this note. Nothing in the plug-in includes them. No runtime, build or workflow file has changed, so J12d behaves exactly as before.
+- **Checkpoint 1** (reviewed): the chord planner, `BankSwap`, their tests and the first version of this note.
+- **Checkpoint 2** (this version): chord capture inside the existing sampler. No button or menu reaches it yet, because the editor is checkpoint 3.
 
 ## What the planner does
 
@@ -22,7 +23,7 @@ Checkpoint 1 adds five files: `Source/ChordPlan.h`, `Source/BankSwap.h`, a test 
 - **Consecutive** and **original root** still accept any free key as an override. The review did not restrict them.
 - **Inversion** must be from 0 to one less than the number of notes in that chord. A slash bass counts as a note, because the planner cannot tell it from a chord tone.
 
-The chord generator, voice leading, Learn, filenames and timed MIDI events are not part of this checkpoint.
+The chord generator, voice leading and Learn belong to checkpoint 3.
 
 ## Current paths in J12d
 
@@ -42,63 +43,79 @@ The chord generator, voice leading, Learn, filenames and timed MIDI events are n
 
 Every use of the single note, all in `AutoSampler.h`: `sounding`, `startNote`, `noteOff`, the test note, recording status, WAV filename, `schedule`, `accepted`, and `root`/`low`/`high` in `commitBank`.
 
-## Proposed integration for checkpoint 2
+The table describes J12d. The Notes path still works this way.
 
-**Keep one sampler and add a parallel list of chord sends.** For a chord bank, each take still becomes a normal `tg::Step`, with `note` set to the *trigger*. `schedule`, `accepted`, zone mapping, retry, skip and pause then keep working as they do now. A second immutable list holds what to send for each take. If that list is empty, the original Notes code runs.
+## How chord capture works (checkpoint 2)
 
-Only these points need a chord branch:
+There is still one sampler. `startChordBank` builds a plan and fills the normal `schedule`, where each step's `note` is the *trigger*. A second list, `chordPlan`, holds the notes to send. When `chordPlan` is empty, the original Notes code runs.
 
-1. `startBank`: build the chord plan, check free space, show the planner's error, and allow a confirmed replacement.
-2. Note on and off: use the new note queue instead of `sounding`.
-3. Hold, tail and watchdog: read them from the row instead of `recipe`.
-4. Status and filename: progression, pass, chord, trigger and velocity.
-5. `commitBank`: install through `BankSwap`, write `pitch` when compensation is on, and base the auto-loop end on the row's hold and tail.
-
-**Note queue (`Source/NoteQueue.h`).** Portable and tested with a fake port and clock. It has a fixed 16-note table for one port and channel, produces strummed note-ons and a common note-off, and cancels by dropping unsent notes, then releasing only the notes it sent.
-
-**Strum timing.** The 50 Hz timer cannot time an 8 ms strum. The preferred route is JUCE's `MidiOutput` background thread. The cancel order must be: stop and join the thread, clear pending messages, then send note-offs for every note that may have been sent. Two points need checking against the pinned JUCE 8.0.10 source, which I could not download here: whether late messages are dropped, and whether the virtual port behaves the same way. If either is a problem, use a high-resolution timer that owns the queue.
-
-**Capture before note-on.** J12d arms the recorder and then sends the note straight away, so the note can leave before the first audio block is recorded. The chord path should wait until `rec.length > 0` before its first note-on. The Notes path stays as it is.
-
-**Replacing a bank.** Chord capture must not use J12d's discard-first route. `Source/BankSwap.h` holds the replacement logic:
-
-1. Starting over a loaded instrument needs explicit confirmation.
-2. The old instrument stays loaded while takes are written to new files. The chord path reports each finished take to `BankSwap`.
-3. Cancel, recording failure, disk error, lost route and teardown only drop the list of new takes. The old instrument is not touched, and no WAV is deleted.
-4. When every take is recorded or explicitly skipped, each WAV is read back. Its length, rate, channels and content are checked.
-5. The new samples and mapping are built separately. Running out of memory here also leaves the old instrument alone.
-6. One swap under the audio lock installs the new bank. The old one is freed after the lock is released.
-7. If a project or preset was recalled during the run, the swap is refused, so the recalled instrument wins.
-
-The wiring needs a counter that changes whenever the instrument changes. The existing `revision` is not enough, because dropping or relinking a mapped sample does not change it. The swap must cover everything J12d's discard clears: main sample, slices, edits, zones and the model fields that go with them. The new model values should be prepared before taking the lock.
-
-The Notes path keeps its current behaviour, since J12d must not change. The editor route into chord capture that skips `clearBank` belongs in checkpoint 3. Until it exists, a user cannot reach this path with a bank loaded.
-
-**State.** Add one versioned `chordCapture` object to the model. Older projects do not have it and open in Notes. Device names stay out of it. This is only wired up in checkpoint 3.
-
-### Files expected in checkpoint 2
-
-| File | Change |
+| File | Role |
 |---|---|
-| `Source/NoteQueue.h`, `Tests/NoteQueue.cpp` | New |
-| `Source/ChordRun.h`, `Tests/ChordRun.cpp` | New. Portable take sequence and mapping, tested with a mock port, recorder and disk |
-| `Source/AutoSampler.h` | The five chord branches above |
-| `Source/BankSwap.h` | Only if the wiring shows a need |
-| `Source/Plugin.cpp` | Includes, the instrument change counter, and flushing owned notes on teardown |
-| `CMakeLists.txt` | Add portable tests only. Version, IDs and AU target unchanged |
+| `Source/ChordRun.h` | New. Reads and checks the request, runs one chord take, saves it, installs the bank |
+| `Source/NoteQueue.h` | New. Portable. Strummed note-ons, one shared note-off, and cancellation |
+| `Source/BankSwap.h` | Now used by `ChordRun.h` |
+| `Source/AutoSampler.h` | Small chord branches. Opening the output and building a zone row became shared functions |
+| `Source/Plugin.cpp` | Includes, teardown, a counter for instrument changes. The field-clearing part of discard became a shared function |
+| `Source/Actions.h` | One line: dropping a sample on a key advances that counter |
+| `CMakeLists.txt` | Three portable tests added. Version, IDs and AU target unchanged |
 
-Editor files, `Alloy.html`, `ProjectState.h`, `SampleArchive.h`, `J12Live` and workflows should not change in checkpoint 2.
+**One take**
+
+1. Start recording, then wait until audio is really arriving.
+2. Send the notes. The recording before the first note is left out of the saved file.
+3. Release every note at the end of the hold.
+4. Wait for the exact number of tail samples, so every take has the planned length.
+5. Write to a temporary `.part` file, read it back, then rename it to `.wav`. An unfinished file is removed. Finished WAVs are never deleted or overwritten.
+
+**MIDI timing.** Checkpoint 1 left JUCE's MIDI thread to be checked. In JUCE 8.0.10, `MidiOutput::run()` silently drops any message more than 200 ms late, including note-offs. Chords therefore use a 1 ms `HighResolutionTimer` and our own queue. A note is marked as owned before it is sent, so it always gets a note-off. Stopping joins the timer first, then sends the note-offs. If a note-on is more than 25 ms late, the take is not kept and the run pauses. No sustain, all-notes-off or reset messages are ever sent.
+
+**What happens when something goes wrong**
+
+| Event | Result | Loaded instrument |
+|---|---|---|
+| Cancel, editor closed, plug-in removed | Notes released, run ends | Unchanged |
+| Live route lost | Notes released, run ends | Unchanged |
+| MIDI port unplugged | Run pauses. Retry or skip reopens the port and repeats the note-offs for that chord | Unchanged |
+| Audio restarted by the host | Notes released, run pauses for retry | Unchanged |
+| Audio stops arriving, or the audio device disconnects | Notes released, run ends | Unchanged |
+| Silence, clipping, late MIDI | Run pauses for retry or skip | Unchanged |
+| Disk full, write error, folder missing | Run ends. Finished WAVs stay | Unchanged |
+| A WAV is missing or damaged at the final check | New bank refused. WAVs stay | Unchanged |
+| Another project, preset or sample is loaded | Run ends | The one just loaded wins |
+
+**Request format.** Same fields as the Notes sampler, plus `replace` and a `chord` object with `rows` and the planner settings. Wrong types are refused, not guessed. `mapping` and `direction` are numbers in the order declared in `ChordPlan.h`.
+
+### Differences from the checkpoint 1 proposal
+
+- `ChordRun.h` is not a portable copy of the sequence. JUCE turned out to be readable here, so the real plug-in code is tested directly instead.
+- `Actions.h` was not in the expected file list. It needs its one line so the change counter is complete.
+- An unplugged MIDI port pauses the run rather than ending it, so a long capture is not lost.
+
+## Tests in the real plug-in code
+
+`Tests/Host` compiles the actual `Source/Plugin.cpp` against JUCE 8.0.10 on Linux. Only the outside world is replaced: MIDI ports, clock, high-resolution timer and one simple synth. It builds no AU, installs nothing, and the Mac workflow does not use it.
+
+- `NotesTrace` prints everything observable from the Notes sampler in 14 scenarios. The output for J12d and for this branch must be identical.
+- `ChordHost` runs complete banks through hardware, Live's virtual port and the IAC port, then interrupts them in every way listed above.
+- `ClockHost` uses JUCE's real clock and thread, and stops at random moments.
+
+## Checkpoint 3 outline
+
+- Add the chord request, test, pause, retry, skip and cancel actions to `Editor.h`, and the Progression, Generator and Learn views to `Alloy.html`, inside Capture → Multi Sample. Notes stays the default.
+- Add an editor route into Capture that keeps the loaded bank, with its own confirmation. J12d's "Discard & continue" clears the bank first, so chord capture must not use it.
+- Store progressions in one versioned `chordCapture` object. Older projects do not have it and open in Notes. Device names stay out of it.
+- Expected files: `Alloy.html`, `Editor.h`, `Plugin.cpp` (state only), new editor tests. `ProjectState.h`, `SampleArchive.h`, `J12Live` and workflows should not change.
 
 ## Risks
 
-1. **Stuck notes.** A chord multiplies the cost of a missed note-off. The cancel race above needs the most careful review.
-2. **Disconnected hardware.** J12d does not detect a MIDI port that disappears. The note-offs cannot arrive, and the run ends only through silence or timeout.
-3. **Disk full.** J12d checks the WAV write result but not the final flush. A nearly full disk could leave a short file counted as good. `BankSwap` catches this for chord takes by checking each file's length before the swap.
-4. **Real time and size exceed the estimate.** Phases advance on timer ticks, so each take runs slightly long. The planner reports nominal figures: 234 s for Bristol Mist. The free-space check needs a margin.
-5. **Memory.** Samples are held as stereo float. 384 takes of 6 s at 48 kHz is about 844 MiB. Very long banks can pass the host's 2 GB state limit, where J12d falls back to saving file links only. `memoryBytes` is there so the editor can warn first. While a replacement is being built, the old and new banks are both in memory.
+1. **Not yet proven on a Mac.** The Linux tests use the real sampler code with fake MIDI and audio. CoreMIDI, Live, hardware, AU validation and the editor are unverified.
+2. **Port checks.** While a chord run is active, the MIDI port list is read four times a second on the message thread. This should be cheap in CoreMIDI, but needs measuring. A port unplugged and replugged within 250 ms may go unnoticed. If a synth is unplugged mid-chord and the run is then cancelled, its notes can only be stopped on the synth itself.
+3. **Final check on long banks.** Reading back every WAV happens on the message thread, as J12d already does. A large bank will freeze the editor briefly.
+4. **Real time exceeds the estimate.** Takes have their exact planned length, but each one adds a few timer ticks. The planner reports nominal time: 234 s for Bristol Mist.
+5. **Memory.** Samples are held as stereo float. 384 takes of 6 s at 48 kHz is about 844 MiB. The old and new banks are both in memory during the swap. Very long banks can pass the host's 2 GB state limit, where J12d saves file links only.
 6. **Playback transpose.** The global transpose and pitch bend still move a finished bank. It plays at unity only when they are at zero, as in J12d.
 7. **Bleed.** Zero tail or zero gap is legal, so one chord's release can reach the next take. Consider a warning in the editor.
-8. **`AutoSampler.h` needs JUCE.** Its edits cannot be compiled or run in this Linux setup. The portable tests cover the logic, not the wiring. The wiring stays unproven until an approved Mac build.
+8. **Existing J12d behaviour, left alone.** In the Notes sampler, loading a project during a run is not detected, an unplugged MIDI port is not detected, and a nearly full disk may leave a short file. Fixing these would change J12d, so they need a separate decision.
 
 ## Decisions for review
 
@@ -110,19 +127,31 @@ Editor files, `Alloy.html`, `ProjectState.h`, `SampleArchive.h`, `J12Live` and w
 6. **Skipped takes** count as resolved, as in J12d, so a bank with skips can replace a complete one. If every take is skipped, the old bank stays.
 7. **Note names** use sharps, matching J12d filenames. The study shows some flats. MIDI numbers are what is stored.
 
-Settled by review 1: a new bank never destroys the old one before it is complete and checked.
+8. **What a chord bank replaces.** It replaces the whole instrument: mapped zones, slices, and the main sample with its edits. The Notes sampler leaves a main sample in place. Confirmation is required if any of these is loaded.
+
+Settled by review: a new bank never destroys the old one before it is complete and checked.
 
 ## Running the checks
 
 ```
 tmp=$(mktemp -d)
-c++ -std=c++17 -O2 Tests/ChordPlan.cpp -o "$tmp/ChordPlanTests" && "$tmp/ChordPlanTests"
-c++ -std=c++17 -O2 Tests/BankSwap.cpp -o "$tmp/BankSwapTests" && "$tmp/BankSwapTests"
 cmake -S . -B "$tmp/unit" -DENGINE_ONLY=ON && cmake --build "$tmp/unit" && ctest --test-dir "$tmp/unit" --output-on-failure
 node docs/j13/check.cjs
 python3 J12Live/test12.py
 ```
 
+Plug-in tests on Linux, with JUCE 8.0.10 checked out and its usual GTK, WebKitGTK and ALSA packages installed. Three programs each compile JUCE, so allow about 10 minutes.
+
+```
+cmake -S Tests/Host -B "$tmp/host" -DJUCE_DIR=/path/to/JUCE -DCMAKE_BUILD_TYPE=Release && cmake --build "$tmp/host"
+"$tmp/host/ChordHost_artefacts/Release/ChordHost"
+"$tmp/host/ClockHost_artefacts/Release/ClockHost"
+
+mkdir "$tmp/j12d" && git archive b6140d6 Source | tar x -C "$tmp/j12d"
+cmake -S Tests/Host -B "$tmp/old" -DJUCE_DIR=/path/to/JUCE -DTG_SOURCE="$tmp/j12d/Source" -DCMAKE_BUILD_TYPE=Release && cmake --build "$tmp/old"
+diff <("$tmp/old/NotesTrace_artefacts/Release/NotesTrace") <("$tmp/host/NotesTrace_artefacts/Release/NotesTrace")
+```
+
 The JavaScript regression commands are listed in `.github/workflows/mac.yml`.
 
-To roll back, delete the five new files. Nothing depends on them.
+To roll back checkpoint 2, revert its commit. Checkpoint 1's files stand alone.

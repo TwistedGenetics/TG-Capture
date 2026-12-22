@@ -1,0 +1,286 @@
+// Chord capture inside the real plug-in, with fake ports, clock and synth from HostRig.h.
+#include "HostRig.h"
+#include <csignal>
+#include <sys/resource.h>
+static int checks=0;
+#define CHECK(x) do{++checks;if(!(x)){std::cerr<<"FAILED line "<<__LINE__<<": " #x "\n";std::exit(1);}}while(0)
+using P=Instrument;
+
+// Bristol Mist with short times: hold .2, tail .1, gap .05, strum 8 ms.
+static var request(String port="synth",int passes=1,bool replace=true){
+ auto a=JSON::parse(R"({"title":"Bristol Mist","channel":3,"levels":[32,80,127],"gap":0.05,"norm":0,"trim":false,"loop":false,
+  "chord":{"interval":12,"firstTrigger":48,"rows":[
+  {"name":"Dm9","root":62,"notes":[62,65,69,72,76],"hold":0.2,"tail":0.1,"strum":8},
+  {"name":"Bbmaj7","root":58,"notes":[58,62,65,69],"hold":0.2,"tail":0.1,"strum":8},
+  {"name":"Fmaj7","root":53,"notes":[53,57,60,64],"hold":0.2,"tail":0.1,"strum":8},
+  {"name":"Cadd9","root":60,"notes":[60,64,67,74],"hold":0.2,"tail":0.1,"strum":8}]}})");
+ a.getDynamicObject()->setProperty("port",port);a.getDynamicObject()->setProperty("replace",replace);
+ a["chord"].getDynamicObject()->setProperty("passes",passes);return a;
+}
+static void put(var o,const char* k,var v){o.getDynamicObject()->setProperty(k,v);}
+static const std::vector<std::vector<int>> bristol={{62,65,69,72,76},{58,62,65,69},{53,57,60,64},{60,64,67,74},
+ {74,77,81,84,88},{70,74,77,81},{65,69,72,76},{72,76,79,86},{86,89,93,96,100},{82,86,89,93},{77,81,84,88},{84,88,91,98}};
+
+static void live(Rig& r,String route){
+ r.p->virtual12=TestMidiOutput::createNewDevice("TG Capture J12");r.p->midiRoute12=route;r.p->directRevision=5;
+ r.p->liveDispatch=[](var){};
+}
+// Every note-on has exactly one later note-off on the same port and channel. No doubled notes.
+static void balanced(){
+ std::map<std::string,int> held;
+ for(auto& m:world.log){auto& h=held[m.port+" "+std::to_string(m.channel)+" "+std::to_string(m.note)];if(m.velocity){CHECK(h==0);h=1;}else h=0;}
+ for(auto& h:held)CHECK(h.second==0);
+ CHECK(world.other.empty()); // no all-notes-off or controllers sent to anyone
+}
+static int ons(){int n=0;for(auto& m:world.log)n+=m.velocity>0;return n;}
+
+// Everything about the loaded instrument: samples, mapping, model, engine regions and WAV files.
+struct Snapshot {
+ String text;std::map<String,int64> files;
+ static int64 hash(const void* d,size_t n){return int64(tg::archive::hash(static_cast<const uint8_t*>(d),n));}
+ explicit Snapshot(Rig& r){
+  auto m=r.p->model.clone();
+  for(auto k:{"autoBusy","status","history","historyIndex","engineBypassed","inputMonitoring"})m.getDynamicObject()->removeProperty(k);
+  text=JSON::toString(m,true);
+  auto add=[&](const tg::Sample& s){text<<"|"<<s.size()<<" "<<s.rate<<" "<<hash(s.left.data(),4*s.left.size())<<" "<<hash(s.right.data(),4*s.right.size());};
+  add(r.p->engine.wave);add(r.p->originalMain);for(auto& z:r.p->engine.zones)add(z);
+  for(int i=0;i<r.p->engine.nr;++i){auto& q=r.p->engine.regions[size_t(i)];text<<"/"<<q.zone<<" "<<q.low<<" "<<q.high<<" "<<q.root<<" "<<q.vmin<<" "<<q.vmax<<" "<<q.a<<" "<<q.b<<" "<<q.tune<<" "<<q.gain;}
+  text<<r.p->source.getFullPathName();
+  for(auto& f:r.dir.findChildFiles(File::findFiles,true)){MemoryBlock b;f.loadFileAsData(b);files[f.getFullPathName()]=hash(b.getData(),b.getSize());}
+ }
+};
+static void intact(Rig& r,const Snapshot& before){
+ const Snapshot now(r);CHECK(now.text==before.text);
+ for(auto& f:before.files){CHECK(now.files.count(f.first)==1);CHECK(now.files.at(f.first)==f.second);} // earlier files untouched
+ CHECK(r.dir.findChildFiles(File::findFiles,true,"*.part").isEmpty());
+}
+// A finished run that failed: released, idle, and the port given back.
+static void stopped(Rig& r){
+ CHECK(r.p->phase==P::inactive&&!bool(r.p->model["autoBusy"]));CHECK(!r.p->chordPlan&&!r.p->port&&r.p->chordOut==nullptr);
+ CHECK(r.p->bankSwap.state()==tg::BankSwap::State::idle&&TestHiRes::running.empty());CHECK(r.p->rec.mode==tg::Recorder::idle);
+ CHECK(world.sounding()==0);balanced();
+ const auto size=world.log.size();r.run(400);CHECK(world.log.size()==size); // nothing arrives late
+}
+static bool plays(Rig& r,int note,int velocity,int zone){
+ r.p->engine.reset();r.p->engine.on(note,float(velocity)/127.f);
+ const auto& v=r.p->engine.voices[0];const bool ok=v.note==note&&v.region.zone==zone&&std::abs(v.speed-1)<1e-12&&r.p->engine.voices[1].note<0;
+ r.p->engine.reset();return ok;
+}
+// The old instrument: six notes sampled by the existing Notes path, then back on the Capture page.
+// Checkpoint 3 supplies the editor route that gets here without clearing the bank.
+static void oldBank(Rig& r){
+ auto a=JSON::parse(R"({"title":"Old","port":"synth","channel":1,"low":36,"high":48,"step":6,"levels":[40,110],"hold":0.1,"tail":0,"gap":0,"norm":0,"trim":false,"loop":false})");
+ r.p->startBank(a,false);r.finish();CHECK(r.p->status=="Auto Sampler complete"&&r.p->model["zones"].size()==6);CHECK(plays(r,48,127,5));
+ r.p->set("editorTab","capture");r.p->configure();CHECK(r.p->capturePage);world.log.clear();r.run(100);
+}
+// The level of one pitch in a recorded take.
+static double level(const tg::Sample& s,int note){
+ const double w=MathConstants<double>::twoPi*440*std::exp2((note-69)/12.)/s.rate;double a=0,b=0;const int from=4800,to=9600;
+ for(int i=from;i<to;++i){a+=s.left[size_t(i)]*std::cos(w*i);b+=s.left[size_t(i)]*std::sin(w*i);}
+ return 2*std::sqrt(a*a+b*b)/(to-from);
+}
+static String name(int take){
+ static const char* chords[]={"Dm9","Bbmaj7","Fmaj7","Cadd9"};static const char* v[]={"032","080","127"};const int k=take/3;
+ return "Bristol Mist P"+String(k/4+1)+" 0"+String(k%4+1)+" "+chords[k%4]+" "+String(MidiMessage::getMidiNoteName(48+k,true,true,3))+" V"+v[take%3]+".wav";
+}
+
+// One full run on each kind of output.
+static void complete(const char* route){
+ Rig r;oldBank(r);const bool isLive=String(route)!="synth";std::vector<int> releases;
+ if(isLive){live(r,route);r.p->liveDispatch=[&](var q){CHECK(q["op"].toString()=="release");releases.push_back(world.sounding());};}
+ const Snapshot before(r);const auto oldFiles=before.files;
+ r.p->startChordBank(request(isLive?"@live11":"synth",3),false);CHECK(r.p->phase==P::waiting);
+ // The old bank stays loaded until the very last take is saved.
+ CHECK(r.until([&]{return r.p->stepIndex==36;}));CHECK(r.p->phase==P::waiting);intact(r,before);
+ CHECK(r.finish(200));CHECK(r.p->status=="Chord bank complete");
+
+ const String port=isLive?String(route)=="iac"?"IAC Driver (TG Capture)":"virtual":"synth";
+ size_t at=0;double lastOff=0;
+ for(int take=0;take<36;++take){
+  const auto& notes=bristol[size_t(take/3)];const int velocity=take%3==0?32:take%3==1?80:127;const double start=world.log[at].at;
+  CHECK(start>lastOff+100); // tail and gap are respected
+  for(size_t i=0;i<notes.size();++i){auto& m=world.log[at++];CHECK(m.note==notes[i]&&m.velocity==velocity&&m.channel==3&&String(m.port)==port);CHECK(m.at==start+8*double(i));}
+  for(size_t i=0;i<notes.size();++i){auto& m=world.log[at++];CHECK(m.note==notes[i]&&m.velocity==0&&m.channel==3&&String(m.port)==port&&m.at==start+200);lastOff=m.at;}
+ }
+ CHECK(at==world.log.size());balanced();
+ CHECK(releases==(isLive?std::vector<int>{0}:std::vector<int>{})); // Live is released once, after the notes
+
+ auto z=r.p->model["zones"];CHECK(z.size()==36&&bool(r.p->model["zoneOn"])&&!bool(r.p->model["sliceOn"])&&r.p->model["editorTab"]=="map"&&!r.p->capturePage);
+ CHECK(r.p->engine.nr==36&&r.p->engine.zones[36].size()==0&&r.p->engine.wave.size()==0);
+ for(int i=0;i<36;++i){
+  auto& s=r.p->engine.zones[size_t(i)];CHECK(z[i]["name"].toString()==name(i));CHECK(File(z[i]["path"].toString()).existsAsFile());
+  CHECK(int(z[i]["root"])==48+i/3&&int(z[i]["low"])==48+i/3&&int(z[i]["high"])==48+i/3);CHECK(s.size()==14400&&s.rate==48000);
+  float early=0;for(int n=0;n<960;++n)early=jmax(early,std::abs(s.left[size_t(n)]));CHECK(early>.001f); // no long silence at the front
+  // The audio is this chord, at this velocity, and not the chord before it.
+  const double want=(i%3==0?32:i%3==1?80:127)/127.*.1;
+  for(int n:bristol[size_t(i/3)])CHECK(std::abs(level(s,n)-want)<want*.12);
+  if(i>=3)for(int n:bristol[size_t(i/3-1)]){bool near=false;for(int m:bristol[size_t(i/3)])near|=std::abs(m-n)<3;if(!near)CHECK(level(s,n)<want*.12);}
+  CHECK(plays(r,48+i/3,i%3==0?56:i%3==1?57:104,i));
+ }
+ CHECK(!plays(r,60,100,0));
+ for(auto& f:oldFiles)CHECK(File(f.first).existsAsFile()); // old WAVs are still on disk
+ CHECK(!r.p->port&&!r.p->chordPlan&&world.open==(isLive?1:0));
+ // Save, reload and carry on with the ordinary Notes sampler.
+ MemoryBlock state;r.p->getStateInformation(state);
+ {const auto keep=world;Rig q;q.p->setStateInformation(state.getData(),int(state.getSize()));CHECK(q.p->model["zones"].size()==36&&plays(q,59,127,35)&&q.p->engine.zones[35].left==r.p->engine.zones[35].left);world=keep;}
+ auto preset=r.dir.getChildFile("bank.tgcap");CHECK(r.p->instrumentFile(preset,true,false)&&r.p->instrumentFile(preset,false,false)&&plays(r,52,80,13));
+ {const ScopedLock lock(r.p->getCallbackLock());r.p->discardInstrument("capture");}
+ world.log.clear();auto notes=JSON::parse(R"({"title":"After","port":"synth","channel":1,"low":40,"high":40,"step":1,"levels":[90],"hold":0.1,"tail":0,"gap":0,"norm":0,"trim":false,"loop":false})");
+ r.p->startBank(notes,false);r.finish();CHECK(r.p->status=="Auto Sampler complete"&&r.p->model["zones"].size()==1);balanced();CHECK(ons()==1);
+}
+
+// Interrupt at every millisecond of a take: arming, strum, hold, note-off, tail, save and gap.
+static void interrupted(){
+ enum Way{cancel,editorClosed,routeLost,projectLoaded,destroyed,panicOnSecond};
+ for(int way=cancel;way<=panicOnSecond;++way){
+  Rig r;oldBank(r);const bool isLive=way==routeLost;if(isLive)live(r,"virtual");
+  MemoryBlock other;{Rig q;q.p->set("prefix","Other");q.p->getStateInformation(other);}
+  world.log.clear();world.ports.insert("synth");
+  for(int at=0;at<=420;at+=way==projectLoaded||way==destroyed?3:1){
+   std::unique_ptr<Rig> own;Rig* q=&r;
+   if(way==projectLoaded||way==destroyed){own=std::make_unique<Rig>();oldBank(*own);q=own.get();}
+   world.log.clear();const Snapshot before(*q);
+   q->p->startChordBank(request(isLive?"@live11":"synth"),false);CHECK(q->p->phase==P::waiting);
+   if(way==panicOnSecond){CHECK(q->until([&]{return q->p->stepIndex==1;}));}
+   q->run(at);
+   if(way==cancel||way==panicOnSecond)q->p->autoControl("cancel");
+   if(way==editorClosed)q->p->autoEnd("Auto Sampler stopped when editor closed");
+   if(way==routeLost){++q->p->directRevision;q->run(20);CHECK(q->p->status.startsWith("Live route lost"));}
+   if(way==projectLoaded){
+    q->p->setStateInformation(other.getData(),int(other.getSize()));q->run(20);
+    CHECK(q->p->status.startsWith("Another instrument"));CHECK(q->p->model["prefix"]=="Other"&&q->p->model["zones"].size()==0);stopped(*q);continue; // the recalled project wins
+   }
+   if(way==destroyed){q->p.reset();CHECK(world.sounding()==0&&world.open==0&&TestHiRes::running.empty());balanced();continue;}
+   stopped(*q);intact(*q,before);CHECK(plays(*q,48,127,5));
+  }
+ }
+}
+
+static void unplugged(){
+ for(int at=0;at<=600;at+=7)for(int choice=0;choice<3;++choice){
+  Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);r.run(at);
+  world.ports.erase("synth");CHECK(r.until([&]{return r.p->phase==P::paused;},600));
+  CHECK(r.p->status.startsWith("MIDI output disconnected"));CHECK(TestHiRes::running.empty()&&!r.p->port);intact(r,before);balanced();
+  r.p->autoControl("retry");CHECK(r.p->phase==P::paused&&r.p->status.contains("still disconnected"));r.run(500);CHECK(r.p->phase==P::paused);
+  if(choice==0){r.p->autoControl("cancel");CHECK(r.p->phase==P::inactive);intact(r,before);continue;}
+  world.ports.insert("synth");const int done=r.p->stepIndex;r.p->autoControl(choice==1?"retry":"skip");
+  CHECK(world.sounding()==0); // the synth's hanging notes are released on reconnection
+  CHECK(r.finish());CHECK(r.p->status=="Chord bank complete"&&r.p->model["zones"].size()==(choice==1?12:11));CHECK(world.sounding()==0);
+  if(choice==2)CHECK(int(r.p->model["zones"][done]["vlo"])!=(done%3==0?1:done%3==1?57:104)||int(r.p->model["zones"][done]["root"])!=48+done/3);
+  for(auto& f:before.files)CHECK(File(f.first).existsAsFile());
+ }
+ // The IAC port used for Live can vanish too.
+ Rig r;oldBank(r);live(r,"iac");const Snapshot before(r);r.p->startChordBank(request("@live11"),false);r.run(60);CHECK(world.sounding()>0);
+ world.ports.erase("IAC Driver (TG Capture)");CHECK(r.until([&]{return r.p->phase==P::paused;},600));intact(r,before);
+ for(auto& m:world.log)CHECK(m.port!="virtual"); // never spills onto the other Live port
+ world.ports.insert("IAC Driver (TG Capture)");r.p->autoControl("retry");CHECK(world.sounding()==0);CHECK(r.finish()&&r.p->status=="Chord bank complete");
+ for(auto& m:world.log)CHECK(m.port!="virtual");
+}
+
+static void disk(){
+ std::signal(SIGXFSZ,SIG_IGN);rlimit full{};getrlimit(RLIMIT_FSIZE,&full);
+ // The disk fills part-way through a write, at several sizes, on each take. A 0.3 s take is 86 kB.
+ for(int bad:{0,5,11})for(rlim_t bytes:{rlim_t(0),rlim_t(20),rlim_t(40000),rlim_t(86000)}){
+  Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);CHECK(r.until([&]{return r.p->stepIndex==bad;}));
+  auto low=full;low.rlim_cur=bytes;setrlimit(RLIMIT_FSIZE,&low);const bool ended=r.finish(2000);setrlimit(RLIMIT_FSIZE,&full);
+  CHECK(ended&&r.p->status.startsWith("WAV write failed"));stopped(r);intact(r,before);
+  CHECK(r.dir.getChildFile("Bristol Mist").findChildFiles(File::findFiles,false).size()==bad); // good takes stay, no partial file
+ }
+ // The folder disappears.
+ {Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);r.until([&]{return r.p->stepIndex==2;});r.dir.getChildFile("Bristol Mist").deleteRecursively();
+  r.finish();CHECK(r.p->status.startsWith("WAV write failed"));stopped(r);intact(r,before);}
+ // A finished WAV is lost, cut short or overwritten before the bank is installed.
+ for(int kind=0;kind<4;++kind){
+  Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);CHECK(r.until([&]{return r.p->stepIndex==12;}));
+  auto f=r.dir.getChildFile("Bristol Mist").getChildFile(name(7));CHECK(f.existsAsFile());MemoryBlock b;f.loadFileAsData(b);
+  if(kind==0)f.deleteFile();if(kind==1)f.replaceWithText("not audio");
+  if(kind==2){std::memset(static_cast<char*>(b.getData())+44,0,b.getSize()-44);f.replaceWithData(b.getData(),b.getSize());}
+  if(kind==3)CHECK(r.dir.getChildFile("Old").findChildFiles(File::findFiles,false)[0].copyFileTo(f)); // a different, shorter WAV
+  r.finish();CHECK(r.p->status.startsWith("A recorded WAV failed"));stopped(r);intact(r,before);CHECK(plays(r,36,40,0));
+ }
+ // Existing files are never overwritten: a second run gets new names.
+ {Rig r;r.p->startChordBank(request(),false);r.finish();const Snapshot first(r);
+  r.p->set("editorTab","capture");r.p->configure();r.p->startChordBank(request(),false);r.finish();CHECK(r.p->status=="Chord bank complete");
+  for(auto& f:first.files){MemoryBlock b;File(f.first).loadFileAsData(b);CHECK(Snapshot::hash(b.getData(),b.getSize())==f.second);}
+  CHECK(r.dir.findChildFiles(File::findFiles,true,"*.wav").size()==24);}
+}
+
+static void audio(){
+ // The host stops calling the plug-in.
+ for(int at:{0,30,60,150,230,320}){Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);r.run(at);world.audioRunning=false;r.finish(6000);
+  if(at==0)CHECK(ons()==0); // no note is sent until recording has really started
+  CHECK(r.p->phase==P::inactive&&r.p->status.startsWith("Audio timeout"));stopped(r);intact(r,before);}
+ // The host restarts audio, at the same or a new rate. Retry continues the same run.
+ for(double rate:{48000.,44100.})for(int at=25;at<340;at+=9){
+  Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);r.run(at);if(r.p->phase==P::waiting)continue;
+  r.p->prepareToPlay(rate,480);r.run(20);CHECK(r.p->phase==P::paused&&r.p->status.startsWith("Audio was interrupted"));CHECK(world.sounding()==0);balanced();intact(r,before);
+  if(at%2)continue;
+  r.p->prepareToPlay(48000,480);r.p->autoControl("retry");CHECK(r.finish()&&r.p->status=="Chord bank complete"&&r.p->model["zones"].size()==12);
+ }
+ // Silence, clipping, retry, skip and pause.
+ {Rig r;oldBank(r);const Snapshot before(r);world.silent=true;r.p->startChordBank(request(),false);r.run(700);CHECK(r.p->phase==P::paused&&r.p->status.startsWith("Silence"));intact(r,before);
+  world.silent=false;world.loud=true;r.p->autoControl("retry");r.run(700);CHECK(r.p->phase==P::paused&&r.p->status.startsWith("Clipping"));intact(r,before);
+  world.loud=false;r.run(300);r.p->autoControl("skip");r.run(100);r.p->autoControl("pause");r.run(2000);CHECK(r.p->phase==P::paused&&r.p->stepIndex==2);intact(r,before);balanced();
+  r.p->autoControl("retry");CHECK(r.finish()&&r.p->status=="Chord bank complete"&&r.p->model["zones"].size()==11&&int(r.p->model["zones"][0]["vlo"])==57);}
+ {Rig r;oldBank(r);const Snapshot before(r);world.silent=true;r.p->startChordBank(request(),false);
+  for(int i=0;i<12;++i){CHECK(r.until([&]{return r.p->phase==P::paused;},2000));r.p->autoControl("skip");}
+  r.finish();CHECK(r.p->status.startsWith("No samples accepted"));stopped(r);intact(r,before);}
+}
+
+static void threads(){
+ // The editor thread hangs during a chord: notes still end on time and the take keeps its exact length.
+ {Rig r;r.p->startChordBank(request(),false);CHECK(r.until([&]{return ons()==2;}));const double start=world.log[0].at;r.messageThread=false;r.run(900);r.messageThread=true;
+  CHECK(world.sounding()==0&&world.log[9].at==start+200);balanced();CHECK(r.finish()&&r.p->model["zones"].size()==12&&r.p->engine.zones[0].size()==14400);}
+ // The clock thread is starved: notes still end, the bad take is not kept, and retry works.
+ for(int at=25;at<90;++at){Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);r.run(at);TestHiRes::stalled=true;
+  const bool all=ons()>=5;CHECK(r.until([&]{return r.p->phase==P::paused||r.p->stepIndex==1;},3000));CHECK(world.sounding()==0);balanced();intact(r,before);
+  CHECK(all==(r.p->stepIndex==1));if(all)continue;
+  CHECK(r.p->status.startsWith("MIDI timing"));TestHiRes::stalled=false;r.p->autoControl("retry");CHECK(r.finish()&&r.p->model["zones"].size()==12);}
+}
+
+static void requests(){
+ auto refused=[](var a,const char* says,bool bank=true,bool test=false){
+  Rig r;if(bank)oldBank(r);const Snapshot before(r);r.p->startChordBank(a,test);
+  if(!r.p->status.contains(says))std::cerr<<r.p->status<<"\n";
+  CHECK(r.p->status.contains(says));r.run(500);CHECK(world.log.empty()&&r.p->phase==P::inactive&&!r.p->port&&!r.p->chordPlan);intact(r,before);
+  CHECK(!r.dir.getChildFile("Bristol Mist").exists());};
+ refused(request("synth",1,false),"Confirm replacing");refused(request("missing"),"Cannot open MIDI output");refused(request("@live11"),"Apply a Live instrument");
+ refused(request("synth",8),"Pass 6, row 1 (Dm9), note 3");
+ auto bad=[&](auto change,const char* says){auto a=request();change(a);refused(a,says);};
+ bad([](var a){put(a,"chord",var());},"Invalid chord settings");bad([](var a){put(a["chord"],"rows",var(Array<var>()));},"Add at least one chord");
+ bad([](var a){put(a["chord"]["rows"][0],"notes",var("62"));},"Invalid chord settings");bad([](var a){put(a["chord"]["rows"][0],"notes",var(Array<var>{62,"65"}));},"Invalid chord settings");
+ bad([](var a){put(a["chord"]["rows"][0],"notes",var(Array<var>{62.5}));},"Invalid chord settings");bad([](var a){a["chord"]["rows"][0].getDynamicObject()->removeProperty("root");},"Invalid chord settings");
+ bad([](var a){put(a["chord"]["rows"][1],"inversion",4);},"Row 2 (Bbmaj7)");bad([](var a){put(a["chord"],"passes","three");},"Invalid chord settings");
+ bad([](var a){put(a["chord"],"mapping",1);put(a["chord"],"overrides",var(Array<var>{-1,49,-1,-1}));},"black key");
+ bad([](var a){put(a,"levels",var(Array<var>{80,32}));},"velocities");bad([](var a){put(a,"channel",17);},"Invalid Auto Sampler");bad([](var a){put(a,"title","..");},"Invalid Auto Sampler");
+ bad([](var a){put(a,"gap",-1);},"Gap");
+ // Not on Capture, or already busy.
+ {Rig r;oldBank(r);r.p->set("editorTab","map");r.p->configure();r.p->startChordBank(request(),false);CHECK(r.p->phase==P::inactive&&r.p->status.startsWith("Use idle Capture"));}
+ {Rig r;r.p->startChordBank(request(),false);r.run(60);const auto n=world.log.size();r.p->startChordBank(request(),false);r.p->startBank(request(),false);CHECK(world.log.size()==n);CHECK(r.finish()&&r.p->model["zones"].size()==12);}
+ // Nothing loaded needs no confirmation. A captured main sample does.
+ {Rig r;r.p->startChordBank(request("synth",1,false),false);CHECK(r.finish()&&r.p->status=="Chord bank complete");}
+ {Rig r;auto f=r.dir.getChildFile("take.wav");{WavAudioFormat w;std::unique_ptr<OutputStream> s=f.createOutputStream();auto x=w.createWriterFor(s,AudioFormatWriterOptions{}.withSampleRate(48000).withNumChannels(2).withBitsPerSample(24));AudioBuffer<float> b(2,4800);b.clear();b.setSample(0,9,.5f);b.setSample(1,9,.5f);x->writeFromAudioSampleBuffer(b,0,4800);}
+  CHECK(r.p->load(f));r.p->startChordBank(request("synth",1,false),false);CHECK(r.p->status.startsWith("Confirm replacing"));const Snapshot before(r);
+  r.p->startChordBank(request(),false);r.run(100);r.p->autoControl("cancel");stopped(r);intact(r,before);CHECK(r.p->engine.wave.size()==4800);
+  // Loading another sample mid-run wins as well.
+  r.p->startChordBank(request(),false);r.run(100);CHECK(r.p->load(f));r.run(20);CHECK(r.p->status.startsWith("Another instrument"));stopped(r);CHECK(r.p->engine.wave.size()==4800);}
+ // Test chord plays one chord, records nothing and works beside a loaded bank without confirmation.
+ {Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request("synth",1,false),true);r.run(100);CHECK(world.sounding()==5);r.run(600);stopped(r);intact(r,before);CHECK(ons()==5);CHECK(Snapshot(r).files==before.files);
+  r.p->startChordBank(request("synth",1,false),true);r.run(10);r.p->autoControl("cancel");stopped(r);intact(r,before);}
+ // A project saved during a run contains the old bank.
+ {Rig r;oldBank(r);r.p->startChordBank(request(),false);r.run(700);MemoryBlock s;r.p->getStateInformation(s);
+  const auto keep=world;Rig q;q.p->setStateInformation(s.getData(),int(s.getSize()));CHECK(q.p->model["zones"].size()==6&&!bool(q.p->model["autoBusy"])&&plays(q,48,127,5));world=keep;}
+ // +12 recording with compensation, per-row lengths, and a chord name that is not a legal filename.
+ {Rig r;auto a=request();put(a["chord"],"recordPitch",12);put(a["chord"],"compensate",true);put(a["chord"]["rows"][1],"hold",.4);put(a["chord"]["rows"][1],"name","C#m7/G:*?");put(a,"loop",true);
+  r.p->startChordBank(a,false);CHECK(r.finish()&&r.p->status=="Chord bank complete");auto z=r.p->model["zones"];CHECK(world.log[0].note==74&&int(z[0]["pitch"])==-12&&int(z[0]["root"])==48);
+  CHECK(r.p->engine.zones[3].size()==24000&&std::abs(double(z[3]["braceB"])-.8)<1e-9&&std::abs(double(z[0]["braceB"])-2/3.)<1e-9);CHECK(z[3]["name"].toString()=="Bristol Mist P1 02 C#m7-G C#2 V032.wav");
+  r.p->engine.on(48,.1f);CHECK(std::abs(r.p->engine.voices[0].speed-.5)<1e-12);}
+}
+
+int main(){
+ ScopedJuceInitialiser_GUI gui;
+ auto run=[](const char* what,auto f){const int n=checks;f();std::cout<<what<<": "<<checks-n<<"\n"<<std::flush;};
+ run("hardware",[]{complete("synth");});run("Live virtual port",[]{complete("virtual");});run("Live IAC port",[]{complete("iac");});
+ run("requests",requests);run("audio",audio);run("threads",threads);run("disk",disk);run("unplugged",unplugged);run("interrupted",interrupted);
+ std::cout<<"Chord capture passed "<<checks<<" checks in the real plug-in code\n";
+}

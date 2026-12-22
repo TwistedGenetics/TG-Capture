@@ -1,6 +1,6 @@
 #pragma once
 // J13 chord capture planner. Pure C++17: no JUCE, MIDI, audio, clock or file access.
-// Not included by the plug-in yet. The Notes path (tg::plan, tg::Step) is separate and unchanged.
+// Used by ChordRun.h. The Notes path (tg::plan, tg::Step) is separate and unchanged.
 //
 // A row stores every pitch explicitly. type, bass and inversion only describe the notes,
 // so the planner never rebuilds, sorts, folds or re-inverts a voicing.

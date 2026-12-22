@@ -1,5 +1,4 @@
 // J13 chord planner. Deterministic: fixed vectors, plus a fixed-seed sweep against a separate oracle.
-// c++ -std=c++17 -O2 Tests/ChordPlan.cpp -o "$tmp/ChordPlanTests"  (not in CMake until checkpoint 2)
 #include "../Source/ChordPlan.h"
 #include "../Source/AutoPlan.h"
 #include "../Source/Engine.h"

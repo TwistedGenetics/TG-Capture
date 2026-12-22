@@ -1,7 +1,7 @@
 #pragma once
 // J13 staged bank replacement. The instrument already loaded stays loaded
 // until every new take is on disk, has been read back and checked, and the new bank is built.
-// Not included by the plug-in yet. Portable: the caller supplies file reading, assembly and the final exchange.
+// Used by ChordRun.h. Portable: the caller supplies file reading, assembly and the final exchange.
 //
 // Message thread only. This class never deletes or writes a file, and never touches the live instrument
 // except through exchange(), which is the last step of a successful commit.
@@ -57,6 +57,7 @@ public:
 
  State state()const{return state_;}
  int next()const{return next_;}
+ std::uint64_t generation()const{return generation_;}
  bool complete()const{return state_==State::recording&&next_==total_;}
  const std::vector<StagedTake>& files()const{return staged_;} // kept after a failure so the WAVs can be found
 
@@ -94,7 +95,8 @@ private:
   if(std::int64_t(s.left.size())!=t.frames||s.left.size()!=s.right.size()||!std::isfinite(s.rate)||std::abs(s.rate-t.rate)>.01)return Result::mismatch;
   float peak=0;
   for(auto* channel:{&s.left,&s.right})for(float x:*channel){if(!std::isfinite(x))return Result::damaged;peak=std::max(peak,std::abs(x));}
-  return peak<.0001f?Result::damaged:Result::ok; // J12d's silence threshold
+  // Below J12d's .0001 silence limit, so a take it just accepted cannot fail here through 24-bit rounding.
+  return peak<.00005f?Result::damaged:Result::ok;
  }
  State state_=State::idle;
  int total_=0,next_=0;

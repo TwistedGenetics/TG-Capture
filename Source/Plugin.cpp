@@ -1,5 +1,7 @@
 #include "LivePair.h"
 #include "AutoPlan.h"
+#include "ChordPlan.h"
+#include "NoteQueue.h"
 #include <climits>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -8,6 +10,7 @@
 #include "InputTrace.h"
 
 #include "Engine.h"
+#include "BankSwap.h"
 #include "ProjectState.h"
 #include "Editing.h"
 using namespace juce;
@@ -28,6 +31,7 @@ struct Instrument : AudioProcessor, private Timer {
     std::atomic<bool> audition{false};
     bool lastAudition=false;
     std::atomic<int> command{0},state{0},revision{0};
+    std::atomic<uint64_t> instrumentChanges{0}; // lets a chord run notice that another instrument was loaded
     float threshold=-24, floorDb=-48;
     bool monitor=false,monitorWasAllowed=false;
     Hardware hw;
@@ -69,7 +73,7 @@ struct Instrument : AudioProcessor, private Timer {
                                   .withOutput("Main",AudioChannelSet::stereo(),true)){
         formats.registerBasicFormats();set("synth",defaults());set("folder",home.getFullPathName());configure();startTimerHz(50);
     }
-    ~Instrument() override{stopTimer();noteOff();}
+    ~Instrument() override{stopTimer();noteOff();endChord();}
     const String getName()const override{return "TG Capture";}
     bool acceptsMidi()const override{return true;}
     bool producesMidi()const override{return false;}
@@ -109,7 +113,7 @@ struct Instrument : AudioProcessor, private Timer {
         tg::Sample raw;
         if(tg::archive::valid(s)&&size_t(n)<=(tg::archive::maxBytes-32)/8)raw=s;
         const ScopedLock lock(getCallbackLock());
-        engine.reset();std::swap(engine.wave,s);std::swap(originalMain,raw);source=path;
+        ++instrumentChanges;engine.reset();std::swap(engine.wave,s);std::swap(originalMain,raw);source=path;
         double dur=1000.*n/rate;
         if(!keep){
           int i=0;while(i<n-4&&std::max(std::abs(engine.wave.left[i]),std::abs(engine.wave.right[i]))<.001f)i++;
@@ -139,7 +143,7 @@ struct Instrument : AudioProcessor, private Timer {
         if((zone.hasProperty("frames")&&int(zone["frames"])!=sample.size())||(zone.hasProperty("rate")&&std::abs(double(zone["rate"])-sample.rate)>.01)){
             status="Mapped WAV length or rate differs";changed=true;return false;
         }
-        const ScopedLock lock(getCallbackLock());engine.reset();engine.zones[slot]=std::move(sample);
+        const ScopedLock lock(getCallbackLock());++instrumentChanges;engine.reset();engine.zones[slot]=std::move(sample);
         auto* d=zone.getDynamicObject();d->setProperty("path",path.getFullPathName());d->setProperty("ready",true);
         d->setProperty("frames",engine.zones[slot].size());d->setProperty("rate",engine.zones[slot].rate);
         status="Relinked mapped WAV: "+path.getFileName();configure();changed=redraw=true;return true;
@@ -244,6 +248,7 @@ struct Instrument : AudioProcessor, private Timer {
         cursor=head;state=int(rec.mode);meter=std::max(peak,meter.load()*.91f);midi.clear();
     }
     #include "AutoSampler.h"
+    #include "ChordRun.h"
     void timerCallback()override{
         if(phase!=inactive){autoTick();return;}
         if(state!=tg::Recorder::ready)return;
@@ -358,7 +363,7 @@ struct Instrument : AudioProcessor, private Timer {
                 for(int i=0;i<x["zones"].size();++i)if(!has(unsigned(int(x["zones"][i]["slot"])+1)))return false;
             }else if(x["instrumentType"].toString()!="linked")return false;
         }
-        undo.clear();redo.clear();redoOps.clear();engine.reset();engine.wave={};originalMain={};source=File();
+        ++instrumentChanges;undo.clear();redo.clear();redoOps.clear();engine.reset();engine.wave={};originalMain={};source=File();
         for(auto& zone:engine.zones)zone={};
         auto ports=model["midiPorts"];model=x;set("midiPorts",ports);set("autoBusy",false);beforeAB=bool(model["originalNorm"]);if(!model.hasProperty("originalNorm"))beforeAB=bool(model["norm"]);set("undoCount",0);set("redoCount",0);set("ready",false);folder=File(x["folder"].toString());
         status="Drop a WAV or record an input";
@@ -378,18 +383,23 @@ struct Instrument : AudioProcessor, private Timer {
         for(int i=0;i<model["zones"].size();++i){int slot=model["zones"][i]["slot"];if(engine.zones[slot].size()<4){status+=" | Missing mapped WAV";break;}}
         changed=redraw=true;return true;
     }
-    // Called on a confirmed mode change with the audio callback lock held.
-    void discardInstrument(const String& target){
-        if(target!="map"&&target!="slice"&&target!="playback"&&target!="capture")return;
-        engine.clearSamples();originalMain={};source=File();processed=File();
-        undo.clear();redo.clear();redoOps.clear();beforeAB=true;
-        command=0;audition=false;lastAudition=false;cursor=-1;
+    // The instrument fields of a model, emptied. Preferences and history stay.
+    static void blankModel(var& m,const String& target){
+        auto set=[&](Identifier k,var v){m.getDynamicObject()->setProperty(k,v);};
         for(auto k:{"zones","slices","edits","notes"})set(k,var(Array<var>()));
         for(auto k:{"sliceOn","zoneOn","ready","processedReady","original"})set(k,false);
         for(auto k:{"allHitDecay","start","end","duration","viewA","rate","bits","channels","peakBefore","peakAfter","historyIndex","undoCount","redoCount","sliceSelected","zoneSelected","fadeIn","fadeOut"})set(k,0);
         set("viewB",1);set("path","");set("file","");set("scope","selection");set("analysisResult",var());
         set("instrumentMode",target);set("editorTab",target);
-        if(auto* synth=model["synth"].getDynamicObject()){synth->setProperty("loopStart",0);synth->setProperty("loopEnd",100);}
+        if(auto* synth=m["synth"].getDynamicObject()){synth->setProperty("loopStart",0);synth->setProperty("loopEnd",100);}
+    }
+    // Called on a confirmed mode change with the audio callback lock held.
+    void discardInstrument(const String& target){
+        if(target!="map"&&target!="slice"&&target!="playback"&&target!="capture")return;
+        ++instrumentChanges;engine.clearSamples();originalMain={};source=File();processed=File();
+        undo.clear();redo.clear();redoOps.clear();beforeAB=true;
+        command=0;audition=false;lastAudition=false;cursor=-1;
+        blankModel(model,target);
         configure();status="Drop a WAV or record an input";++revision;changed=redraw=true;
     }
     #include "InstrumentFiles.h"

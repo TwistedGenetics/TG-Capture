@@ -1,5 +1,4 @@
 // J13 staged bank replacement: the old instrument must survive every way a new one can fail.
-// c++ -std=c++17 -O2 Tests/BankSwap.cpp -o "$tmp/BankSwapTests"  (not in CMake until checkpoint 2)
 #include "../Source/BankSwap.h"
 #include "../Source/ChordPlan.h"
 #include <cstdlib>
@@ -122,6 +121,8 @@ int main(){
   CHECK(commit(s,rig,plan,kind==7?bad:-1,kind==8?bad:-1)==want);
   rig.oldBankIntact();CHECK(rig.disk.size()==files&&s.state()==BankSwap::State::idle&&s.files().size()==std::size_t(takes));
  }
+ // A take accepted right at J12d's silence limit must not fail here after 24-bit rounding.
+ {Rig rig;BankSwap s;s.begin(takes,7,true,true);record(s,rig,takes);rig.disk[name(0)]=tone(.0000999f);CHECK(commit(s,rig,plan)==R::ok);}
  // Failure while building the mapping.
  {const R want[]={R::ok,R::assemblyFailed,R::outOfMemory,R::assemblyFailed};
   for(int kind=1;kind<4;++kind){Rig rig;BankSwap s;s.begin(takes,7,true,true);record(s,rig,takes);CHECK(commit(s,rig,plan,-1,-1,kind)==want[kind]);rig.oldBankIntact();}}

@@ -106,7 +106,7 @@ bool dropZone(const File& f,int note){
  d->setProperty("slot",slot);d->setProperty("low",low);d->setProperty("high",high);d->setProperty("root",root);
  d->setProperty("name",f.getFileName());d->setProperty("path",f.getFullPathName());
  d->setProperty("frames",sample.size());d->setProperty("rate",sample.rate);
- {const ScopedLock lock(getCallbackLock());engine.reset();engine.zones[slot]=std::move(sample);
+ {const ScopedLock lock(getCallbackLock());++instrumentChanges;engine.reset();engine.zones[slot]=std::move(sample);
   zones.getArray()->add(z);set("zones",zones);set("zoneSelected",slot);set("instrumentMode","map");set("zoneOn",true);set("sliceOn",false);configure();}
  status="Layer mapped to MIDI "+String(low)+" – "+String(high);changed=true;return true;
 }
