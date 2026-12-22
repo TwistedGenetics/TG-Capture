@@ -42,7 +42,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  MemoryOutputStream drop; String importName;
  int last=-1,clock=0;
  ~AlloyEditor()override{
-  stopTimer();if(p.phase!=Instrument::inactive)p.autoEnd("Auto Sampler stopped when editor closed");release12();p.liveDispatch=nullptr;p.directRevision=-1;ready=false;chooser.reset();
+  stopTimer();p.learnQueue.enabled=false;if(p.phase!=Instrument::inactive)p.autoEnd("Auto Sampler stopped when editor closed");release12();p.liveDispatch=nullptr;p.directRevision=-1;ready=false;chooser.reset();
   const ScopedLock lock(p.getCallbackLock());
   for(auto& voice:p.engine.voices)if(voice.channel>=17)voice={};
  }
@@ -95,6 +95,11 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    const bool keyDrop=(k=="dropcandidate"&&int(argument(v,2))>=0)||(k=="dropbegin"&&v.size()>4&&int(v[4])>=0);
    if(!keyDrop||p.model["slices"].size()){p.status="Switch to Capture or Playback before replacing the sample";p.changed=true;drop.reset();importName.clear();return;}
   }
+  if(k=="chordPlan"){auto info=p.chordPlanInfo(a);info.getDynamicObject()->setProperty("seq",argument(v,2));emit("chordPlan",info);return;}
+  if(k=="chordPreview"){if(p.phase==Instrument::testing&&p.chordPlan)p.autoEnd("Preview finished");p.startChordBank(a,true);return;}
+  if(k=="chordRun"){p.startChordBank(a,false);return;}
+  if(k=="chordLearn"){p.learnQueue.enabled=false;p.learnQueue.drain();p.learner.clear();p.learnQueue.enabled=bool(a);emitLearn();return;}
+  if(k=="chordLibrary"){emit("chordLibrary",p.chordLibrary());return;}
   if(k=="autoRun"||k=="autoTest"){p.startBank(a,k=="autoTest");return;}
   if(k=="autoControl"){p.autoControl(name);return;}
   if(p.phase!=Instrument::inactive){if(k=="panic"||k=="stop")p.autoControl("cancel");return;}
@@ -127,6 +132,8 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
    }
    emit("regionWave",var(points));return;
   }
+  if(k=="chordSave"||k=="chordDelete"){if(k=="chordSave")p.saveProgression(name,argument(v,2),bool(argument(v,3)));else p.deleteProgression(name);emit("chordLibrary",p.chordLibrary());return;}
+  if(k=="chordPrefs"){p.saveChordPreferences(a);return;}
   if(k=="uiscale"){resizeToPercent(int(a));return;}
   if(k=="inputtype"||k=="inputchannel"){
    int idx=k=="inputtype"?int(a):p.hwIndex,j=k=="inputchannel"?int(a):0;
@@ -198,8 +205,21 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   p.action(k,v);
  }
  void emit(String k,var value){browser.emitEventIfBrowserIsVisible(Identifier(k),value);}
+ void emitLearn(){
+  auto o=JSON::parse("{}");Array<var> notes;for(int n:p.learner.notes())notes.add(n);auto* d=o.getDynamicObject();
+  d->setProperty("notes",notes);d->setProperty("done",p.learner.complete());d->setProperty("tooMany",p.learner.tooMany());d->setProperty("lost",learnLost);d->setProperty("on",p.learnQueue.enabled.load());
+  emit("chordLearn",o);
+ }
+ bool learnLost=false;
+ void pollLearn(){
+  if(!p.learnQueue.enabled)return;
+  bool seen=false;int type,a,b;while(p.learnQueue.pop(type,a,b))seen|=p.learner.feed(type,a,b);
+  learnLost=p.learnQueue.takeLost();if(learnLost){p.learner.clear();seen=true;}
+  if(seen)emitLearn();
+ }
  void timerCallback()override{
   if(!ready)return;
+  pollLearn();
   if(browser.isShowing()||p.direct||owns12)pollLive();
   if(!browser.isShowing())return;
   int mode=p.state;int n=p.engine.wave.size();auto& m=p.model;
@@ -253,6 +273,8 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   p.set("presetNames",strings(presets));
   auto snapshot=m.clone();
   snapshot.getDynamicObject()->setProperty("presetFolder",p.presetRoot.getFullPathName());
+  snapshot.getDynamicObject()->setProperty("chordRun",p.chordStatus());
+  snapshot.getDynamicObject()->setProperty("stateLoads",p.stateLoads);
   snapshot.getDynamicObject()->setProperty("customPresets",p.presetRoot!=p.defaultPresets());
   snapshot.getDynamicObject()->setProperty("presetMissing",p.presetRoot!=p.defaultPresets()&&!p.presetRoot.isDirectory());
   emit("snapshot",JSON::toString(snapshot,true));

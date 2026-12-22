@@ -72,10 +72,49 @@ static bool readChords(const var& a,std::vector<tg::chord::Row>& rows,tg::chord:
  return readInts(a["levels"],tg::chord::maxLayers,s.levels);
 }
 
+// What the editor shows: the key map, the estimate and any problem, straight from the planner that will run.
+var chordPlanInfo(const var& a)const{
+ auto out=JSON::parse(R"({"ok":false,"keys":[],"warnings":[]})");auto* o=out.getDynamicObject();
+ auto issue=[](const tg::chord::Issue& e){auto v=JSON::parse("{}");auto* d=v.getDynamicObject();d->setProperty("message",String(e.message));d->setProperty("pass",e.pass);d->setProperty("row",e.row);d->setProperty("note",e.note);d->setProperty("fitPasses",e.fitPasses);return v;};
+ std::vector<tg::chord::Row> rows;tg::chord::Settings s;
+ if(!readChords(a,rows,s)){o->setProperty("error",issue({tg::chord::Code::setting,-1,-1,-1,-1,0,"Check the chord settings."}));return out;}
+ s.sampleRate=engine.sr;s.freeBytes=freeForTakes();
+ const auto p=tg::chord::make(rows,s);
+ if(!p.ok()){o->setProperty("error",issue(p.error));return out;}
+ Array<var> keys,warnings;
+ for(auto& k:p.keys){
+  auto v=JSON::parse("{}");auto* d=v.getDynamicObject();Array<var> notes;for(int n:k.notes)notes.add(n);
+  d->setProperty("pass",k.pass);d->setProperty("row",k.row);d->setProperty("trigger",k.trigger);d->setProperty("low",k.low);d->setProperty("high",k.high);
+  d->setProperty("offset",k.sourceOffset);d->setProperty("root",k.sourceRoot);d->setProperty("notes",notes);keys.add(v);
+ }
+ for(auto& w:p.warnings)warnings.add(issue(w));
+ o->setProperty("ok",true);o->setProperty("keys",keys);o->setProperty("warnings",warnings);o->setProperty("takes",p.stats.takes);
+ o->setProperty("seconds",p.stats.seconds);o->setProperty("mib",double(p.stats.wavBytes)/1048576);o->setProperty("memory",double(p.stats.memoryBytes)/1048576);
+ return out;
+}
+// Where the run is, for the editor. Never saved.
+var chordStatus()const{
+ auto out=JSON::parse(R"({"mode":"idle"})");if(!chordPlan)return out;
+ auto* o=out.getDynamicObject();const int takes=int(chordPlan->takes.size());
+ const int key=phase==testing?previewKey:stepIndex<takes?chordPlan->takes[size_t(stepIndex)].key:-1;
+ o->setProperty("mode",phase==testing?"preview":phase==paused?"paused":"recording");o->setProperty("take",jmin(stepIndex,takes));o->setProperty("takes",takes);o->setProperty("key",key);
+ o->setProperty("pausing",pauseNext&&phase!=paused);
+ if(phase!=testing&&key>=0)o->setProperty("velocity",schedule[size_t(stepIndex)].velocity);
+ return out;
+}
 bool instrumentLoaded()const{return model["zones"].size()>0||model["slices"].size()>0||engine.wave.size()>0||model["path"].toString().isNotEmpty();}
 int64 freeForTakes()const{
  auto dir=folder;while(!dir.exists()&&dir.getParentDirectory()!=dir)dir=dir.getParentDirectory(); // a missing folder reports no space
  return jmax(int64(0),dir.getBytesFreeOnVolume()-int64(64*1048576));
+}
+// One chord of a preview. The sequence keeps its own beat, so one late step does not delay the rest.
+bool playPreview(){
+ const auto& k=chordPlan->keys[size_t(previewKey)];
+ const double now=Time::getMillisecondCounterHiRes(),hold=previewEnd-previewKey>1?previewStep-10:previewStep;
+ if(now-previewAt>previewStep)previewAt=now;
+ previewAt+=previewStep;changed=true;
+ if(playChord(k.notes,chordPreviewVelocity,jmin(k.strumMs,hold/(2.*double(k.notes.size()))),hold,now))return true;
+ autoEnd("Cannot play chord");return false;
 }
 // a uses the same fields as startBank, plus chord, and replace when an instrument is already loaded.
 void startChordBank(var a,bool test){
@@ -91,16 +130,23 @@ void startChordBank(var a,bool test){
  if(!readInt(a,"channel",channel)||channel<1||channel>16||bankTitle.isEmpty()||bankTitle=="."||bankTitle==".."){status="Invalid Auto Sampler settings";return;}
  if(!test&&instrumentLoaded()&&!bool(a["replace"])){status="Confirm replacing the current instrument first";return;}
  if(!test&&!(hwIndex>0?bool(hw.active):getTotalNumInputChannels()>0)){status="Select an active audio return";return;}
+ previewKey=0;previewEnd=1;previewStep=500;int previewVelocity=next->layers.back().velocity;
+ if(const auto v=a["preview"];test&&v.isObject()){
+  int count=1;
+  if(!(readInt(v,"from",previewKey)&&readInt(v,"count",count)&&readInt(v,"velocity",previewVelocity)&&readDouble(v,"step",previewStep))
+   ||previewKey<0||count<1||previewKey>=int(next->keys.size())||count>int(next->keys.size())-previewKey||previewVelocity<1||previewVelocity>127||!(previewStep>=100&&previewStep<=55000)){status="Invalid preview";return;}
+  previewEnd=previewKey+count;
+ }
  if(!openOutput(a))return;
- channelOut=channel;recipe=a;stepIndex=0;pauseNext=false;accepted.clear();recorded.clear();schedule.clear();
+ channelOut=channel;chordPreviewVelocity=previewVelocity;recipe=a;stepIndex=0;pauseNext=false;accepted.clear();recorded.clear();schedule.clear();
  chordNames.clear();for(auto& r:rows)chordNames.add(String::fromUTF8(r.name.c_str()).retainCharacters(chordFileCharacters()).replaceCharacter('/','-').substring(0,24).trim());
  // The normal schedule carries the mapping, with note as the trigger. The plan carries what to send.
  for(auto& t:next->takes){auto& k=next->keys[size_t(t.key)];auto& v=next->layers[size_t(t.layer)];schedule.push_back({k.trigger,v.velocity,k.low,k.high,v.vlo,v.vhi});}
  chordPlan=std::move(next);due=nextPortCheck=Time::getMillisecondCounterHiRes();set("autoBusy",true);
  if(test){
-  auto& k=chordPlan->keys[0];phase=testing;
-  if(!playChord(k.notes,schedule[0].velocity,jmin(k.strumMs,20.),500,Time::getMillisecondCounterHiRes())){autoEnd("Cannot play chord");return;}
-  status="Test chord";return;
+  phase=testing;previewAt=due;
+  if(playPreview())status="Preview";
+  return;
  }
  phase=waiting;status="Starting chord sampler";
  bankFolder=folder.getChildFile(bankTitle);
@@ -155,7 +201,8 @@ void armChord(double now){
  }
  if(!ready){autoEnd("Audio engine unavailable");return;}
  phase=arming;watchdog=now+2000;
- status="Recording "+String(stepIndex+1)+" / "+String(int(schedule.size()))+"  "+chordTakeName();changed=true;
+ const auto& k=chordKey();const auto& q=schedule[size_t(stepIndex)];
+ status="Recording "+String(stepIndex+1)+" of "+String(int(schedule.size()))+": "+(chordNames[k.row].isEmpty()?String("chord ")+String(k.row+1):chordNames[k.row])+", pass "+String(k.pass+1)+", velocity "+String(q.velocity);changed=true;
 }
 // Audio is already being recorded before the first note-on. The silence before it is left out of the take.
 void beginChord(){

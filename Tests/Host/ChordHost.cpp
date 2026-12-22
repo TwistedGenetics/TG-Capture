@@ -287,6 +287,44 @@ static void timing(){
   CHECK(r.until([&]{return r.p->phase==P::paused||r.p->stepIndex==1;},3000));CHECK(r.p->phase==P::paused&&r.p->stepIndex==0&&r.p->status.startsWith("MIDI output disconnected"));intact(r,before);}
 }
 
+// What the editor asks for: the plan it shows, previews, the user's progressions, MIDI Learn and recall.
+static void editor(){
+ {Rig r;const auto info=r.p->chordPlanInfo(request("synth",3));CHECK(bool(info["ok"])&&info["keys"].size()==12&&int(info["takes"])==36);
+  for(int i=0;i<12;++i){auto k=info["keys"][i];CHECK(int(k["trigger"])==48+i&&int(k["row"])==i%4&&int(k["pass"])==i/4&&int(k["offset"])==12*(i/4));for(size_t j=0;j<bristol[size_t(i)].size();++j)CHECK(int(k["notes"][int(j)])==bristol[size_t(i)][j]);}
+  CHECK(std::abs(double(info["seconds"])-12*3*.35)<1e-9);CHECK(world.log.empty()&&r.p->phase==P::inactive);
+  const auto bad=r.p->chordPlanInfo(request("synth",8));CHECK(!bool(bad["ok"])&&bad["error"]["message"].toString().contains("Pass 6, row 1 (Dm9), note 3")&&int(bad["error"]["row"])==0&&bad["keys"].size()==0);
+  for(auto a:{var(),var("x"),JSON::parse("{\"chord\":[]}")})CHECK(!bool(r.p->chordPlanInfo(a)["ok"]));CHECK(r.p->chordStatus()["mode"]=="idle");}
+ // Previews: any range, on the beat, nothing recorded, and a loaded bank stays.
+ {Rig r;oldBank(r);const Snapshot before(r);auto a=request("synth",3,false);put(a,"preview",JSON::parse(R"({"from":4,"count":5,"velocity":99,"step":250})"));r.p->startChordBank(a,true);const double start=world.now;
+  CHECK(r.until([&]{return r.p->chordStatus()["mode"]=="preview"&&int(r.p->chordStatus()["key"])==6;},3000));CHECK(r.finish(5000));stopped(r);intact(r,before);CHECK(Snapshot(r).files==before.files);
+  size_t at=0;for(int i=4;i<9;++i)for(int half=0;half<2;++half)for(size_t j=0;j<bristol[size_t(i)].size();++j){auto& m=world.log[at++];CHECK(m.note==bristol[size_t(i)][j]&&m.velocity==(half?0:99));if(!half&&!j)CHECK(std::abs(m.at-start-250*(i-4))<=20);}
+  CHECK(at==world.log.size());}
+ for(auto bad:{R"({"from":-1})",R"({"from":12})",R"({"from":11,"count":2})",R"({"count":0})",R"({"velocity":0})",R"({"velocity":128})",R"({"step":10})",R"({"step":"x"})",R"({"from":0.5})",R"({"count":2147483647,"from":1})"}){
+  Rig r;auto a=request("synth",3,false);put(a,"preview",JSON::parse(bad));r.p->startChordBank(a,true);CHECK(r.p->status=="Invalid preview"&&r.p->phase==P::inactive&&!r.p->port);r.run(300);CHECK(world.log.empty());}
+ // Stop, close and unplug during a preview at every 5 ms.
+ for(int at=0;at<700;at+=5)for(int way=0;way<3;++way){Rig r;oldBank(r);const Snapshot before(r);auto a=request("synth",3,false);put(a,"preview",JSON::parse(R"({"from":0,"count":12,"step":120})"));r.p->startChordBank(a,true);r.run(at);
+  if(way==0)r.p->autoControl("cancel");if(way==1){r.p.reset();CHECK(world.sounding()==0);balanced();continue;}if(way==2){world.ports.erase("synth");CHECK(r.finish(600));world.held.clear();}stopped(r);intact(r,before);}
+ // The user's own progressions.
+ {Rig r;r.p->presetRoot=r.dir.getChildFile("Presets");r.p->presetRoot.createDirectory();const auto data=JSON::parse(R"({"v":1,"rows":[{"root":60,"type":"m7","notes":[60,63,67,70]}]})");
+  CHECK(r.p->chordLibrary()["user"].size()==0);CHECK(r.p->saveProgression("Night bus",data,false));CHECK(!r.p->saveProgression("Night bus",data,false)&&r.p->status=="Progression already exists");CHECK(r.p->saveProgression("Night bus",data,true));
+  for(auto name:{"","..","a/b","a:b",".","x\\y"})CHECK(!r.p->saveProgression(name,data,true));CHECK(!r.p->saveProgression("bad",var("x"),false)&&!r.p->saveProgression("bad",JSON::parse("{}"),false));
+  auto folder=r.p->progressionFolder();folder.getChildFile("junk.json").replaceWithText("nonsense");folder.getChildFile("big.json").replaceWithText("{\"rows\":[],\"x\":\""+String::repeatedString("a",70000)+"\"}");
+  const auto lib=r.p->chordLibrary();CHECK(lib["user"].size()==1&&lib["user"][0]["name"]=="Night bus"&&int(lib["user"][0]["data"]["rows"][0]["notes"][1])==63);
+  CHECK(r.p->soundFolder().findChildFiles(File::findFiles,false,"*.json").isEmpty()); // never listed as a sound preset
+  CHECK(!r.p->deleteProgression("../x")&&!r.p->deleteProgression("missing"));
+  r.p->presetRoot=r.dir.getChildFile("Gone");CHECK(!r.p->saveProgression("Night bus",data,false)&&r.p->status.startsWith("Preset folder unavailable"));CHECK(r.p->chordLibrary()["user"].size()==0);}
+ // MIDI Learn hears the real input, only when it is on, on the chosen channel, and Capture still ignores the notes for playing.
+ {Rig r;auto midi=[&](std::vector<MidiMessage> list){AudioBuffer<float> b(2,480);b.clear();MidiBuffer m;for(auto& x:list)m.addEvent(x,0);r.p->processBlock(b,m);bool seen=false;int t,x,y;while(r.p->learnQueue.pop(t,x,y))seen|=r.p->learner.feed(t,x,y);return seen;};
+  CHECK(!midi({MidiMessage::noteOn(1,60,uint8(90))}));r.p->learnQueue.enabled=true;CHECK(midi({MidiMessage::noteOn(1,67,uint8(90)),MidiMessage::noteOn(1,50,uint8(90))}));CHECK(!r.p->learner.complete());
+  CHECK(midi({MidiMessage::noteOff(1,67),MidiMessage::noteOff(1,50)})&&r.p->learner.complete()&&r.p->learner.notes()==(std::vector<int>{67,50}));for(auto& v:r.p->engine.voices)CHECK(v.note<0);
+  r.p->set("midiChannel",2);r.p->configure();CHECK(!midi({MidiMessage::noteOn(1,40,uint8(90))}));CHECK(midi({MidiMessage::noteOn(2,41,uint8(90))}));}
+ // The progression travels with the project. An older project has none, and an older preset leaves the current one alone.
+ {Rig r;oldBank(r);r.p->set("chordCapture",JSON::parse(R"({"v":1,"name":"Mine"})"));MemoryBlock s;r.p->getStateInformation(s);CHECK(!String::fromUTF8(static_cast<const char*>(s.getData()),int(s.getSize())).contains("chordRun"));
+  Rig q;const int loads=q.p->stateLoads;q.p->setStateInformation(s.getData(),int(s.getSize()));CHECK(q.p->model["chordCapture"]["name"]=="Mine"&&q.p->stateLoads==loads+1);
+  Rig old;oldBank(old);CHECK(!old.p->model.hasProperty("chordCapture"));auto preset=old.dir.getChildFile("old.tgcap");CHECK(old.p->instrumentFile(preset,true,false));MemoryBlock project;old.p->getStateInformation(project);
+  CHECK(q.p->instrumentFile(preset,false,false)&&q.p->model["chordCapture"]["name"]=="Mine");q.p->setStateInformation(project.getData(),int(project.getSize()));CHECK(!q.p->model.hasProperty("chordCapture"));}
+}
+
 static void requests(){
  auto refused=[](var a,const char* says,bool bank=true,bool test=false){
   Rig r;if(bank)oldBank(r);const Snapshot before(r);r.p->startChordBank(a,test);
@@ -330,6 +368,6 @@ int main(int argc,char** argv){ // name one section to run it alone
  ScopedJuceInitialiser_GUI gui;
  auto run=[&](const char* what,auto f){if(argc>1&&String(argv[1])!=what)return;const int n=checks;f();std::cout<<what<<": "<<checks-n<<"\n"<<std::flush;};
  run("hardware",[]{complete("synth");});run("Live virtual port",[]{complete("virtual");});run("Live IAC port",[]{complete("iac");});
- run("requests",requests);run("audio",audio);run("threads",threads);run("timing",timing);run("disk",disk);run("unplugged",unplugged);run("interrupted",interrupted);
+ run("requests",requests);run("editor",editor);run("audio",audio);run("threads",threads);run("timing",timing);run("disk",disk);run("unplugged",unplugged);run("interrupted",interrupted);
  std::cout<<"Chord capture passed "<<checks<<" checks in the real plug-in code\n";
 }

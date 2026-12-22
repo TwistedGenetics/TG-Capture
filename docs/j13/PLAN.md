@@ -3,7 +3,8 @@
 Base: `b6140d67306d40321583886e5c13e9efd7e550dc` (J12d 0.2.19), through handoff `f57d2875ff56a1038798e76455380a7885e12f09`.
 
 - **Checkpoint 1** (reviewed): the chord planner, `BankSwap`, their tests and the first version of this note.
-- **Checkpoint 2** (this version, with the timing corrections from its review): chord capture inside the existing sampler. No button or menu reaches it yet, because the editor is checkpoint 3.
+- **Checkpoint 2** (reviewed): chord capture inside the existing sampler.
+- **Checkpoint 3** (this version): the chord editor, generator, voice leading, MIDI Learn, starter library and octave controls.
 
 ## What the planner does
 
@@ -23,7 +24,7 @@ Base: `b6140d67306d40321583886e5c13e9efd7e550dc` (J12d 0.2.19), through handoff 
 - **Consecutive** and **original root** still accept any free key as an override. The review did not restrict them.
 - **Inversion** must be from 0 to one less than the number of notes in that chord. A slash bass counts as a note, because the planner cannot tell it from a chord tone.
 
-The chord generator, voice leading and Learn belong to checkpoint 3.
+Chord names, inversions, voice leading and Learn are the editor's job (checkpoint 3). It always sends finished notes.
 
 ## Current paths in J12d
 
@@ -104,13 +105,49 @@ A strum may finish anywhere inside the hold. If the last note would sound for le
 - `NotesTrace` prints everything observable from the Notes sampler in 14 scenarios. The output for J12d and for this branch must be identical.
 - `ChordHost` runs complete banks through hardware, Live's virtual port and the IAC port, then interrupts them in every way listed above. It can hold up the clock at any chosen reading, or while any message is sent, and then checks the notes really played against the plan. It takes about four minutes. Give a section name, such as `timing`, to run one part.
 - `ClockHost` uses JUCE's real clock and thread, and stops at random moments.
+- `EditorHost` opens the real editor window in WebKit and runs `editor.js`, which clicks, types and plays MIDI like a user. At every step it checks that nothing overlaps, leaves the window, is cut short, is smaller than 13 px or needs scrolling. It also takes the screenshots in `docs/j13/screens`. WebKitGTK is a close relative of the Mac's WKWebView, not the same thing, so fonts and menus will differ slightly.
 
-## Checkpoint 3 outline
+## The chord editor (checkpoint 3)
 
-- Add the chord request, test, pause, retry, skip and cancel actions to `Editor.h`, and the Progression, Generator and Learn views to `Alloy.html`, inside Capture → Multi Sample. Notes stays the default.
-- Add an editor route into Capture that keeps the loaded bank, with its own confirmation. J12d's "Discard & continue" clears the bank first, so chord capture must not use it.
-- Store progressions in one versioned `chordCapture` object. Older projects do not have it and open in Notes. Device names stay out of it.
-- Expected files: `Alloy.html`, `Editor.h`, `Plugin.cpp` (state only), new editor tests. `ProjectState.h`, `SampleArchive.h`, `J12Live` and workflows should not change.
+Capture → Multi Sample has a **Notes | Chords** switch. Notes is the default and looks as it did in J12d. Chords uses the waveform's space while it is open, so everything fits in the window without scrolling. Six views share a fixed strip with the trigger keys, preview controls and Sample all.
+
+| View | What it does |
+|---|---|
+| Progression | Root, chord, inversion, slash bass, hold, tail, strum and lock for each chord. Add, duplicate, move, remove, voice lead, add colour, simplify, spread, undo and redo |
+| Library | The 14 starter progressions and the user's own. Search, filters, favourites, recents, shuffle, save and delete |
+| Generator | One chord over many roots, or chords from a scale |
+| Learn | MIDI Learn with sustain pedal, or clicking keys. Keeps exact notes and playing order |
+| Octaves & keys | Start octave, passes, interval, direction, all seven mappings, velocities, gap, recording pitch, and a key for each chord by hand |
+| Source | The Notes sampler's own MIDI, audio return and Ableton controls, moved here while Chords is open |
+
+**Who decides what.** The page only edits. `chordPlanInfo` asks the C++ planner for the key map, estimate, warnings and errors, so the screen shows what will really be recorded. There is no second planner in JavaScript.
+
+**Keeping the loaded instrument.** Going to Capture with an instrument loaded still asks first. There is a new choice, "Keep it & capture chords". In that state only the chord sampler is offered, because the other Capture pages would clear the instrument. "Sample all" asks before replacing.
+
+**Saved with the project.** One `chordCapture` object, version 1, with every chord's exact notes. If saved notes and a chord name ever disagree, the notes win. Damaged or missing values fall back to defaults. Older projects have no such object and open in Notes. An older `.tgcap` keeps the current progression. MIDI and audio device choices are not stored.
+
+**Saved on the computer.** The user's progressions are JSON files in `Chord Progressions` inside the preset folder. Favourites and recents sit next to the existing preset-folder setting.
+
+| File | Change |
+|---|---|
+| `Source/Alloy.html` | Three blocks added: styles, chord logic, chord editor. One existing line changed, for the "Keep it" choice |
+| `Source/Editor.h` | Chord, learn and library messages, and three extra fields in the snapshot |
+| `Source/ChordRun.h` | Plan and status for the editor, and previews of any range on the beat |
+| `Source/ChordLibrary.h`, `Source/MidiLearn.h` | New |
+| `Source/AutoSampler.h` | Preview steps, chords only |
+| `Source/Plugin.cpp` | MIDI Learn tap, project-load counter, older-preset rule |
+| `CMakeLists.txt` | One portable test added |
+
+### Differences from the approved study
+
+- The study stacks its sections and needs about 1,400 px. The plug-in has about 620 px, so the sections became views.
+- The study's waveform drawing was only illustrative. A small live input display appears while recording instead.
+- The study plays an internal synth. The plug-in plays the chosen MIDI output or Ableton track.
+- MIDI Learn, slash bass, locks, strum per chord, scale chords, custom keys, favourites that persist and saved progressions are additions from the brief.
+
+### Checkpoint 4 outline
+
+The curated library, darken, humanise and seeded variation, near-duplicate reporting, and release preparation. The version text on screen still says J12d, because the version number should only change with a release.
 
 ## Risks
 
@@ -121,8 +158,9 @@ A strum may finish anywhere inside the hold. If the last note would sound for le
 5. **Memory.** Samples are held as stereo float. 384 takes of 6 s at 48 kHz is about 844 MiB. The old and new banks are both in memory during the swap. Very long banks can pass the host's 2 GB state limit, where J12d saves file links only.
 6. **Playback transpose.** The global transpose and pitch bend still move a finished bank. It plays at unity only when they are at zero, as in J12d.
 7. **Bleed.** Zero tail or zero gap is legal, so one chord's release can reach the next take. Consider a warning in the editor.
-8. **Short audio dropouts.** A gap under 250 ms is not detected, because it cannot be told apart from normal audio buffering.
-9. **Existing J12d behaviour, left alone.** In the Notes sampler, loading a project during a run is not detected, an unplugged MIDI port is not detected, and a nearly full disk may leave a short file. Fixing these would change J12d, so they need a separate decision.
+8. **Large projects.** The editor warns when a bank is too large to store inside a Live Set, but still allows it.
+9. **Short audio dropouts.** A gap under 250 ms is not detected, because it cannot be told apart from normal audio buffering.
+10. **Existing J12d behaviour, left alone.** In the Notes sampler, loading a project during a run is not detected, an unplugged MIDI port is not detected, and a nearly full disk may leave a short file. Fixing these would change J12d, so they need a separate decision.
 
 ## Decisions for review
 
@@ -144,15 +182,17 @@ Settled by review: a new bank never destroys the old one before it is complete a
 tmp=$(mktemp -d)
 cmake -S . -B "$tmp/unit" -DENGINE_ONLY=ON && cmake --build "$tmp/unit" && ctest --test-dir "$tmp/unit" --output-on-failure
 node docs/j13/check.cjs
+node Tests/Chord13.cjs
 python3 J12Live/test12.py
 ```
 
-Plug-in tests on Linux, with JUCE 8.0.10 checked out and its usual GTK, WebKitGTK and ALSA packages installed. Three programs each compile JUCE, so allow about 10 minutes.
+Plug-in tests on Linux, with JUCE 8.0.10 checked out and its usual GTK, WebKitGTK and ALSA packages installed. Four programs each compile JUCE, so allow about 15 minutes. `EditorHost` also needs Xvfb and ImageMagick.
 
 ```
 cmake -S Tests/Host -B "$tmp/host" -DJUCE_DIR=/path/to/JUCE -DCMAKE_BUILD_TYPE=Release && cmake --build "$tmp/host"
 "$tmp/host/ChordHost_artefacts/Release/ChordHost"
 "$tmp/host/ClockHost_artefacts/Release/ClockHost"
+WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 xvfb-run -a -s "-screen 0 1830x1308x24" "$tmp/host/EditorHost_artefacts/Release/EditorHost" Tests/Host/editor.js "$tmp/screens"   # the variable is only needed when running as root
 
 mkdir "$tmp/j12d" && git archive b6140d6 Source | tar x -C "$tmp/j12d"
 cmake -S Tests/Host -B "$tmp/old" -DJUCE_DIR=/path/to/JUCE -DTG_SOURCE="$tmp/j12d/Source" -DCMAKE_BUILD_TYPE=Release && cmake --build "$tmp/old"
@@ -161,4 +201,4 @@ diff <("$tmp/old/NotesTrace_artefacts/Release/NotesTrace") <("$tmp/host/NotesTra
 
 The JavaScript regression commands are listed in `.github/workflows/mac.yml`.
 
-To roll back checkpoint 2, revert its commit. Checkpoint 1's files stand alone.
+To roll back checkpoint 3, revert its commit. Checkpoint 2 then works as before, without an editor.

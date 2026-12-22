@@ -25,6 +25,8 @@ StringArray chordNames;
 int chordSkip=0,chordFrames=0;
 double chordRate=0,nextPortCheck=0;
 bool chordPortLost=false;
+int previewKey=0,previewEnd=0,chordPreviewVelocity=100;
+double previewStep=0,previewAt=0;
 MidiOutput* output12(){return direct&&!port?virtual12.get():port.get();}
 void startNote(int n,int velocity,int){
  sounding=n;
@@ -132,6 +134,11 @@ void autoTick(){
 
  }
  if(chordPlan&&!chordStillPossible(now))return;
+ if(phase==testing&&chordPlan){
+  if(previewKey+1<previewEnd){if(now>=previewAt){releaseChord();++previewKey;playPreview();}}
+  else if(now>=due)autoEnd("Preview finished");
+  return;
+ }
  if(phase==testing){if(now>=due)autoEnd("Test note finished");return;}
  if(phase==paused)return;
  if(phase==waiting){

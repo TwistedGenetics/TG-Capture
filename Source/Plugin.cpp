@@ -2,6 +2,7 @@
 #include "AutoPlan.h"
 #include "ChordPlan.h"
 #include "NoteQueue.h"
+#include "MidiLearn.h"
 #include <climits>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_gui_extra/juce_gui_extra.h>
@@ -31,6 +32,8 @@ struct Instrument : AudioProcessor, private Timer {
     std::atomic<bool> audition{false};
     bool lastAudition=false;
     std::atomic<int> command{0},state{0},revision{0};
+    tg::LearnQueue learnQueue;tg::ChordLearner learner;
+    int stateLoads=0; // tells the editor to reload its own part of the project
     std::atomic<uint64_t> instrumentChanges{0}; // lets a chord run notice that another instrument was loaded
     float threshold=-24, floorDb=-48;
     bool monitor=false,monitorWasAllowed=false;
@@ -221,6 +224,7 @@ struct Instrument : AudioProcessor, private Timer {
                 auto d=ev.data;int type=d[0]&240,ch=1+(d[0]&15);
                 if(d[0]==191)livePair.accept(d[0],d[1],d[2]);
                 if(midiChannel>0&&midiChannel!=ch)continue;
+                if(learnQueue.enabled.load(std::memory_order_relaxed))learnQueue.push(d[0],d[1],d[2]);
                 if(type==224)engine.bend=((d[1]+128*d[2])-8192)/4096.;
                 if(type==176&&d[1]==1)engine.wheel=d[2]/127.;
                 if(type==144&&d[2]){++midiOn;if(!midiBlocked)engine.on(d[1],d[2]/127.f,ch);}
@@ -249,6 +253,7 @@ struct Instrument : AudioProcessor, private Timer {
     }
     #include "AutoSampler.h"
     #include "ChordRun.h"
+    #include "ChordLibrary.h"
     void timerCallback()override{
         if(phase!=inactive){autoTick();return;}
         if(state!=tg::Recorder::ready)return;
@@ -357,13 +362,14 @@ struct Instrument : AudioProcessor, private Timer {
         if(preset){
             auto* obj=x.getDynamicObject();
             for(auto k:{"history","historyIndex","folder","favourites","skin","uiScale","prefix","inputMonitoring","rollActive","autoEnabled"})obj->setProperty(k,model[k]);
+            if(!x.hasProperty("chordCapture")&&model.hasProperty("chordCapture"))obj->setProperty("chordCapture",model["chordCapture"]); // an older preset keeps the current progression
             if(x["instrumentType"].toString()=="portable"){
                 auto has=[&](unsigned slot){return std::any_of(samples.begin(),samples.end(),[slot](const auto& a){return a.slot==slot;});};
                 if(x["path"].toString().isNotEmpty()&&!has(0))return false;
                 for(int i=0;i<x["zones"].size();++i)if(!has(unsigned(int(x["zones"][i]["slot"])+1)))return false;
             }else if(x["instrumentType"].toString()!="linked")return false;
         }
-        ++instrumentChanges;undo.clear();redo.clear();redoOps.clear();engine.reset();engine.wave={};originalMain={};source=File();
+        ++stateLoads;++instrumentChanges;undo.clear();redo.clear();redoOps.clear();engine.reset();engine.wave={};originalMain={};source=File();
         for(auto& zone:engine.zones)zone={};
         auto ports=model["midiPorts"];model=x;set("midiPorts",ports);set("autoBusy",false);beforeAB=bool(model["originalNorm"]);if(!model.hasProperty("originalNorm"))beforeAB=bool(model["norm"]);set("undoCount",0);set("redoCount",0);set("ready",false);folder=File(x["folder"].toString());
         status="Drop a WAV or record an input";
