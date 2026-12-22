@@ -160,6 +160,71 @@ static void ranges(){
  s.firstTrigger=85;rejected({bristol()[0]},s,Code::triggerRange);
 }
 
+// Review 1: an override must obey its mapping. Only custom mapping is free-form.
+static void overrideRules(){
+ auto s=golden();s.mapping=Mapping::whiteKeys;Notes none(12,-1);
+ // Every key, in every position: white is accepted where free, black never.
+ const Notes automatic{48,50,52,53,55,57,59,60,62,64,65,67},blacks{1,3,6,8,10};
+ for(int at=0;at<12;++at)for(int key=0;key<128;++key){
+  s.overrides=none;s.overrides[std::size_t(at)]=key;const auto p=make(bristol(),s);
+  bool black=false,taken=false;for(int b:blacks)black|=key%12==b;
+  for(int i=0;i<12;++i)taken|=i!=at&&automatic[std::size_t(i)]==key;
+  CHECK(p.error.code==(black?Code::triggerNotWhite:taken?Code::duplicateTrigger:Code::none));
+  if(black)CHECK(p.keys.empty()&&p.takes.empty()&&p.error.pass==at/4&&p.error.row==at%4&&p.error.value==key&&p.error.fitPasses==0);
+  if(p.ok()){auto want=automatic;want[std::size_t(at)]=key;CHECK(triggers(p)==want);} // others do not move
+ }
+ s.overrides=none;s.overrides[5]=49;auto e=rejected(bristol(),s,Code::triggerNotWhite);
+ CHECK(says(e,"Pass 2, row 2 (Bbmaj7)")&&says(e,"C#2 (MIDI 49)")&&says(e,"custom mapping"));
+
+ s=golden();s.mapping=Mapping::octaveBanks;
+ for(int at=0;at<12;++at)for(int key=0;key<128;++key){
+  s.overrides=none;s.overrides[std::size_t(at)]=key;const auto p=make(bristol(),s);
+  const int start=48+12*(at/4);const bool inside=key>=start&&key<start+12;
+  bool taken=false;for(int i=0;i<4;++i)taken|=i!=at%4&&start+i==key;
+  CHECK(p.error.code==(!inside?Code::triggerOutsideBank:taken?Code::duplicateTrigger:Code::none));
+  if(!inside)CHECK(p.keys.empty()&&p.takes.empty()&&p.error.pass==at/4&&p.error.row==at%4&&p.error.value==key);
+ }
+ s.overrides=none;s.overrides[4]=59;e=rejected(bristol(),s,Code::triggerOutsideBank);
+ CHECK(says(e,"Pass 2, row 1 (Dm9)")&&says(e,"C3 to B3")&&says(e,"custom mapping"));
+ // A bank starts at the first trigger, not at the nearest C.
+ s.firstTrigger=53;s.overrides=none;s.overrides[0]=64;CHECK(make(bristol(),s).keys[0].trigger==64);
+ s.overrides[0]=52;rejected(bristol(),s,Code::triggerOutsideBank);s.overrides[0]=65;rejected(bristol(),s,Code::triggerOutsideBank);
+
+ // The same escapes are legal once custom is chosen.
+ s=golden();s.passes=1;s.mapping=Mapping::custom;s.overrides={49,127,0,63};
+ CHECK((triggers(make(bristol(),s))==Notes{49,127,0,63}));
+ // Custom ignores the first trigger and still rejects gaps, repeats and bad keys.
+ s.firstTrigger=1;CHECK((triggers(make(bristol(),s))==Notes{49,127,0,63}));
+ s.overrides={49,-1,0,63};e=rejected(bristol(),s,Code::triggerMissing);CHECK(e.pass==0&&e.row==1&&says(e,"Pass 1, row 2"));
+ s.overrides={};rejected(bristol(),s,Code::triggerMissing);
+ s.overrides={49,127,0,49};CHECK(rejected(bristol(),s,Code::duplicateTrigger).row==3);
+ s.overrides={49,128,0,63};rejected(bristol(),s,Code::triggerRange);s.overrides={49,-2,0,63};rejected(bristol(),s,Code::triggerRange);
+ s.overrides={49,127,0};rejected(bristol(),s,Code::setting);
+ // With overrides, a suggested pass count works once the list is trimmed to match.
+ {auto t=golden();t.passes=8;t.overrides.assign(32,-1);const auto x=rejected(bristol(),t,Code::sourceRange);CHECK(x.fitPasses==5);
+  t.passes=5;t.overrides.resize(20);CHECK(make(bristol(),t).ok());}
+ // Two passes, pitches still planned normally.
+ s.passes=2;s.overrides={10,20,30,40,50,60,70,80};auto p=make(bristol(),s);CHECK(p.ok()&&p.keys[4].trigger==50);
+ CHECK((p.keys[4].notes==Notes{74,77,81,84,88}));
+}
+
+// Review 3: an inversion is limited by the notes in its own chord.
+static void inversions(){
+ for(int size=1;size<=16;++size){
+  Row r=row("x",40,{});for(int i=0;i<size;++i)r.notes.push_back(40+i*3);
+  for(int inversion=-2;inversion<=17;++inversion){
+   r.inversion=inversion;const bool valid=inversion>=0&&inversion<size;const auto p=make({r},Settings{});
+   CHECK(p.ok()==valid);
+   if(valid)CHECK(p.keys[0].notes==r.notes); // described, never applied again
+   else CHECK(p.error.code==Code::voicing&&p.error.row==0&&p.error.value==inversion&&p.keys.empty());
+  }
+ }
+ auto rows=bristol();rows[0].inversion=4;CHECK(make(rows,golden()).ok()); // five notes
+ rows[1].inversion=4;auto e=rejected(rows,golden(),Code::voicing);         // four notes
+ CHECK(e.row==1&&says(e,"Row 2 (Bbmaj7)")&&says(e,"has 4")&&says(e,"0-3"));
+ for(int v:{std::numeric_limits<int>::max(),std::numeric_limits<int>::min()}){rows[1].inversion=v;rejected(rows,golden(),Code::voicing);}
+}
+
 static void invalid(){
  const double nan=std::numeric_limits<double>::quiet_NaN(),inf=std::numeric_limits<double>::infinity();
  const int big=std::numeric_limits<int>::max(),small=std::numeric_limits<int>::min();
@@ -286,6 +351,6 @@ static void sweep(){
 }
 
 int main(){
- goldenVector();passes();transposition();mappings();ranges();invalid();limits();playback();sweep();
- std::cout<<"Chord planner passed "<<checks<<" checks: Bristol Mist, passes, mapping, zones, limits, J12d engine playback and sweep\n";
+ goldenVector();passes();transposition();mappings();ranges();overrideRules();inversions();invalid();limits();playback();sweep();
+ std::cout<<"Chord planner passed "<<checks<<" checks: Bristol Mist, passes, mapping, overrides, inversions, zones, limits, J12d engine playback and sweep\n";
 }

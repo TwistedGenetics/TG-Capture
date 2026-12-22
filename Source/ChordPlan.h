@@ -24,6 +24,7 @@ enum class Mapping {
  whiteKeys,    // as above, skipping black notes
  octaveBanks,  // each pass restarts 12 keys above the last
  originalRoot, // trigger is the chord's own root
+ custom,       // every trigger is given in overrides, anywhere in MIDI 0-127
  rootRange,    // one chord sampled at several roots, with interval zones
  acrossKeys    // one take stretched over a key range
 };
@@ -32,7 +33,8 @@ struct Row {
  std::string name,type;
  int root=60;
  std::vector<int> notes;      // everything sent, in strum order, including any slash bass
- int bass=-1,inversion=0;     // description only; bass must be one of notes when set
+ int bass=-1;                 // description only; must be one of notes when set
+ int inversion=0;             // description only; 0 to notes.size()-1, never applied again
  double hold=4,tail=2,strumMs=0; // hold runs from the first note-on to the common note-off
 };
 
@@ -44,7 +46,10 @@ struct Settings {
  Mapping mapping=Mapping::consecutive;
  int firstTrigger=48;
  int low=36,high=60,step=12;  // rootRange uses all three; acrossKeys uses low and high
- std::vector<int> overrides;  // empty, or one trigger per pass and row in plan order; -1 keeps the automatic key
+ // One trigger per pass and row in plan order, or empty. -1 keeps the automatic key.
+ // whiteKeys accepts white keys only and octaveBanks only the pass's own 12 keys.
+ // custom has no automatic keys, so it needs every trigger and rejects -1.
+ std::vector<int> overrides;
  std::vector<int> levels{100};
  double gap=.5;
  double sampleRate=48000;
@@ -76,13 +81,13 @@ struct Stats {
 
 enum class Code {
  none,rows,voicing,duration,strum,setting,velocity,sourceRange,triggerRange,
- triggerNotWhite,bankTooWide,duplicateTrigger,slots,storage,polyphony
+ triggerNotWhite,triggerOutsideBank,triggerMissing,bankTooWide,duplicateTrigger,slots,storage,polyphony
 };
 struct Issue {
  Code code=Code::none;
  int pass=-1,row=-1,note=-1;  // zero-based location; note is a position in the voicing
  int value=-1;                // offending pitch, trigger or count
- int fitPasses=0;             // fewer passes that would avoid this issue, or 0
+ int fitPasses=0;             // fewer passes that would avoid this issue, or 0; trim overrides to match
  std::string message;
 };
 
@@ -147,7 +152,9 @@ inline Issue checkRows(const std::vector<Row>& rows){
   }
   if(r.bass!=-1&&(!between(r.bass,0,127)||!seen[std::size_t(r.bass)]))
    return {Code::voicing,-1,i,-1,r.bass,0,at+": the bass must be one of the notes sent."};
-  if(!between(r.inversion,0,maxNotes-1))return {Code::voicing,-1,i,-1,r.inversion,0,at+": invalid inversion."};
+  if(!between(r.inversion,0,int(r.notes.size())-1))
+   return {Code::voicing,-1,i,-1,r.inversion,0,at+": inversion "+std::to_string(r.inversion)+" needs more notes. This chord has "
+    +std::to_string(r.notes.size())+", so use 0-"+std::to_string(r.notes.size()-1)+"."};
   // Written so that NaN fails too.
   if(!(r.hold>=minHold&&r.tail>=0&&r.hold+r.tail<=maxTake))
    return {Code::duration,-1,i,-1,-1,0,at+": hold must be at least 0.1 s, tail 0 s or more, and both together 55 s or less."};
@@ -190,6 +197,7 @@ inline Issue checkSettings(const Settings& s,int rows){
  }
  if(s.mapping==Mapping::whiteKeys&&isBlack(s.firstTrigger))
   return bad(Code::triggerNotWhite,s.firstTrigger,"White-key mapping needs a white first trigger.");
+ if(s.mapping==Mapping::custom&&s.overrides.empty())return bad(Code::triggerMissing,-1,"Custom mapping needs a trigger for every pass and row.");
  if(s.mapping==Mapping::octaveBanks&&rows>12)
   return bad(Code::bankTooWide,rows,"Octave banks hold 12 chords per pass. Use consecutive mapping or fewer rows.");
  return {};
@@ -241,10 +249,23 @@ inline Plan make(const std::vector<Row>& rows,const Settings& s){
    case Mapping::whiteKeys:while(isBlack(next))++next;k.trigger=next++;break;
    case Mapping::octaveBanks:k.trigger=s.firstTrigger+12*pass+row;break;
    case Mapping::originalRoot:k.trigger=k.sourceRoot+k.playbackPitch;break; // the root as heard
+   case Mapping::custom:k.trigger=-1;break; // always replaced below
    case Mapping::rootRange:k.trigger=s.low+i*s.step;break;
    case Mapping::acrossKeys:k.trigger=s.firstTrigger;break;
   }
-  if(!s.overrides.empty()&&s.overrides[std::size_t(i)]>=0)k.trigger=s.overrides[std::size_t(i)];
+  if(!s.overrides.empty()){
+   const int manual=s.overrides[std::size_t(i)],bank=s.firstTrigger+12*pass;
+   if(manual>=0){
+    // The mapping's own rule still applies. Only custom mapping is free-form.
+    if(s.mapping==Mapping::whiteKeys&&isBlack(manual))
+     return fail({Code::triggerNotWhite,pass,row,-1,manual,0,at+": trigger "+pitch(manual)+" is a black key. Choose a white key or use custom mapping."});
+    if(s.mapping==Mapping::octaveBanks&&!between(manual,bank,bank+11))
+     return fail({Code::triggerOutsideBank,pass,row,-1,manual,0,at+": trigger "+pitch(manual)+" is outside this pass's bank, "
+      +noteName(bank)+" to "+noteName(bank+11)+". Choose a key in the bank or use custom mapping."});
+    k.trigger=manual;
+   }else if(s.mapping==Mapping::custom)
+    return fail({Code::triggerMissing,pass,row,-1,-1,0,at+": choose a trigger. Custom mapping has no automatic keys."});
+  }
   if(!between(k.trigger,0,127))
    return fail({Code::triggerRange,pass,row,-1,k.trigger,pass,at+": trigger "+pitch(k.trigger)+" is outside MIDI 0-127. "
     +(pass?fewer(pass):std::string())+(pass?"change":"Change")+(s.mapping==Mapping::originalRoot?" the mapping.":" the first trigger.")});
