@@ -3,7 +3,7 @@
 Base: `b6140d67306d40321583886e5c13e9efd7e550dc` (J12d 0.2.19), through handoff `f57d2875ff56a1038798e76455380a7885e12f09`.
 
 - **Checkpoint 1** (reviewed): the chord planner, `BankSwap`, their tests and the first version of this note.
-- **Checkpoint 2** (this version): chord capture inside the existing sampler. No button or menu reaches it yet, because the editor is checkpoint 3.
+- **Checkpoint 2** (this version, with the timing corrections from its review): chord capture inside the existing sampler. No button or menu reaches it yet, because the editor is checkpoint 3.
 
 ## What the planner does
 
@@ -62,12 +62,17 @@ There is still one sampler. `startChordBank` builds a plan and fills the normal 
 **One take**
 
 1. Start recording, then wait until audio is really arriving.
-2. Send the notes. The recording before the first note is left out of the saved file.
-3. Release every note at the end of the hold.
-4. Wait for the exact number of tail samples, so every take has the planned length.
-5. Write to a temporary `.part` file, read it back, then rename it to `.wav`. An unfinished file is removed. Finished WAVs are never deleted or overwritten.
+2. Read the clock and the recording position together. That moment is `begin`, the only time reference for the take. The recording before it is left out of the saved file.
+3. Send the notes and release them at the end of the hold, all scheduled from `begin`.
+4. Ask the queue whether the chord was complete. If not, pause.
+5. Wait for the exact number of tail samples, so every take has the planned length. If the audio stopped for more than 250 ms along the way, pause.
+6. Write to a temporary `.part` file, read it back, then rename it to `.wav`. An unfinished file is removed. Finished WAVs are never deleted or overwritten.
 
-**MIDI timing.** Checkpoint 1 left JUCE's MIDI thread to be checked. In JUCE 8.0.10, `MidiOutput::run()` silently drops any message more than 200 ms late, including note-offs. Chords therefore use a 1 ms `HighResolutionTimer` and our own queue. A note is marked as owned before it is sent, so it always gets a note-off. Stopping joins the timer first, then sends the note-offs. If a note-on is more than 25 ms late, the take is not kept and the run pauses. No sustain, all-notes-off or reset messages are ever sent.
+**MIDI timing.** Checkpoint 1 left JUCE's MIDI thread to be checked. In JUCE 8.0.10, `MidiOutput::run()` silently drops any message more than 200 ms late, including note-offs. Chords therefore use a 1 ms `HighResolutionTimer` and our own queue. A note is marked as owned before it is sent, so it always gets a note-off. Stopping joins the timer first, then sends the note-offs. No sustain, all-notes-off or reset messages are ever sent.
+
+**What counts as a complete chord.** Only `NoteQueue` decides this. `complete()` is true when the chord ran to its own end, every intended note was sent, every one was released, and no note-on or note-off was more than 25 ms late. The clock is read again after each message, so a port that blocks counts as late too. A chord that is cancelled or cut short is never complete. JUCE does not report whether a MIDI message arrived, so "sent" means handed to an open port. The port list is checked again at the end of each chord.
+
+A strum may finish anywhere inside the hold. If the last note would sound for less than 25 ms, the planner adds a warning, because normal timer jitter could make those takes pause.
 
 **What happens when something goes wrong**
 
@@ -76,9 +81,10 @@ There is still one sampler. `startChordBank` builds a plan and fills the normal 
 | Cancel, editor closed, plug-in removed | Notes released, run ends | Unchanged |
 | Live route lost | Notes released, run ends | Unchanged |
 | MIDI port unplugged | Run pauses. Retry or skip reopens the port and repeats the note-offs for that chord | Unchanged |
-| Audio restarted by the host | Notes released, run pauses for retry | Unchanged |
-| Audio stops arriving, or the audio device disconnects | Notes released, run ends | Unchanged |
-| Silence, clipping, late MIDI | Run pauses for retry or skip | Unchanged |
+| Late, missing or cut-short notes | Notes released, run pauses for retry or skip | Unchanged |
+| Audio restarted by the host, stops arriving, or drops out | Notes released, run pauses for retry or skip | Unchanged |
+| Silence or clipping | Run pauses for retry or skip | Unchanged |
+| Audio device disconnects | Notes released, run ends, because the input cannot be chosen again during a run | Unchanged |
 | Disk full, write error, folder missing | Run ends. Finished WAVs stay | Unchanged |
 | A WAV is missing or damaged at the final check | New bank refused. WAVs stay | Unchanged |
 | Another project, preset or sample is loaded | Run ends | The one just loaded wins |
@@ -96,7 +102,7 @@ There is still one sampler. `startChordBank` builds a plan and fills the normal 
 `Tests/Host` compiles the actual `Source/Plugin.cpp` against JUCE 8.0.10 on Linux. Only the outside world is replaced: MIDI ports, clock, high-resolution timer and one simple synth. It builds no AU, installs nothing, and the Mac workflow does not use it.
 
 - `NotesTrace` prints everything observable from the Notes sampler in 14 scenarios. The output for J12d and for this branch must be identical.
-- `ChordHost` runs complete banks through hardware, Live's virtual port and the IAC port, then interrupts them in every way listed above.
+- `ChordHost` runs complete banks through hardware, Live's virtual port and the IAC port, then interrupts them in every way listed above. It can hold up the clock at any chosen reading, or while any message is sent, and then checks the notes really played against the plan. It takes about four minutes. Give a section name, such as `timing`, to run one part.
 - `ClockHost` uses JUCE's real clock and thread, and stops at random moments.
 
 ## Checkpoint 3 outline
@@ -115,7 +121,8 @@ There is still one sampler. `startChordBank` builds a plan and fills the normal 
 5. **Memory.** Samples are held as stereo float. 384 takes of 6 s at 48 kHz is about 844 MiB. The old and new banks are both in memory during the swap. Very long banks can pass the host's 2 GB state limit, where J12d saves file links only.
 6. **Playback transpose.** The global transpose and pitch bend still move a finished bank. It plays at unity only when they are at zero, as in J12d.
 7. **Bleed.** Zero tail or zero gap is legal, so one chord's release can reach the next take. Consider a warning in the editor.
-8. **Existing J12d behaviour, left alone.** In the Notes sampler, loading a project during a run is not detected, an unplugged MIDI port is not detected, and a nearly full disk may leave a short file. Fixing these would change J12d, so they need a separate decision.
+8. **Short audio dropouts.** A gap under 250 ms is not detected, because it cannot be told apart from normal audio buffering.
+9. **Existing J12d behaviour, left alone.** In the Notes sampler, loading a project during a run is not detected, an unplugged MIDI port is not detected, and a nearly full disk may leave a short file. Fixing these would change J12d, so they need a separate decision.
 
 ## Decisions for review
 

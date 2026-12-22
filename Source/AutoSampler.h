@@ -148,7 +148,7 @@ void autoTick(){
   phase=holding;due=now+1000*double(recipe["hold"]);watchdog=due+1000*double(recipe["tail"])+2000;
   status="Recording "+String(stepIndex+1)+" / "+String(int(schedule.size()))+"  "+MidiMessage::getMidiNoteName(q.note,true,true,3)+" v"+String(q.velocity);changed=true;return;
  }
- if(chordPlan){if(!chordTick(now))return;}
+ if(chordPlan){if(!chordTick())return;}
  else{
  if(now>watchdog){autoEnd("Audio timeout. Check return routing");return;}
  if(phase==holding&&now>=due){noteOff();phase=releasing;due=now+1000*double(recipe["tail"]);if(direct)return;}
@@ -159,7 +159,7 @@ void autoTick(){
   if(chordPlan){offset=(offset+chordSkip)%int(rec.l.size());n=chordFrames;}}
  AudioBuffer<float> b(2,n);
  {const ScopedLock lock(getCallbackLock());
-  if(rec.mode!=tg::Recorder::ready||sr!=engine.sr||total!=rec.length){autoEnd("Audio format changed");return;}
+  if(rec.mode!=tg::Recorder::ready||sr!=engine.sr||total!=rec.length){if(chordPlan)pauseChord("Audio was interrupted");else autoEnd("Audio format changed");return;}
   int a=jmin(n,int(rec.l.size())-offset);
   for(int c=0;c<2;++c){auto& x=c?rec.r:rec.l;b.copyFrom(c,0,x.data()+offset,a);if(n>a)b.copyFrom(c,a,x.data(),n-a);}
   rec.mode=tg::Recorder::idle;state=0;

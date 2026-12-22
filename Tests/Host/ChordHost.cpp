@@ -207,9 +207,16 @@ static void disk(){
 
 static void audio(){
  // The host stops calling the plug-in.
- for(int at:{0,30,60,150,230,320}){Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);r.run(at);world.audioRunning=false;r.finish(6000);
+ for(int at:{0,30,60,150,230,320}){Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);r.run(at);world.audioRunning=false;CHECK(r.until([&]{return r.p->phase==P::paused;},6000));
   if(at==0)CHECK(ons()==0); // no note is sent until recording has really started
-  CHECK(r.p->phase==P::inactive&&r.p->status.startsWith("Audio timeout"));stopped(r);intact(r,before);}
+  CHECK(r.p->status.startsWith("Audio stopped arriving"));CHECK(world.sounding()==0);balanced();intact(r,before);
+  if(at%20){r.p->autoControl("cancel");stopped(r);intact(r,before);continue;}
+  world.audioRunning=true;r.p->autoControl("retry");CHECK(r.finish()&&r.p->status=="Chord bank complete"&&r.p->model["zones"].size()==12);}
+ // Audio drops out and comes back without a restart. The frame count would be right, but the take has a hole in it.
+ for(int at=45;at<330;at+=15)for(int gap:{260,300,900}){Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);r.until([&]{return ons()>0;});r.run(at-45);
+  world.audioRunning=false;r.run(gap);world.audioRunning=true;CHECK(r.until([&]{return r.p->phase==P::paused||r.p->stepIndex>0;},4000));
+  CHECK(r.p->phase==P::paused&&r.p->stepIndex==0&&r.p->status.startsWith("Audio was interrupted"));CHECK(world.sounding()==0);balanced();intact(r,before);
+  r.p->autoControl("retry");CHECK(r.finish()&&r.p->model["zones"].size()==12);}
  // The host restarts audio, at the same or a new rate. Retry continues the same run.
  for(double rate:{48000.,44100.})for(int at=25;at<340;at+=9){
   Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);r.run(at);if(r.p->phase==P::waiting)continue;
@@ -236,6 +243,48 @@ static void threads(){
   const bool all=ons()>=5;CHECK(r.until([&]{return r.p->phase==P::paused||r.p->stepIndex==1;},3000));CHECK(world.sounding()==0);balanced();intact(r,before);
   CHECK(all==(r.p->stepIndex==1));if(all)continue;
   CHECK(r.p->status.startsWith("MIDI timing"));TestHiRes::stalled=false;r.p->autoControl("retry");CHECK(r.finish()&&r.p->model["zones"].size()==12);}
+}
+
+// Checks what was really played for each accepted take, against the plan and not against the plug-in's opinion.
+// marks[i] is the size of the MIDI log when take i was accepted.
+struct Watch {
+ std::vector<size_t> marks;size_t from=0;int seen=0;
+ void step(Rig& r,const std::vector<std::vector<int>>& chords,double strum,double hold){
+  if(r.p->phase==P::paused)from=world.log.size();
+  if(r.p->stepIndex==seen)return;
+  const auto& notes=chords[size_t(seen/3)];CHECK(world.log.size()-from==2*notes.size());const double start=world.log[from].at;
+  for(size_t i=0;i<notes.size();++i){
+   auto& on=world.log[from+i];auto& off=world.log[from+notes.size()+i];
+   CHECK(on.note==notes[i]&&on.velocity>0&&off.note==notes[i]&&off.velocity==0);
+   CHECK(std::abs(on.at-start-strum*double(i))<=26&&std::abs(off.at-start-hold)<=26); // 25 ms, and the first note may be late too
+  }
+  from=world.log.size();++seen;
+ }
+};
+static void timing(){
+ // One delay at every clock reading, or during every message, of the first two takes.
+ int accepted=0,paused=0;
+ for(double strum:{8.,45.,49.,49.75})for(bool sending:{false,true})for(double delay:{3.,24.,30.,60.,190.,400.})for(int at=0;at<(sending?20:700);at+=sending?1:delay==60?1:7){
+  Rig r;oldBank(r);const Snapshot before(r);auto a=request();for(int i=0;i<4;++i)put(a["chord"]["rows"][i],"strum",strum);
+  world.reads=world.sends=0;(sending?world.delaySend:world.delayRead)=at;world.delay=delay;Watch w;
+  r.p->startChordBank(a,false);bool stop=false;
+  for(int t=0;t<3000&&r.p->stepIndex<2&&!stop;++t){r.step();w.step(r,bristol,strum,200);if(r.p->phase==P::paused){stop=true;CHECK(world.sounding()==0);balanced();}CHECK(r.p->phase!=P::inactive);}
+  CHECK(stop||r.p->stepIndex==2);intact(r,before);
+  if(!stop){++accepted;r.p->autoControl("cancel");stopped(r);intact(r,before);continue;}
+  ++paused;CHECK(r.p->status.contains("Retry or skip"));
+  if(at%5)continue;
+  w.from=world.log.size();world.delayRead=world.delaySend=-1;r.p->autoControl("retry");while(r.p->phase!=P::inactive&&r.p->stepIndex<12){r.step();w.step(r,bristol,strum,200);}
+  CHECK(r.finish()&&r.p->status=="Chord bank complete"&&r.p->model["zones"].size()==12);
+ }
+ CHECK(accepted>200&&paused>200);std::cout<<"  "<<accepted<<" on time, "<<paused<<" paused\n";
+ // Both threads held up over the note-off: 200 ms chord, released from 5 to 700 ms late.
+ for(int late=5;late<=700;late+=5){Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);CHECK(r.until([&]{return ons()==5;}));r.run(120);
+  TestHiRes::stalled=true;r.messageThread=false;const double end=world.log[0].at+200;while(world.now<end+late-1)r.step();TestHiRes::stalled=false;r.messageThread=true;
+  CHECK(r.until([&]{return r.p->phase==P::paused||r.p->stepIndex==1;},3000));CHECK((r.p->stepIndex==1)==(late<=25));CHECK(world.sounding()==0);balanced();intact(r,before);
+  if(late>25){CHECK(r.p->status.startsWith("MIDI timing"));r.p->autoControl(late%2?"retry":"skip");CHECK(r.finish()&&r.p->model["zones"].size()==(late%2?12:11));}}
+ // The port goes in the last moments of a chord, between two regular checks.
+ for(int at=0;at<200;at+=3){Rig r;oldBank(r);const Snapshot before(r);r.p->startChordBank(request(),false);CHECK(r.until([&]{return ons()>0;}));r.run(at);world.ports.erase("synth");r.p->nextPortCheck=1e12;
+  CHECK(r.until([&]{return r.p->phase==P::paused||r.p->stepIndex==1;},3000));CHECK(r.p->phase==P::paused&&r.p->stepIndex==0&&r.p->status.startsWith("MIDI output disconnected"));intact(r,before);}
 }
 
 static void requests(){
@@ -277,10 +326,10 @@ static void requests(){
   r.p->engine.on(48,.1f);CHECK(std::abs(r.p->engine.voices[0].speed-.5)<1e-12);}
 }
 
-int main(){
+int main(int argc,char** argv){ // name one section to run it alone
  ScopedJuceInitialiser_GUI gui;
- auto run=[](const char* what,auto f){const int n=checks;f();std::cout<<what<<": "<<checks-n<<"\n"<<std::flush;};
+ auto run=[&](const char* what,auto f){if(argc>1&&String(argv[1])!=what)return;const int n=checks;f();std::cout<<what<<": "<<checks-n<<"\n"<<std::flush;};
  run("hardware",[]{complete("synth");});run("Live virtual port",[]{complete("virtual");});run("Live IAC port",[]{complete("iac");});
- run("requests",requests);run("audio",audio);run("threads",threads);run("disk",disk);run("unplugged",unplugged);run("interrupted",interrupted);
+ run("requests",requests);run("audio",audio);run("threads",threads);run("timing",timing);run("disk",disk);run("unplugged",unplugged);run("interrupted",interrupted);
  std::cout<<"Chord capture passed "<<checks<<" checks in the real plug-in code\n";
 }

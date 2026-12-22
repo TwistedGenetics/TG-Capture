@@ -7,17 +7,20 @@ struct ChordClock:HighResolutionTimer {
  void hiResTimerCallback()override{p.serviceChord();}
 };
 ChordClock chordClock{*this};
-void sendChordNote(int n,int velocity){
- if(chordOut)chordOut->sendMessageNow(velocity?MidiMessage::noteOn(channelOut,n,uint8(velocity)):MidiMessage::noteOff(channelOut,n));
+bool sendChordNote(int n,int velocity){
+ if(!chordOut)return false;
+ chordOut->sendMessageNow(velocity?MidiMessage::noteOn(channelOut,n,uint8(velocity)):MidiMessage::noteOff(channelOut,n));return true;
 }
 void serviceChord(){
  const ScopedLock lock(chordLock);
- chordNotes.service(Time::getMillisecondCounterHiRes(),[this](int n,int v){sendChordNote(n,v);});
+ chordNotes.service([]{return Time::getMillisecondCounterHiRes();},[this](int n,int v){return sendChordNote(n,v);});
 }
-bool playChord(const std::vector<int>& notes,int velocity,double strumMs,double holdMs){
+// begin is the one time reference for this chord. The queue schedules from it and also decides when the chord is over.
+bool playChord(const std::vector<int>& notes,int velocity,double strumMs,double holdMs,double begin){
  {const ScopedLock lock(chordLock);
   chordOut=output12();
-  if(!chordOut||!chordNotes.start(notes,velocity,strumMs,holdMs,Time::getMillisecondCounterHiRes()))return false;
+  if(!chordOut||!chordNotes.start(notes,velocity,strumMs,holdMs,begin))return false;
+  due=chordNotes.end();
  }
  serviceChord();chordClock.startTimer(1);return true;
 }
@@ -25,7 +28,7 @@ bool playChord(const std::vector<int>& notes,int velocity,double strumMs,double 
 void releaseChord(){
  chordClock.stopTimer();
  const ScopedLock lock(chordLock);
- chordNotes.release([this](int n,int v){sendChordNote(n,v);});chordOut=nullptr;
+ chordNotes.release([this](int n,int v){return sendChordNote(n,v);});chordOut=nullptr;
 }
 void endChord(){
  if(!chordPlan)return;
@@ -95,8 +98,8 @@ void startChordBank(var a,bool test){
  for(auto& t:next->takes){auto& k=next->keys[size_t(t.key)];auto& v=next->layers[size_t(t.layer)];schedule.push_back({k.trigger,v.velocity,k.low,k.high,v.vlo,v.vhi});}
  chordPlan=std::move(next);due=nextPortCheck=Time::getMillisecondCounterHiRes();set("autoBusy",true);
  if(test){
-  auto& k=chordPlan->keys[0];phase=testing;due+=500;
-  if(!playChord(k.notes,schedule[0].velocity,jmin(k.strumMs,20.),500)){autoEnd("Cannot play chord");return;}
+  auto& k=chordPlan->keys[0];phase=testing;
+  if(!playChord(k.notes,schedule[0].velocity,jmin(k.strumMs,20.),500,Time::getMillisecondCounterHiRes())){autoEnd("Cannot play chord");return;}
   status="Test chord";return;
  }
  phase=waiting;status="Starting chord sampler";
@@ -116,16 +119,21 @@ void pauseChord(const String& reason){
  {const ScopedLock lock(getCallbackLock());rec.mode=tg::Recorder::idle;state=0;}
  phase=paused;status=reason+". Retry or skip";changed=true;
 }
+bool portPresent()const{
+ if(!port)return true; // the virtual Live port belongs to the plug-in
+ for(auto& d:MidiOutput::getAvailableDevices())if(d.identifier==port->getIdentifier())return true;
+ return false;
+}
+void loseChordPort(){pauseChord("MIDI output disconnected. Reconnect it");port.reset();chordPortLost=true;}
 // False when the run has ended or just paused. Runs on every tick, including while paused.
 bool chordStillPossible(double now){
  if(phase!=testing&&instrumentChanges.load()!=bankSwap.generation()){autoEnd("Another instrument was loaded. Chord sampling stopped");return false;}
  if(hwIndex>0&&phase!=testing&&!hw.active){autoEnd("Audio input disconnected. Current instrument kept");return false;}
  if(port&&now>=nextPortCheck){
-  nextPortCheck=now+250;bool found=false;
-  for(auto& d:MidiOutput::getAvailableDevices())found|=d.identifier==port->getIdentifier();
-  if(!found){
-   if(phase==testing){autoEnd("MIDI output disconnected");return false;}
-   pauseChord("MIDI output disconnected. Reconnect it");port.reset();chordPortLost=true;return false;
+  nextPortCheck=now+250;
+  if(!portPresent()){
+   if(phase==testing)autoEnd("MIDI output disconnected");else loseChordPort();
+   return false;
   }
  }
  return true;
@@ -150,34 +158,49 @@ void armChord(double now){
  status="Recording "+String(stepIndex+1)+" / "+String(int(schedule.size()))+"  "+chordTakeName();changed=true;
 }
 // Audio is already being recorded before the first note-on. The silence before it is left out of the take.
-void beginChord(double now){
- double rate;
+void beginChord(){
+ double begin,rate;
  {const ScopedLock lock(getCallbackLock());
   if(rec.mode==tg::Recorder::manual&&rec.length==0)return;
-  chordSkip=rec.length;rate=engine.sr;
+  // Read together, so frame chordSkip of the recording is time begin for the notes, the tail and the length check.
+  begin=Time::getMillisecondCounterHiRes();chordSkip=rec.length;rate=engine.sr;
  }
  auto& k=chordKey();
- chordFrames=int(std::llround((k.hold+k.tail)*rate));chordRate=rate;
- phase=holding;due=now+1000*k.hold;watchdog=due+1000*k.tail+2000;
- if(!playChord(k.notes,schedule[size_t(stepIndex)].velocity,k.strumMs,1000*k.hold))autoEnd("Cannot play chord");
+ chordFrames=int(std::llround((k.hold+k.tail)*rate));chordRate=rate;phase=holding;
+ if(!playChord(k.notes,schedule[size_t(stepIndex)].velocity,k.strumMs,1000*k.hold,begin)){pauseChord("The chord could not be sent");return;}
+ watchdog=due+1000*k.tail+2000;
 }
-// Returns true when the take has all its frames and is ready to save.
-bool chordTick(double now){
+// Returns true when the take is complete and ready to save. Anything less waits, or pauses for retry or skip.
+bool chordTick(){
  bool interrupted;
  {const ScopedLock lock(getCallbackLock());interrupted=rec.mode==tg::Recorder::idle||(phase!=arming&&engine.sr!=chordRate);}
  if(interrupted){pauseChord("Audio was interrupted");return false;}
- if(now>watchdog){autoEnd("Audio timeout. Check return routing");return false;}
- if(phase==arming){beginChord(now);return false;}
- if(phase==holding){
-  if(now<due)return false;
-  serviceChord(); // covers a starved clock thread
-  bool clean;{const ScopedLock lock(chordLock);clean=chordNotes.clean();}
+ if(phase==arming){beginChord();if(phase!=arming)return false;}
+ else if(phase==holding){
+  bool finished=false,complete=false;
+  auto look=[&]{const ScopedLock lock(chordLock);finished=chordNotes.finished();complete=chordNotes.complete();};
+  look();
+  if(!finished&&Time::getMillisecondCounterHiRes()>=due){serviceChord();look();} // covers a starved clock thread
+  if(!finished)return false;
   releaseChord();
-  if(!clean){pauseChord("MIDI timing was interrupted");return false;}
+  if(!portPresent()){loseChordPort();return false;} // the port may have gone since the last regular check
+  if(!complete){pauseChord("MIDI timing was interrupted");return false;}
   phase=releasing;
  }
- const ScopedLock lock(getCallbackLock());return rec.length-chordSkip>=chordFrames;
+ double now,recorded;bool enough,full;
+ {const ScopedLock lock(getCallbackLock());
+  now=Time::getMillisecondCounterHiRes();enough=rec.length-chordSkip>=chordFrames;full=rec.mode==tg::Recorder::ready;
+  recorded=1000*(rec.length-chordSkip)/jmax(1.,chordRate);
+ }
+ if(phase==releasing&&enough){
+  // Enough frames, but too much time has passed for them: the host stopped sending audio for a while.
+  if(!full&&now-chordNotes.begin()-recorded>audioGapLimitMs){pauseChord("Audio was interrupted");return false;}
+  return true;
+ }
+ if(now>watchdog)pauseChord("Audio stopped arriving. Check return routing");
+ return false;
 }
+static constexpr double audioGapLimitMs=250; // well above the largest usual audio block
 // Written under a temporary name and read back, so a half-written file never looks like a finished take.
 bool writeChordTake(const AudioBuffer<float>& b,double sr,File& dest){
  dest=bankFolder.getNonexistentChildFile(bankTitle+" "+chordTakeName(),".wav",false);

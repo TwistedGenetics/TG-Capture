@@ -17,9 +17,12 @@ struct World {
  std::vector<juce::String> other;                  // anything except note on or off
  bool silent=false,loud=false,audioRunning=true;
  int open=0;
+ // One delay, as if the thread were held up: at the n-th clock reading, or while the n-th message is sent.
+ int reads=0,sends=0,delayRead=-1,delaySend=-1;double delay=0;
  void send(const std::string& port,const juce::MidiMessage& m){
   if(!m.isNoteOnOrOff()){other.push_back(m.getDescription());return;}
   const int v=m.isNoteOn()?m.getVelocity():0;
+  if(sends++==delaySend)now+=delay;
   log.push_back({now,m.getChannel(),m.getNoteNumber(),v,port});
   if(port!="virtual"&&!ports.count(port))return;    // unplugged: the message goes nowhere
   if(v)held[port][m.getNoteNumber()]=v;else held[port].erase(m.getNoteNumber());
@@ -40,7 +43,7 @@ struct TestMidiOutput {
  inline static std::mutex gate;
 };
 struct TestTime:juce::Time {
- static double getMillisecondCounterHiRes(){return world.now;}
+ static double getMillisecondCounterHiRes(){if(world.reads++==world.delayRead)world.now+=world.delay;return world.now;}
 };
 struct TestHiRes {
  inline static std::set<TestHiRes*> running;

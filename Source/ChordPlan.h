@@ -16,6 +16,7 @@ namespace tg::chord {
 
 constexpr int maxRows=128,maxNotes=16,maxPasses=8,maxLayers=3,maxSlots=384;
 constexpr int maxInterval=24,maxTranspose=48,maxRecordPitch=48; // Plugin.cpp limits a zone's pitch to +/-48.
+constexpr double shortNoteMs=25; // a last note this close to the note-off gets a warning
 constexpr double minHold=.1,maxTake=55,maxGap=30;               // Same limits as J12d startBank().
 
 enum class Direction {ascending,descending,alternating};
@@ -81,7 +82,7 @@ struct Stats {
 
 enum class Code {
  none,rows,voicing,duration,strum,setting,velocity,sourceRange,triggerRange,
- triggerNotWhite,triggerOutsideBank,triggerMissing,bankTooWide,duplicateTrigger,slots,storage,polyphony
+ triggerNotWhite,triggerOutsideBank,triggerMissing,bankTooWide,duplicateTrigger,slots,storage,polyphony,shortNote
 };
 struct Issue {
  Code code=Code::none;
@@ -305,6 +306,11 @@ inline Plan make(const std::vector<Row>& rows,const Settings& s){
  if(s.sourcePolyphony>0)for(int i=0;i<count;++i)if(int(rows[std::size_t(i)].notes.size())>s.sourcePolyphony)
   out.warnings.push_back({Code::polyphony,-1,i,-1,int(rows[std::size_t(i)].notes.size()),0,"R"+rowLabel(rows,i).substr(1)+" sends "
    +std::to_string(rows[std::size_t(i)].notes.size())+" notes and the source plays "+std::to_string(s.sourcePolyphony)+". Some notes may be stolen."});
+ for(int i=0;i<count;++i){
+  const Row& r=rows[std::size_t(i)];const double left=r.hold*1000-r.strumMs*double(r.notes.size()-1);
+  if(r.notes.size()>1&&left<shortNoteMs)out.warnings.push_back({Code::shortNote,-1,i,int(r.notes.size())-1,int(left),0,"R"+rowLabel(rows,i).substr(1)
+   +": the last note starts less than 25 ms before the chord ends, so takes may be refused. Shorten the strum or extend the hold."});
+ }
  return out;
 }
 }

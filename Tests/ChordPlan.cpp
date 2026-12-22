@@ -273,6 +273,9 @@ static void limits(){
  // Polyphony is advice, never a refusal.
  s=golden();s.sourcePolyphony=4;p=make(bristol(),s);CHECK(p.ok()&&p.keys.size()==12);
  CHECK(p.warnings.size()==1&&p.warnings[0].row==0&&p.warnings[0].value==5&&p.warnings[0].code==Code::polyphony);
+ // A strum that ends just inside the hold is legal, with a warning.
+ for(int left=1;left<=60;++left){auto slow=bristol();slow[1].hold=1;slow[1].strumMs=(1000.-left)/3;p=make(slow,golden());CHECK(p.ok());
+  CHECK(p.warnings.size()==(left<25?1u:0u));if(left<25)CHECK(p.warnings[0].code==Code::shortNote&&p.warnings[0].row==1&&p.warnings[0].note==3);}
 }
 
 // Load plans into the real J12d playback engine using the same fields configure() sets.
