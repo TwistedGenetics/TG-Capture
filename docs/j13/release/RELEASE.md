@@ -1,6 +1,6 @@
 # TG Capture J13 · 0.2.20 · release candidate
 
-Status: **RC1 built, not released.** The build, its test results, known faults, install and rollback steps and the acceptance checklist are in `0.2.20-RC1`. **RC2 is source only and waits for review.** It fixes the known faults of RC1 and the faults Jamie reported. See `../RC2.md`.
+Status: **RC2 built, not released.** One Mac check failed and is explained in `0.2.20-RC2/TEST-RESULTS.md`. That folder also has the install and rollback steps, the changes since RC1 and the acceptance checklist. RC1 is kept in `0.2.20-RC1`.
 
 ## What is new since J12d 0.2.19
 

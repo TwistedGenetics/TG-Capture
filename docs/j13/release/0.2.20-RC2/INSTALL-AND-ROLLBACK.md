@@ -11,9 +11,11 @@ Apple Silicon only. A test build for a copy of a Live Set, not a production rele
 
 ## Install
 
+Download: https://github.com/TwistedGenetics/TG-Capture/actions/runs/51410325168/artifacts/17695691597 (sign in to GitHub first; available until 22 January 2027)
+
 1. Open the downloaded zip, and the zip inside it. You get **TG Capture.component**, a Live folder and these documents.
 2. Drag **TG Capture.component** into `~/Library/Audio/Plug-Ins/Components` and choose Replace.
-3. Check that the file is the tested one. Paste this into Terminal and compare it with the checksum in the test results:
+3. Check that the file is the tested one. Paste this into Terminal and check that it prints `4f6cabcd10c97970c1534e1bdfb000e1d682b9b8a8388f78b22c34f78f7bde9b`:
 
         shasum -a 256 ~/Library/Audio/Plug-Ins/Components/"TG Capture.component"/Contents/MacOS/"TG Capture"
 
