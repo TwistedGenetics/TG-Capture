@@ -45,6 +45,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  }
  MemoryOutputStream drop; String importName;
  int last=-1,clock=0;
+ int pageStamp=0; // the latest numbered change from the page. Snapshots return it, so the page can tell when one is out of date.
  ~AlloyEditor()override{
   stopTimer();p.learnQueue.enabled=false;if(p.phase!=Instrument::inactive)p.autoEnd("Auto Sampler stopped when editor closed");release12();p.liveDispatch=nullptr;p.directRevision=-1;ready=false;chooser.reset();
   const ScopedLock lock(p.getCallbackLock());
@@ -54,6 +55,8 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
  void handle(var v){
   if(!v.isArray()||v.size()==0||!v[0].isString())return;
   String k=v[0].toString();var a=argument(v,1);String name=a.toString();
+  if(k=="init")pageStamp=0;
+  if(k=="cfg"||k=="clearBank"){pageStamp=jmax(pageStamp,int(argument(v,k=="cfg"?2:3)));p.changed=true;}
   if(k=="liveRoute10"){if(a["op"].toString()=="release"&&p.phase==Instrument::inactive){release12();return;}if(p.phase==Instrument::inactive&&(p.state==0||p.state==tg::Recorder::ready)&&!bool(p.model["rollActive"])&&!bool(p.model["rollJob"]))liveSend(a);return;}
   if(k=="liveFocus9"){
    #if JUCE_MAC
@@ -278,6 +281,7 @@ struct AlloyEditor: AudioProcessorEditor, private Timer {
   auto snapshot=m.clone();
   snapshot.getDynamicObject()->setProperty("presetFolder",p.presetRoot.getFullPathName());
   snapshot.getDynamicObject()->setProperty("chordRun",p.chordStatus());
+  snapshot.getDynamicObject()->setProperty("pageStamp",pageStamp);
   snapshot.getDynamicObject()->setProperty("stateLoads",p.stateLoads);
   snapshot.getDynamicObject()->setProperty("customPresets",p.presetRoot!=p.defaultPresets());
   snapshot.getDynamicObject()->setProperty("presetMissing",p.presetRoot!=p.defaultPresets()&&!p.presetRoot.isDirectory());

@@ -379,12 +379,13 @@ html[data-skin=ion] #studio #captureSettings .paramgrid .fader{height:56px!impor
 
 .wavearea{position:relative}#regWave8{position:absolute;inset:0;width:100%;height:100%;z-index:4;cursor:ew-resize;touch-action:none}#regWave8[hidden]{display:none!important}
 .modal8{max-width:470px;padding:22px;background:#1c2632;color:#e8f6ff;border:1px solid #617483;border-radius:8px}.modal8 button{margin:5px}.modal8::backdrop{background:#0009}
-.route11{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:0 0 100%;width:100%;font-size:11px}.route11 select{max-width:145px!important}.route11 [hidden],#auto8 [hidden]{display:none!important}.route11 input[type=checkbox]{vertical-align:middle}.routeStatus11{flex:1 1 130px;overflow-wrap:anywhere;color:inherit}#auto8{row-gap:5px!important}
-#auto8,.edit8{display:flex!important;flex-wrap:wrap;align-content:center;align-items:center;gap:9px!important;padding:7px}#auto8 input:not([type=checkbox]),.edit8 input{width:75px!important}#auto8 #aTitle,#auto8 #aLevels{width:122px!important}#auto8 select,.edit8 select{max-width:175px}#aActions,#aStatus{width:100%}#aActions button{margin-right:6px}.chosen8{background:#48bada2b}.jrow select{width:67px}
-#studio :is(#senseDial,#allTailDial) .polar-knob.fader{width:44px!important;height:44px!important;border-radius:50%}
-html[data-skin=alloy] #studio :is(#senseDial,#allTailDial) .polar-knob.fader{background:radial-gradient(circle,#49473c 53%,transparent 55%),conic-gradient(from 225deg,#e8b760 var(--sweep),#222 0 270deg,transparent 0)}
-html[data-skin=alloy] #studio :is(#senseDial,#allTailDial) .polar-knob.fader:before{display:none}
-html[data-skin=alloy] #studio :is(#senseDial,#allTailDial) .polar-knob.fader:after{inset:4px;width:auto;height:auto;background:linear-gradient(#fff4be,#e6b662) center top/3px 32% no-repeat;transform:rotate(var(--turn));box-shadow:none;border:none}
+.route11{display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:0 0 100%;width:100%;font-size:11px}.route11 select{max-width:145px!important}.route11 [hidden],#auto8 [hidden]{display:none!important}.route11 input[type=checkbox]{vertical-align:middle}.routeStatus11{flex:1 1 130px;overflow-wrap:anywhere;color:inherit}.routeStatus11:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:#8a949c}.routeStatus11[data-state=on]:before{background:#4fd08a}.routeStatus11[data-state=wait]:before{background:#f0bd58}.routeStatus11[data-state=bad]:before{background:#f07a68}#chord13 #c13route{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px} .sw13{cursor:pointer}.sw13 input{position:absolute;opacity:0;pointer-events:none}.sw13 b{display:inline-block;min-width:34px;text-align:center;margin-left:4px;padding:3px 7px;border-radius:6px;border:1px solid #66727b;background:#1c242b;color:#c3ccd2;font-weight:700}.sw13 b:before{content:'OFF'}.sw13 input:checked+b:before,.sw13 input:checked~b:before{content:'ON'}.sw13 input:checked~b{background:var(--accent,#67e9ff);border-color:var(--accent,#67e9ff);color:#10161b;box-shadow:0 0 10px var(--accent,#67e9ff)}.sw13 input:focus-visible~b{outline:2px solid currentColor;outline-offset:2px}.sw13 input:disabled~b{opacity:.5}
+.vel13{display:inline-flex;align-items:center;gap:12px;vertical-align:middle}.vel13dials{display:flex;gap:12px}.vel13d{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}.vel13 .polar-dial{display:inline-flex;align-items:center;gap:5px}.vel13.off{opacity:.5}#chord13 .vel13{align-items:center;gap:10px}#chord13 .vel13n{font-size:13px;color:#c3d6e4;display:flex;flex-direction:column;gap:3px;width:auto;min-width:0;flex:none;white-space:nowrap}#auto8{row-gap:5px!important}
+#auto8,.edit8{display:flex!important;flex-wrap:wrap;align-content:center;align-items:center;gap:9px!important;padding:7px}#auto8 input:not([type=checkbox]),.edit8 input{width:75px!important}#studio .vel13 input.dial-number{width:46px!important;min-width:0;text-align:center}#auto8 #aTitle{width:122px!important}#auto8 select,.edit8 select{max-width:175px}#aActions,#aStatus{width:100%}#aActions button{margin-right:6px}.chosen8{background:#48bada2b}.jrow select{width:67px}
+#studio :is(#senseDial,#allTailDial,.vel13d) .polar-knob.fader{width:44px!important;height:44px!important;border-radius:50%}
+html[data-skin=alloy] #studio :is(#senseDial,#allTailDial,.vel13d) .polar-knob.fader{background:radial-gradient(circle,#49473c 53%,transparent 55%),conic-gradient(from 225deg,#e8b760 var(--sweep),#222 0 270deg,transparent 0)}
+html[data-skin=alloy] #studio :is(#senseDial,#allTailDial,.vel13d) .polar-knob.fader:before{display:none}
+html[data-skin=alloy] #studio :is(#senseDial,#allTailDial,.vel13d) .polar-knob.fader:after{inset:4px;width:auto;height:auto;background:linear-gradient(#fff4be,#e6b662) center top/3px 32% no-repeat;transform:rotate(var(--turn));box-shadow:none;border:none}
 #slicePads button.tgHit,#slicePadsQuick button.tgHit{background:#ffc071!important;color:#152332!important;box-shadow:0 0 7px #ffbd6a80}
 #studio .hitControls{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #studio .hitControls .polar-knob.fader{max-height:62px!important;max-width:62px!important}
@@ -418,7 +419,7 @@ html[data-skin=alloy] #chord13 input:is([type=text],[type=search],[type=number])
 #chord13 input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);vertical-align:middle}
 #chord13 :is(button,input,select):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 #chord13 label.c13f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:#c3d6e4;min-width:0}
-html[data-skin=alloy] #chord13 label.c13f{color:#d9d1b8}
+html[data-skin=alloy] #chord13 :is(label.c13f,.vel13n){color:#d9d1b8}
 #chord13 label.c13f>:is(input,select){width:100%}
 #c13view{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:7px;overflow:hidden}
 #c13view>div{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:7px}
@@ -1179,10 +1180,10 @@ function sendSlice8(){
 }
 function autoPanel8(page){
  const g=block(page,'Multi Sample');g.id='auto8';
- g.innerHTML='<label>Bank <input id="aTitle" value="Instrument"></label><label>MIDI OUT <select id="aPort"></select></label><label>Channel <input id="aChannel" type="number" min="1" max="16" value="1"></label><button id="aTest">Test note</button><button id="aRefresh">Refresh ports</button><label>Audio return <select id="aType"></select></label><select id="aInput"></select><span hidden id="aReturn"></span><label>Low <select id="aLow"></select></label><label>High <select id="aHigh"></select></label><label>Step (st) <input id="aStep" value="6" type="number" min="1" max="127"></label><label>Hold (s) <input id="aHold" value="2" step=".1" min=".1" max="45" type="number"></label><label>Tail (s) <input id="aTail" value="1" step=".1" min="0" max="10" type="number"></label><label>Gap (s) <input id="aGap" value=".3" step=".1" min="0" max="30" type="number"></label><label>Velocities <input id="aLevels" value="32,80,127"></label><label>Normalise <select id="aNorm"><option>Off</option><option>Individual</option><option>Group</option></select></label><label><input type="checkbox" id="aTrim" checked>Trim</label><label><input type="checkbox" id="aLoop">Auto loop</label><b id="aEstimate"></b><div id="aActions"></div><output id="aStatus"></output>';
+ g.innerHTML='<label>Bank <input id="aTitle" value="Instrument"></label><label>MIDI OUT <select id="aPort"></select></label><label>Channel <input id="aChannel" type="number" min="1" max="16" value="1"></label><button id="aTest">Test note</button><button id="aRefresh">Refresh ports</button><label>Audio return <select id="aType"></select></label><select id="aInput"></select><span hidden id="aReturn"></span><label>Low <select id="aLow"></select></label><label>High <select id="aHigh"></select></label><label>Step (st) <input id="aStep" value="6" type="number" min="1" max="127"></label><label>Hold (s) <input id="aHold" value="2" step=".1" min=".1" max="45" type="number"></label><label>Tail (s) <input id="aTail" value="1" step=".1" min="0" max="10" type="number"></label><label>Gap (s) <input id="aGap" value=".3" step=".1" min="0" max="30" type="number"></label><span id="aLevels"></span><label>Normalise <select id="aNorm"><option>Off</option><option>Individual</option><option>Group</option></select></label><label><input type="checkbox" id="aTrim" checked>Trim</label><label class="sw13" title="Loops every recorded note and layer while a key is held"><input type="checkbox" id="aLoop" role="switch">Auto loop <b></b></label><b id="aEstimate"></b><div id="aActions"></div><output id="aStatus"></output>';
  for(const id of ['aLow','aHigh'])for(let i=0;i<128;i++)$(id).add(new Option(note8(i),i));
  $('aLow').value=36;$('aHigh').value=60;
- const read=()=>({title:$('aTitle').value,port:$('aPort').value,channel:+$('aChannel').value,low:+$('aLow').value,high:+$('aHigh').value,step:+$('aStep').value,hold:+$('aHold').value,tail:+$('aTail').value,gap:+$('aGap').value,levels:$('aLevels').value.split(',').map(Number),norm:$('aNorm').selectedIndex,trim:$('aTrim').checked,loop:$('aLoop').checked});
+ const read=()=>({title:$('aTitle').value,port:$('aPort').value,channel:+$('aChannel').value,low:+$('aLow').value,high:+$('aHigh').value,step:+$('aStep').value,hold:+$('aHold').value,tail:+$('aTail').value,gap:+$('aGap').value,levels:window.setup13?.levels()||[32,80,127],norm:$('aNorm').selectedIndex,trim:$('aTrim').checked,loop:$('aLoop').checked});
  g.oninput=()=>{let x=read(),n=(Math.floor((x.high-x.low)/x.step)+1)*x.levels.length,t=n*(x.hold+x.tail+x.gap);
  set('aEstimate',n>0&&Number.isFinite(t)&&x.levels.length<=3&&x.levels.every((v,i)=>Number.isInteger(v)&&v>0&&v<=127&&(!i||v>x.levels[i-1]))?n+' takes · ~'+Math.ceil(t)+' s · '+Math.ceil(n*(x.hold+x.tail)*(S.rate||48000)*6/1048576)+' MiB':'Check range and velocities')};g.oninput();
  $('aType').onchange=()=>send('inputtype',+$('aType').value);$('aInput').onchange=()=>send('inputchannel',+$('aInput').value);
@@ -1191,10 +1192,10 @@ function autoPanel8(page){
  for(const [label,key] of [['Pause','pause'],['Retry / Resume','retry'],['Skip','skip'],['Cancel','cancel']])$('aActions').append(btn(label,()=>send('autoControl',key)));
 }
 function sync8(){
- const ports=[...(S.midiPorts||[])],p=$('aPort');if(window.directLabel11)ports.unshift({id:'@live11',name:window.directLabel11});if(p&&p.dataset.sig!==JSON.stringify(ports)){let old=p.value;p.dataset.sig=JSON.stringify(ports);p.replaceChildren(new Option('Choose hardware…',''),...ports.map(x=>new Option(x.name,x.id)));p.value=old}
+ const ports=[...(S.midiPorts||[])],p=$('aPort');if(window.directLabel11)ports.unshift({id:'@live11',name:window.directLabel11});if(p&&p.dataset.sig!==JSON.stringify(ports)){let old=p.value;p.dataset.sig=JSON.stringify(ports);p.replaceChildren(new Option('Choose hardware…',''),...ports.map(x=>new Option(x.name,x.id)));p.value=old;if(p.selectedIndex<0)p.value=''}
  set('aStatus',S.status||'');
  if($('aType'))for(const [dest,src] of [['aType','audioType'],['aInput','audioChannel']]){
- const to=$(dest),from=$(src);if(to.innerHTML!==from.innerHTML)to.innerHTML=from.innerHTML;to.value=from.value
+ const to=$(dest),from=$(src);if(hand13.menu===to)continue;if(to.innerHTML!==from.innerHTML)to.innerHTML=from.innerHTML;to.value=from.value
  }set('aReturn','Audio return · '+($('audioType')?.selectedOptions[0]?.text||'Select above')+' / '+($('audioChannel')?.selectedOptions[0]?.text||''));
  document.querySelectorAll('.sam-tab').forEach(b=>b.style.opacity=locked8(b.dataset.tab,S)?'.42':'1');
  if(S.autoBusy){set('bootStatus',S.status);return}
@@ -1778,8 +1779,18 @@ const CHORD13=(()=>{
   return {levels:levels(s.levels),gap:s.gap,...extra,chord:{rows:(one?[c.rows[c.sel]||c.rows[0]]:c.rows).map(r=>({name:chordName(r),type:r.type,root:r.root,bass:r.bass>=0?Math.min(...voicing(r)):-1,inversion:r.inv||0,notes:voicing(r),hold:r.hold,tail:r.tail,strum:r.strum,...feel(r)})),
    transpose:s.transpose,startOctave:s.start,passes:one?1:s.passes,interval:s.interval,direction:s.direction,mapping:s.mapping,firstTrigger:s.first,recordPitch:s.pitch,compensate:s.comp,low:s.low,high:s.high,step:s.step,...(manual?{overrides:manual}:{})}}
  }
+ // Velocity layers. Each layer count keeps its own values, so changing 3 to 1 and back brings the three values back.
+ const layerNames={1:['Velocity'],2:['Soft','Hard'],3:['Soft','Medium','Hard']},layerStart={1:[100],2:[64,127],3:[32,80,127]};
+ const goodLayer=(a,n)=>Array.isArray(a)&&a.length===n&&a.every((v,i)=>Number.isInteger(v)&&v>=1&&v<=127&&(!i||v>a[i-1]));
+ function layers(saved,text){
+  const now=text===undefined?null:levels(text),out={count:3};for(const n of [1,2,3])out[n]=[...(goodLayer(saved?.[n],n)?saved[n]:layerStart[n])];
+  if(now&&goodLayer(now,now.length)&&now.length<4){out.count=now.length;out[now.length]=now}else if(!now&&[1,2,3].includes(saved?.count))out.count=saved.count;
+  return out
+ }
+ // Layers must rise, so a value stops next to its neighbours.
+ const fitLayer=(list,i,v)=>Math.max(i?list[i-1]+1:1,Math.min(i<list.length-1?list[i+1]-1:127,Math.round(v)));
  const levels=t=>String(t).split(',').map(x=>x.trim()===''?NaN:Number(x)).map(x=>Number.isInteger(x)?x:0);
- const defaults=()=>({v:1,mode:'notes',view:'rows',name:'Bristol Mist',sel:0,rows:parse('62m9 58maj7 53maj7 60add9'),bpm:172,beat:1,set:{transpose:0,start:0,passes:3,interval:12,direction:0,mapping:0,first:48,levels:'32,80,127',gap:.5,pitch:0,comp:false,low:36,high:60,step:12}});
+ const defaults=()=>({v:1,mode:'notes',view:'rows',name:'Bristol Mist',sel:0,rows:parse('62m9 58maj7 53maj7 60add9'),bpm:172,beat:1,set:{transpose:0,start:0,passes:3,interval:12,direction:0,mapping:0,first:48,levels:'32,80,127',layers:layers(),gap:.5,pitch:0,comp:false,low:36,high:60,step:12}});
  const parse=t=>t.split(' ').map(x=>row(+x.slice(0,2),x.slice(2)));
  // Rebuilds saved state from scratch. Anything missing or damaged falls back, and saved notes always win over the chord name.
  function load(x){
@@ -1803,7 +1814,7 @@ const CHORD13=(()=>{
   return {v:1,mode:x.mode==='chords'?'chords':'notes',view:['rows','library','make','vary','learn','keys','source'].includes(x.view)?x.view:'rows',name:typeof x.name==='string'?x.name.slice(0,60):d.name,
    sel:int(x.sel,0,rows.length-1,0),rows,bpm:num(x.bpm,40,250,d.bpm),beat:[0,.5,1,2].includes(x.beat)?x.beat:1,
    set:{transpose:int(s.transpose,-48,48,0),start:int(s.start,-3,3,0),passes:int(s.passes,1,8,e.passes),interval:int(s.interval,1,24,12),direction:int(s.direction,0,2,0),mapping:int(s.mapping,0,6,0),first:int(s.first,0,127,48),
-    levels:typeof s.levels==='string'?s.levels.slice(0,40):e.levels,gap:num(s.gap,0,30,.5),pitch:int(s.pitch,-48,48,0),comp:s.comp===true,low:int(s.low,0,127,36),high:int(s.high,0,127,60),step:int(s.step,1,127,12)}}
+    ...(()=>{const l=layers(s.layers,typeof s.levels==='string'?s.levels:e.levels);return {levels:l[l.count].join(),layers:l}})(),gap:num(s.gap,0,30,.5),pitch:int(s.pitch,-48,48,0),comp:s.comp===true,low:int(s.low,0,127,36),high:int(s.high,0,127,60),step:int(s.step,1,127,12)}}
  }
  // A saved progression also remembers how its chords were laid out on the keys: everything in "Octaves & keys" that moves a
  // trigger or a pitch, with the keys chosen by hand. Velocities and gap belong to the current session.
@@ -1871,26 +1882,172 @@ const CHORD13=(()=>{
    return words.every(w=>plain.includes(w)||list.some(c=>c.startsWith(w)))
   })
  }
- return {types,names,scales,mappings,pc,note,pretty,pcName,invert,open,voicing,chordName,identify,row,learnedRow,setRoot,voiceLead,colour,simplify,sameType,diatonic,overrides,request,levels,defaults,load,save,layoutOf,progression,readLayout,place,sameKeys,seeds,chords,search,custom,inRange,drop,keyOf,token,untoken,readBank,darken,darker,brightness,humanise,mutate,feel,plainRow,lastOnset,feels}
+ return {types,names,scales,mappings,pc,note,pretty,pcName,invert,open,voicing,chordName,identify,row,learnedRow,setRoot,voiceLead,colour,simplify,sameType,diatonic,overrides,request,levels,layers,layerNames,fitLayer,defaults,load,save,layoutOf,progression,readLayout,place,sameKeys,seeds,chords,search,custom,inRange,drop,keyOf,token,untoken,readBank,darken,darker,brightness,humanise,mutate,feel,plainRow,lastOnset,feels}
 })();
 // ---- end of J13 chord core ----
+// Knows when a control is being clicked or a menu is open. Status updates from the plug-in wait until it is over, because
+// replacing a control between mouse-down and mouse-up loses the click, and changing a menu while it is open closes it.
+// macOS does not always report the mouse-up: an open menu, a drag out of the window or another window can swallow it. So the
+// end is also recognised from a pointer that moves without a button, a new click, a key, a lost window, or a time limit.
+function installHand13(win,doc){
+ let press=null,menu=null,since=0,cap=null,from=[0,0];const waiting=new Set();
+ // Piano keys, dials and anything else with its own pointer handling follow the pointer themselves and need live updates.
+ const control=t=>{const c=t?.closest?.('button,select,input,textarea,label');return c&&!c.closest('[data-note],[data-pitch],.polar-knob')&&!c.onpointerdown?c:null};
+ const flush=()=>{if(press||menu||!waiting.size)return;const list=[...waiting];waiting.clear();for(const fn of list)fn()};
+ const later=()=>win.setTimeout(flush,0); // after the click or change event that ends the interaction
+ function end(closed=menu){press=menu=null;win.clearTimeout(cap);if(closed)closed.dispatchEvent(new win.CustomEvent('menuclosed13',{bubbles:true}));later()}
+ function begin(c){since=win.performance.now();win.clearTimeout(cap);if(c.tagName==='SELECT'&&!c.disabled)menu=c;else press=c;cap=win.setTimeout(()=>end(),menu?30000:5000)}
+ const on=(name,fn)=>win.addEventListener(name,fn,true),opens=e=>[' ','ArrowUp','ArrowDown'].includes(e.key);
+ on('pointerdown',e=>{if(press||menu)end(null);const c=e.button?null:control(e.target);from=[e.clientX,e.clientY];if(c)begin(c)});
+ on('pointerup',()=>{if(press){press=null;later()}});
+ // After a menu has swallowed the mouse-up, WebKit still believes that the button is held. It then reports the next press as
+ // a movement, and dials and piano keys, which wait for a pointerdown, miss that click. The mousedown still arrives, so the
+ // missing event is made from it.
+ let told=false,mouse=1;
+ for(const name of ['pointerdown','pointerup','pointercancel','pointermove'])on(name,e=>{if(e.pointerType==='mouse')mouse=e.pointerId;if(name==='pointerdown')told=true;else if(name!=='pointermove'||!e.buttons)told=false});
+ on('mousedown',e=>{
+  const known=told;told=false;if(known||!e.isTrusted||e.button)return;
+  const {clientX,clientY,screenX,screenY,shiftKey,ctrlKey,altKey,metaKey,detail}=e;
+  if(!e.target.dispatchEvent(new win.PointerEvent('pointerdown',{bubbles:true,cancelable:true,composed:true,pointerId:mouse,pointerType:'mouse',isPrimary:true,button:0,buttons:1,clientX,clientY,screenX,screenY,shiftKey,ctrlKey,altKey,metaKey,detail}))){e.preventDefault();e.stopImmediatePropagation()}
+  told=false;
+ });
+ on('pointercancel',()=>{if(press){press=null;later()}});
+ on('pointermove',e=>{if(e.buttons)return;if(press){press=null;later()}
+  // The browser repeats the last position by itself after a redraw. Only real movement means the menu has gone.
+  if(menu&&win.performance.now()-since>250&&(e.clientX!==from[0]||e.clientY!==from[1]))end()});
+ on('change',e=>{if(menu&&e.target===menu)end(null)});
+ on('focusout',e=>{if(menu&&e.target===menu)end(null)});
+ on('keydown',e=>{if(menu)end(null);if(e.target?.tagName==='SELECT'&&opens(e))begin(e.target)});
+ on('dragstart',()=>{if(press)end()});
+ on('blur',e=>{if(e.target===win&&press){press=null;later()}});
+ doc.addEventListener('visibilitychange',()=>{if(doc.hidden)end()});
+ return {get busy(){return !!(press||menu)},get node(){return press||menu},get menu(){return menu},whenFree(fn){waiting.add(fn);if(!press&&!menu)later()}}
+}
+const hand13=window.hand13=installHand13(window,document);
+// Brings a panel up to date without replacing the controls that are already there. Handlers always become the new ones, so a
+// click always acts on the latest values. An open menu and text being typed are left alone.
+const patch13=(()=>{
+ const handlers=['onclick','ondblclick','onchange','oninput','onkeydown','onpointerdown'];
+ const key=n=>n.nodeType!==1?'#'+n.nodeType:n.tagName+'|'+(n.dataset.m||n.id||n.dataset.id||n.dataset.row||'');
+ const real=(n,slots)=>n.nodeType===1&&n.dataset.slot?slots[n.dataset.slot]:null;
+ function pair(a,b,slots){
+  const own=new Set(Object.values(slots)),pool=new Map;for(const n of a.childNodes)if(!own.has(n)){const k=key(n);pool.has(k)?pool.get(k).push(n):pool.set(k,[n])}
+  return [...b.childNodes].map(n=>real(n,slots)||pool.get(key(n))?.shift()||null)
+ }
+ // Whether a node would still be there afterwards.
+ function keeps(a,b,node,slots){
+  if(a===node||!a.contains(node))return true;const child=[...a.childNodes].find(n=>n.contains(node)),at=pair(a,b,slots).indexOf(child);
+  return at>=0&&(!!real(b.childNodes[at],slots)||keeps(child,b.childNodes[at],node,slots))
+ }
+ const same=(a,b)=>a.options.length===b.options.length&&[...a.options].every((o,i)=>o.value===b.options[i].value&&o.text===b.options[i].text);
+ function node(a,b,slots){
+  if(a.nodeType!==1){if(a.data!==b.data)a.data=b.data;return}
+  for(const h of handlers)if(a[h]!==b[h])a[h]=b[h];
+  if(a===hand13.menu)return;
+  const drawing=a.tagName==='CANVAS'?['width','height']:[];
+  for(const x of b.attributes)if(!drawing.includes(x.name)&&a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value);
+  for(const x of [...a.attributes])if(!drawing.includes(x.name)&&!b.hasAttribute(x.name))a.removeAttribute(x.name);
+  if(a.tagName==='SELECT'){const v=b.value;if(!same(a,b))a.replaceChildren(...b.options);if(a.value!==v)a.value=v;return}
+  if(a.tagName==='INPUT'){
+   if(a.type==='checkbox'){a.checked=b.checked;return}
+   const typing=a===document.activeElement&&a.shown13!==undefined&&a.value!==a.shown13;if(!typing){if(a.value!==b.value)a.value=b.value;a.shown13=b.value}return
+  }
+  children(a,b,slots)
+ }
+ function children(a,b,slots){
+  const match=pair(a,b,slots),next=[...b.childNodes].map((n,i)=>{if(!match[i]){if(n.tagName==='INPUT')n.shown13=n.value;return n}if(!real(n,slots))node(match[i],n,slots);return match[i]});
+  const stay=new Set(next);for(const n of [...a.childNodes])if(!stay.has(n))n.remove(); // first, so that nothing that stays has to move
+  next.forEach((n,i)=>{if(a.childNodes[i]!==n)a.insertBefore(n,a.childNodes[i]||null)});
+  for(const [i,n] of next.entries())if(!match[i]&&n.nodeType===1)for(const x of [...n.querySelectorAll('[data-slot]')])x.replaceWith(slots[x.dataset.slot])
+ }
+ return {keeps,children}
+})();
+// Velocity layers: a menu for 1, 2 or 3 layers and one dial for each. Used by Notes and Chords.
+function velocity13(read,write){
+ const root=el('div','vel13'),top=el('label','vel13n','Velocity layers '),count=el('select'),dials=el('div','vel13dials');let inputs=[];
+ for(const n of [1,2,3])count.add(new Option(n,n));top.append(count);root.append(top,dials);count.dataset.k='velCount';
+ count.onchange=function(){write({...read(),count:+this.value},true);sync()};
+ const editing=()=>inputs.some(i=>i.dialDragging||!i.readOnly);
+ function build(n){
+  dials.replaceChildren();inputs=CHORD13.layerNames[n].map((name,i)=>{
+   const d=el('div','vel13d'),input=el('input');input.type='number';input.min=1;input.max=127;input.step=1;input.value=read()[n][i];input.dataset.k='vel'+i;d.append(el('small','',name),input);dials.append(d);makeDial(input,{label:n===1?'Velocity':name+' velocity'});
+   input.setAttribute('aria-label',n===1?'Velocity':name+' velocity');
+   input.onchange=()=>{const x=read(),list=[...x[n]];list[i]=CHORD13.fitLayer(list,i,Number(input.value));input.value=list[i];input.dialSync();write({...x,[n]:list},!input.dialDragging)};
+   const knob=d.querySelector('.polar-knob');knob.title='Drag up or down. Double-click to type a value.';
+   knob.ondblclick=e=>{e.preventDefault();input.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))};
+   knob.addEventListener('lostpointercapture',()=>write(read(),true));return input})
+ }
+ // Shows the stored values. A dial or number in use is left alone.
+ function sync(off=false){
+  if(editing())return;const x=read();if(inputs.length!==x.count)build(x.count);if(hand13.menu!==count){count.value=x.count;count.disabled=off}root.classList.toggle('off',off);
+  inputs.forEach((n,i)=>{n.disabled=off;if(+n.value!==x[x.count][i]){n.value=x[x.count][i];n.dialSync()}})
+ }
+ return {root,sync,editing}
+}
+// The sampler's own controls belong to both Notes and Chords and are never rebuilt, so whoever disables one must also enable it
+// again. Only this function does, and it always works the answer out from the present state: off while chords play or record.
+// The Live row, the velocity layers and the run buttons look after themselves.
+const shared13=['aPort','aChannel','aRefresh','aType','aInput','aNorm','aTrim','aLoop'];
+function lockShared13(on){for(const id of shared13)if($(id).disabled!==on)$(id).disabled=on}
+// What the Capture page remembers: the Notes sampler's settings, the chosen hardware port and the chosen Live tracks. It is
+// saved with the project. Opening an instrument or preset does not change it.
+window.setup13=(()=>{
+ const K=CHORD13,g=$('auto8'),port=$('aPort');let loads=null,unsaved=false;
+ const number=(v,lo,hi,def)=>typeof v==='number'&&v>=lo&&v<=hi?v:def,whole=(v,lo,hi,def)=>Number.isInteger(v)?number(v,lo,hi,def):def,text=(v,def)=>typeof v==='string'?v.slice(0,200):def;
+ function clean(x){
+  x=x&&typeof x==='object'&&x.v===1?x:{};const low=whole(x.low,0,127,36),high=whole(x.high,0,127,60);
+  return {v:1,source:[0,1].includes(x.source)?x.source:null,instrument:text(x.instrument,''),monitor:x.monitor!==false,track:text(x.track,''),trackOn:typeof x.trackOn==='boolean'?x.trackOn:null,auto:x.auto!==false,last:x.last==='track'?'track':'multi',
+   port:text(x.port,''),portName:text(x.portName,''),channel:whole(x.channel,1,16,1),low,high,step:whole(x.step,1,127,6),hold:number(x.hold,.1,45,2),tail:number(x.tail,0,10,1),gap:number(x.gap,0,30,.3),
+   norm:whole(x.norm,0,2,0),trim:x.trim!==false,loop:x.loop===true,title:text(x.title,'Instrument')||'Instrument',layers:K.layers(x.layers)}
+ }
+ let d=clean(null);
+ const save=()=>{if(S.autoBusy){unsaved=true;return}unsaved=false;send('cfg',{captureSetup:{...d}})};
+ const vel=velocity13(()=>d.layers,(x,final)=>{d.layers=x;g.oninput();if(final)save()});$('aLevels').replaceWith(vel.root);vel.root.id='aLevels';
+ const fields={channel:['aChannel',1,16,1],low:['aLow',0,127,1],high:['aHigh',0,127,1],step:['aStep',1,127,1],hold:['aHold',.1,45,0],tail:['aTail',0,10,0],gap:['aGap',0,30,0]};
+ // The port list can change while the plug-in runs, so a remembered port is found by its ID, or by its name if that is unique.
+ function showPort(){
+  if(window.route13?.live()||port===document.activeElement||hand13.menu===port)return;const all=S.midiPorts||[],named=all.filter(x=>x.name===d.portName),hit=all.find(x=>x.id===d.port)||(d.port&&named.length===1?named[0]:null);
+  if(port.options[0])port.options[0].text=d.port&&!hit?d.portName+' • not connected':'Choose hardware…';port.value=hit?hit.id:'';
+ }
+ function show(){
+  $('aTitle').value=d.title;for(const [k,[id]] of Object.entries(fields))$(id).value=d[k];$('aNorm').selectedIndex=d.norm;$('aTrim').checked=d.trim;$('aLoop').checked=d.loop;vel.sync();showPort();g.oninput()
+ }
+ g.addEventListener('change',e=>{
+  const t=e.target;if(t===port){if(port.value==='@live11')return;d.port=port.value;d.portName=port.value?port.selectedOptions[0].text:''}
+  else if(t.id==='aTitle')d.title=t.value||'Instrument';else if(t.id==='aNorm')d.norm=t.selectedIndex;else if(t.id==='aTrim')d.trim=t.checked;else if(t.id==='aLoop')d.loop=t.checked;
+  else{const f=Object.entries(fields).find(([,[id]])=>id===t.id);if(!f)return;const [k,[,lo,hi,int]]=f,n=Number(t.value);if(t.value===''||!Number.isFinite(n)){t.value=d[k];return}d[k]=Math.max(lo,Math.min(hi,int?Math.round(n):n));if(n!==d[k])t.value=d[k]}
+  g.oninput();save()
+ });
+ function sync(){
+  if(S.stateLoads!==loads){loads=S.stateLoads;if(S.captureSetup){d=clean(S.captureSetup);show();window.route13?.recalled()}}
+  if(unsaved&&!S.autoBusy)save();showPort();vel.sync()
+ }
+ return {get data(){return d},set(patch){Object.assign(d,patch);save()},levels:()=>d.layers[d.layers.count],sync,show,showPort,vel}
+})();
 // J13 chord editor. The page edits a progression; the plug-in plans, plays and records it.
 (()=>{
  const bus=window.__JUCE__.backend,tell=(...a)=>bus.emitEvent('tg',a),K=CHORD13;
  const box=$('auto8').parentElement,panel=el('div'),mode=el('div');panel.id='chord13';mode.id='c13mode';
  let c=K.defaults(),plan={ok:false,keys:[],warnings:[]},good=[],undo=[],redo=[],page={},loads=null,library={user:[],favourites:[],recents:[]},learn={notes:[],done:false,on:false},typed=[],
-  pick=0,bank=K.readBank($('chordBank').textContent),libPick=bank[0]?.id||'tg-0001',filter={text:'',style:'',mood:'',key:'',scale:'',chord:'',length:'',set:''},keyBase=48,follow=true,seq=0,planTimer=null,saveTimer=null,trace=[],note='',kept=false,wasBusy=false,wantNotes=false,lastKey=-1,longer='',checking=null,checks=0;
+  pick=0,bank=K.readBank($('chordBank').textContent),libPick=bank[0]?.id||'tg-0001',filter={text:'',style:'',mood:'',key:'',scale:'',chord:'',length:'',set:''},keyBase=48,follow=true,seq=0,planTimer=null,trace=[],note='',kept=false,wasBusy=false,wantNotes=false,lastKey=-1,longer='',checking=null,checks=0;
  const views=[['rows','Progression'],['library','Library'],['make','Generator'],['vary','Vary'],['learn','Learn'],['keys','Octaves & keys'],['source','Source']];
  const nm=n=>K.pretty(K.note(n)),run=()=>S.chordRun||{mode:'idle'},busy=()=>!!S.autoBusy,sel=()=>c.rows[c.sel];
  const chords=()=>c.mode==='chords',shown=()=>activeTab==='capture'&&!box.hidden&&chords();
  const locked=()=>activeTab==='capture'&&locked8('capture',S); // an instrument is still loaded while Capture is open
  // ---- building blocks
  const opt=(list,v)=>{const s=el('select');for(const [val,text] of list)s.append(new Option(text,val));s.value=v;return s};
- const f=(label,input,width)=>{const l=el('label','c13f',label);if(width)l.style.width=width+'px';l.append(input);return l};
- const num=(v,min,max,step,fn)=>{const i=el('input');i.type='number';i.min=min;i.max=max;i.step=step;i.value=v;i.onchange=()=>{const n=Number(i.value);if(i.value===''||!Number.isFinite(n)){i.value=v;return}fn(Math.max(min,Math.min(max,n)))};return i};
- const pickList=(list,v,fn)=>{const s=opt(list,v);s.onchange=()=>fn(s.value);return s};
+ const f=(label,input,width)=>{const l=el('label','c13f',label);l.dataset.m=label;if(width)l.style.width=width+'px';l.append(input);return l};
+ // Handlers use "this", because the control on screen can be an earlier one that patch13 brought up to date.
+ const num=(v,min,max,step,fn)=>{const i=el('input');i.type='number';i.min=min;i.max=max;i.step=step;i.value=v;i.onchange=function(){const n=Number(this.value);if(this.value===''||!Number.isFinite(n)){this.value=v;return}const x=Math.max(min,Math.min(max,n));this.shown13=this.value;fn(x)};return i};
+ const pickList=(list,v,fn)=>{const s=opt(list,v);s.onchange=function(){fn(this.value)};return s};
  const line=(...x)=>{const r=el('div','c13row');r.append(...x);return r},gap=()=>el('span','c13gap');
  const b=(text,fn,o={})=>{const x=btn(text,fn,o.cls||'');if(o.id)x.id=o.id;if(o.off)x.disabled=true;if(o.tip)x.title=o.tip;if(o.k)x.dataset.k=o.k;return x};
+ const slot=name=>{const x=el('div');x.dataset.slot=name;return x}; // stands for a control that is never rebuilt
+ // While a dial moves only the plan follows. Letting go makes one undo step.
+ let velStart=null;
+ const vel=velocity13(()=>c.set.layers,(x,final)=>{
+  if(busy())return;const levels=x[x.count].join();if(velStart===null)velStart=JSON.stringify(c);c.set={...c.set,layers:x,levels};
+  if(!final)return askPlan();const before=velStart;velStart=null;if(JSON.stringify(c)===before)return;undo.push(before);if(undo.length>60)undo.shift();redo=[];note='';commit()});
  const notesList=[...Array(128).keys()].map(n=>[n,nm(n)]);
  // ---- editing
  function edit(fn,{plain=false}={}){
@@ -1910,25 +2067,28 @@ const CHORD13=(()=>{
   if(c.set.mapping!==4)return;const used=new Set();for(const r of c.rows)for(let p=0;p<c.set.passes;p++)if(r.keys[p]>=0)used.add(r.keys[p]);
   let n=c.set.first;for(let p=0;p<c.set.passes;p++)for(const r of c.rows)if(!(r.keys[p]>=0)){while(used.has(n)&&n<127)n++;r.keys={...r.keys,[p]:n};used.add(n)}
  }
+ // Saved at once, so nothing is lost if a run starts or the window closes straight after an edit.
+ let unsaved=false;const save=()=>{unsaved=busy();if(!unsaved)send('cfg',{chordCapture:K.save(c)})};
  function commit(){
-  clearTimeout(saveTimer);saveTimer=setTimeout(()=>{if(!busy())send('cfg',{chordCapture:K.save(c)})},150);
-  askPlan();draw()
+  save();askPlan();draw()
  }
  function askPlan(){clearTimeout(planTimer);planTimer=setTimeout(()=>tell('chordPlan',K.request(c),++seq),40)}
  // ---- playing and recording
  const common=()=>({title:c.name,port:$('aPort').value,channel:+$('aChannel').value,norm:$('aNorm').selectedIndex,trim:$('aTrim').checked,loop:$('aLoop').checked});
- function ready(){if($('aPort').value)return true;view('source');note='Choose where to play the chords first';draw();return false}
+ const routes=()=>window.route13,failed=why=>{note='Not connected. '+why;draw()};
+ function ready(){if(routes().ready())return true;view('source');note='Choose where to play the chords first';draw();return false}
  const beatMs=()=>c.beat?240000/c.bpm*c.beat:0;
  function preview(from,count,rows,quiet){ // quiet: a click that also selects something never leaves the page
-  if(run().mode!=='idle'&&run().mode!=='preview'||quiet&&!$('aPort').value||!ready())return;
+  if(run().mode!=='idle'&&run().mode!=='preview'||quiet&&!routes().ready()||!ready())return;
   if(!rows&&!plan.ok)return;
   const r=rows?rows[0]:c.rows[plan.keys[from]?.row];if(!r)return;
-  const q=rows?K.request({...c,rows:rows.map(r=>({...r,keys:{}})),sel:0,set:{...c.set,passes:1,mapping:0,first:0}},common()):K.request(c,common());
-  tell('chordPreview',{...q,preview:{from:rows?0:from,count,velocity:Math.max(...K.levels(c.set.levels),1),step:Math.max(100,beatMs()||r.hold*1000)}})
+  // The MIDI port is read when it is certain: a Live instrument may first have to reconnect.
+  const q=()=>rows?K.request({...c,rows:rows.map(r=>({...r,keys:{}})),sel:0,set:{...c.set,passes:1,mapping:0,first:0}},common()):K.request(c,common());
+  routes().start(()=>tell('chordPreview',{...q(),preview:{from:rows?0:from,count,velocity:Math.max(...K.levels(c.set.levels),1),step:Math.max(100,beatMs()||r.hold*1000)}}),{fail:failed})
  }
  function sample(){
   if(busy()||!plan.ok||!ready())return;
-  const go=replace=>tell('chordRun',{...K.request(c,common()),replace});
+  const go=replace=>routes().start(()=>tell('chordRun',{...K.request(c,common()),replace}),{run:true,fail:failed});
   if(S.zones?.length||S.slices?.length||S.ready||S.path)modal8('Replace the current instrument?','It stays loaded until every new chord has been recorded and checked. If you cancel or something fails, you keep it. WAV files are never deleted.',[['Cancel'],['Save Instrument…',()=>save8(false)],['Sample and replace',()=>go(true)]]);
   else go(false)
  }
@@ -1944,7 +2104,7 @@ const CHORD13=(()=>{
   rows(){
    page.rows=Math.floor(c.sel/perRows);const r=sel(),out=el('div'),t=el('table',c.rows.length<6?'roomy':''),head=el('tr'),cols=[['',74],['Root',82],['Chord',142],['Inversion',98],['Bass',80],['Notes sent'],['Hold s',74],['Tail s',74],['Strum ms',80],['Lock',56]];
    for(const [name,w] of cols){const h=el('th','',name);if(w)h.style.width=w+'px';head.append(h)}t.append(head);
-   const title=el('input');title.type='text';title.maxLength=60;title.value=c.name;title.dataset.k='name';title.onchange=()=>edit(()=>{c.name=title.value.trim()||'Chords'});
+   const title=el('input');title.type='text';title.maxLength=60;title.value=c.name;title.dataset.k='name';title.onchange=function(){const v=this.value.trim()||'Chords';this.shown13=this.value;edit(()=>{c.name=v})};
    out.append(line(f('Progression name',title,250),f('Transpose st',num(c.set.transpose,-48,48,1,v=>setSet({transpose:Math.round(v)})),96),gap(),
     b('Voice lead',()=>edit(()=>{c.rows=K.voiceLead(c.rows)}),{tip:'Choose inversions that move the least. Locked and learned chords stay as they are.'}),
     b('Add colour',()=>setRow(c.sel,K.colour),{off:r.lock||K.custom(r),tip:'Extend the selected chord'}),b('Simplify',()=>setRow(c.sel,K.simplify),{off:r.lock||K.custom(r),tip:'Reduce the selected chord to a triad'}),
@@ -1964,7 +2124,7 @@ const CHORD13=(()=>{
    });
    const move=d=>()=>edit(()=>{const j=c.sel+d;if(!c.rows[j])return;[c.rows[c.sel],c.rows[j]]=[c.rows[j],c.rows[c.sel]];c.sel=j}),full=c.rows.length>=128;
    const add=x=>()=>edit(()=>{c.rows.splice(c.sel+1,0,x());c.sel++});
-   const area=el('div','c13gap');area.style.minHeight='0';area.append(t);
+   const area=el('div','c13gap');area.dataset.m='table';area.style.minHeight='0';area.append(t);
    out.append(area,line(b('＋ Add',add(()=>K.row(60,'m7',{hold:r.hold,tail:r.tail,strum:r.strum})),{off:full}),b('Duplicate',add(()=>({...structuredClone(r),keys:{}})),{off:full}),b('↑',move(-1),{off:!c.sel,tip:'Move up'}),b('↓',move(1),{off:c.sel===c.rows.length-1,tip:'Move down'}),
     b('Remove',()=>edit(()=>{c.rows.splice(c.sel,1)}),{off:c.rows.length<2||r.lock}),b('Timing to all',()=>edit(()=>{c.rows=c.rows.map(x=>x.lock?x:{...x,hold:r.hold,tail:r.tail,strum:r.strum})}),{off:c.rows.length<2,tip:'Copy hold, tail and strum to every unlocked chord'}),gap(),el('span','',c.rows.length+(c.rows.length===1?' chord':' chords')),pagerRows()));
    return out
@@ -1974,7 +2134,7 @@ const CHORD13=(()=>{
    const only=filter.set==='fav'?library.favourites:filter.set==='recent'?library.recents:filter.set==='mine'||own!==null?library.user.filter(x=>own===null||x.bank===own).map(x=>x.id):null;
    let items=K.search(all,{...filter,only});if(filter.set==='recent')items.sort((a,z)=>only.indexOf(a.id)-only.indexOf(z.id));
    if(!items.some(x=>x.id===libPick))libPick=items[0]?.id||'';const item=items.find(x=>x.id===libPick),fav=library.favourites.includes(libPick);
-   const find=el('input');find.type='search';find.placeholder='Name or chord';find.value=filter.text;find.dataset.k='find';find.oninput=()=>{filter.text=find.value;page.library=0;draw()};
+   const find=el('input');find.type='search';find.placeholder='Name or chord';find.value=filter.text;find.dataset.k='find';find.oninput=function(){filter.text=this.value;page.library=0;draw()};
    const set=(k)=>v=>{filter[k]=v;page.library=0;draw()},some=(k,any,list,width,label)=>f(label,pickList([['',any],...list],filter[k],set(k)),width),plain=list=>list.map(x=>[x,x[0].toUpperCase()+x.slice(1)]);
    const styles=[...new Set(all.map(x=>x.style).filter(Boolean))],moods=[...new Set(bank.flatMap(x=>x.moods))].sort(),used=new Set(all.flatMap(x=>x.rows.map(r=>r.type.replace(/r$/,''))));
    out.append(line(f('Search',find,168),some('set','All',[['fav','Favourites'],['recent','Recent'],['mine','My progressions'],...banks().map(x=>['bank:'+x,'Bank · '+x])],142,'Show'),some('style','Any genre',styles.map(x=>[x,x]),178,'Genre'),some('mood','Any mood',plain(moods),120,'Mood'),
@@ -1999,7 +2159,7 @@ const CHORD13=(()=>{
     q.append(el('h4','',title),el('p','',help),fields,el('p','c13n',bad?'Check these settings':K.pretty(rows.slice(0,12).map(K.chordName).join('   '))+(rows.length>12?'   … '+rows.length+' chords':'')),gap(),line(b('▶ Hear',()=>preview(0,rows.length,rows),{off:bad}),b('Replace progression',()=>apply(rows),{off:bad,cls:'active'}),b('Add to end',()=>apply(rows,true),{off:bad})));return q};
    two.append(card('One chord, many roots','The same chord repeated up the keyboard.',line(f('Chord',pickList(Object.entries(K.types).map(([k,[n]])=>[k,n]),g.type,set('type')),150),f('From',pickList(notesList.slice(24,97),g.low,set('low',1)),84),f('To',pickList(notesList.slice(24,97),g.high,set('high',1)),84),f('Step st',num(g.step,1,12,1,v=>set('step',1)(Math.round(v))),76)),g.high>=g.low?K.sameType(g.type,g.low,g.high,g.step,x):null),
     card('Chords from a scale','Type scale steps, such as 1 6 3 7. The scale decides major or minor.',line(f('Key',pickList(notesList.slice(36,73),g.key,set('key',1)),84),f('Scale',pickList([['minor','Minor'],['major','Major'],['dorian','Dorian'],['phrygian','Phrygian'],['mixolydian','Mixolydian'],['harmonic','Harmonic minor'],['lydian','Lydian']],g.scale,set('scale')),150),f('Chords',pickList([[3,'Triads'],[4,'7ths'],[5,'9ths']],g.size,set('size',1)),92),
-     f('Steps',(()=>{const i=el('input');i.type='text';i.maxLength=60;i.value=g.degrees;i.dataset.k='deg';i.onchange=()=>set('degrees')(i.value);return i})(),130)),K.diatonic(g.key,g.scale,g.size,g.degrees,x)));
+     f('Steps',(()=>{const i=el('input');i.type='text';i.maxLength=60;i.value=g.degrees;i.dataset.k='deg';i.onchange=function(){this.shown13=this.value;set('degrees')(this.value)};return i})(),130)),K.diatonic(g.key,g.scale,g.size,g.degrees,x)));
    out.append(two);return out
   },
   vary(){
@@ -2028,14 +2188,14 @@ const CHORD13=(()=>{
    out.append(q);return out
   },
   keys(){
-   const s=c.set,out=el('div'),one=s.mapping>4,lv=el('input');lv.type='text';lv.value=s.levels;lv.dataset.k='lv';lv.onchange=()=>setSet({levels:lv.value});
+   const s=c.set,out=el('div'),one=s.mapping>4;
    const white=[...Array(128).keys()].filter(n=>![1,3,6,8,10].includes(n%12));
    const n=(k,a,z,d=1)=>num(s[k],a,z,d,v=>setSet({[k]:d===1?Math.round(v):v}));
-   const map=pickList(K.mappings.map((x,i)=>[i,x]),s.mapping,v=>edit(()=>{const to=+v;if(to===4&&plan.ok&&s.mapping<4)for(const k of plan.keys)c.rows[k.row].keys={...c.rows[k.row].keys,[k.pass]:k.trigger};else if(to!==s.mapping)c.rows=c.rows.map(r=>({...r,keys:{}}));c.set={...s,mapping:to};pick=0}));
+   const map=pickList(K.mappings.map((x,i)=>[i,x]),s.mapping,v=>edit(()=>{const to=+v;if(to===4&&plan.ok&&s.mapping<4)for(const k of plan.keys)c.rows[k.row].keys={...c.rows[k.row].keys,[k.pass]:k.trigger};else if(to!==s.mapping)c.rows=c.rows.map(r=>({...r,keys:{}}));c.set={...c.set,mapping:to};pick=0}));
    out.append(line(f('Start octave',pickList([-3,-2,-1,0,1,2,3].map(x=>[x,x>0?'+'+x:x]),s.start,v=>setSet({start:+v})),96),...(one?[]:[f('Passes',pickList([1,2,3,4,5,6,7,8].map(x=>[x,x]),s.passes,v=>setSet({passes:+v})),70),f('Each pass st',n('interval',1,24),92),f('Direction',pickList([[0,'Ascending'],[1,'Descending'],[2,'Alternate ±']],s.direction,v=>setSet({direction:+v})),126)]),
     f('Key mapping',map,146),s.mapping===5||s.mapping===3||s.mapping===4?'':f(s.mapping===6?'Unity key':'First key',pickList((s.mapping===1?white:[...Array(128).keys()]).map(x=>[x,nm(x)]),s.first,v=>setSet({first:+v})),88),
     ...(one?[f('Low',pickList(notesList,s.low,v=>setSet({low:+v})),84),f('High',pickList(notesList,s.high,v=>setSet({high:+v})),84),...(s.mapping===5?[f('Step st',n('step',1,127),76)]:[])]:[]),
-    f('Velocities',lv,112),f('Gap s',n('gap',0,30,.1),72),f('Record up st',num(s.pitch,-48,48,1,v=>setSet({pitch:Math.round(v),comp:s.comp&&Math.round(v)!==0})),94),(()=>{const i=el('input');i.type='checkbox';i.checked=s.comp;i.disabled=!s.pitch;i.onchange=()=>setSet({comp:i.checked});return f('Play at pitch',i,92)})()));
+    slot('vel'),f('Gap s',n('gap',0,30,.1),72),f('Record up st',num(s.pitch,-48,48,1,v=>setSet({pitch:Math.round(v),comp:s.comp&&Math.round(v)!==0})),94),(()=>{const i=el('input');i.type='checkbox';i.checked=s.comp;i.disabled=!s.pitch;i.onchange=function(){setSet({comp:this.checked})};return f('Play at pitch',i,92)})()));
    // After a mistake with a hand-picked key, the last good keys stay in view so that it can be put right.
    const list=plan.ok?plan.keys:!one&&good.length===c.rows.length*s.passes?good.map(k=>{const t=c.rows[k.row].keys[k.pass]??k.trigger;return {...k,trigger:t}}):[];
    const cards=el('div','c13cards');page.keys=page.keys||0;
@@ -2109,64 +2269,60 @@ const CHORD13=(()=>{
    pickList([[.5,'½ bar'],[1,'1 bar'],[2,'2 bars'],[0,'Hold time']],c.beat,v=>edit(()=>{c.beat=+v},{plain:true})),num(c.bpm,40,250,1,v=>edit(()=>{c.bpm=v},{plain:true})),el('span','','BPM'),msg,b('● Sample all',sample,{off:!plan.ok||busy(),cls:'go',id:'c13go'}));
   const bar=el('div');bar.id='c13bar';const fill=el('i');fill.style.width=recording&&r.takes?100*r.take/r.takes+'%':'0';bar.append(fill);
   const sum=el('span','',plan.ok?plan.keys.length+(plan.keys.length===1?' key':' keys')+'  ·  '+plan.takes+' takes  ·  about '+clock(plan.seconds)+'  ·  '+Math.ceil(plan.mib)+' MiB'+(plan.memory>1500?'  ·  too large to store inside a Live Set':''):'Not ready to sample');sum.id='c13sum';
-  low.append(sum,bar);if(recording)low.append(el('span','',r.take+' / '+r.takes));
-  const wrap=el('div');wrap.style.cssText='display:flex;flex-direction:column;gap:6px;flex:none';wrap.append(top,low);return wrap
+  const link=routes().badge();low.append(sum,...(link?[link]:[]),bar);if(recording)low.append(el('span','',r.take+' / '+r.takes));
+  const wrap=el('div');wrap.dataset.m='transport';top.dataset.m=recording?'recording':'idle';wrap.style.cssText='display:flex;flex-direction:column;gap:6px;flex:none';wrap.append(top,low);return wrap
  }
  function scope(){const v=$('c13scope');if(!v||!v.clientWidth)return;const d=devicePixelRatio||1,W=v.width=v.clientWidth*d,H=v.height=v.clientHeight*d,g=v.getContext('2d');g.fillStyle=getComputedStyle(v).getPropertyValue('--accent')||'#67e9ff';const n=trace.length/4;for(let x=0;x<n;x++){const lo=Math.min(trace[x*4],trace[x*4+2]),hi=Math.max(trace[x*4+1],trace[x*4+3]);g.fillRect(x*W/n,H/2-hi*H/2,Math.max(1,W/n),Math.max(1,(hi-lo)*H/2))}}
- // A refresh that the user did not cause never replaces a field they are using. It updates the lower strip and waits.
- let stale=false;
- const using=()=>{const a=document.activeElement;return panel.contains(a)&&(a.tagName==='SELECT'||a.tagName==='INPUT'&&a.type!=='checkbox')?a:null};
- function refresh(){
-  const a=using();if(!a||!shown()||busy())return draw();
-  stale=true;const [,,keys,low]=panel.children;if(low&&!low.contains(a)){keys.replaceWith(strip());low.replaceWith(transport());scope()}
- }
- panel.addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!using())draw()},0));
  function draw(){
-  const studio=$('studio');if(!studio)return;stale=false;
+  const studio=$('studio');if(!studio)return;
   for(const x of mode.children)x.classList.toggle('active',(x.dataset.mode==='chords')===chords());
+  lockShared13(chords()&&busy());
   studio.dataset.chords=shown()?'yes':'no';panel.hidden=!chords();$('auto8').hidden=chords()&&c.view!=='source';
   if(!chords()){if($('auto8').parentElement!==box)box.insertBefore($('auto8'),panel);if(mode.parentElement!==box)box.append(mode);queueFit();return}
-  const focus=document.activeElement?.dataset?.k,from=document.activeElement?.selectionStart;
-  const tabs=line(mode,el('span','',' '),...views.map(([id,text])=>b(text,()=>view(id),{cls:id===c.view?'active':'',off:busy()&&id!=='keys'&&id!==c.view,k:'v'+id})),gap(),b('↶ Undo',()=>step(undo,redo),{off:!undo.length||busy()}),b('↷ Redo',()=>step(redo,undo),{off:!redo.length||busy()}));
-  const auto=$('auto8'),holder=el('div');holder.id='c13view';auto.remove();const body=V[c.view]();holder.append(body);
-  panel.replaceChildren(tabs,holder,strip(),transport());if(c.view==='source')body.append(auto);else box.insertBefore(auto,panel);
-  panel.querySelectorAll('input,select').forEach((x,i)=>{x.dataset.k||(x.dataset.k=c.view+i)});
+  const tabs=line(slot('mode'),el('span','',' '),...views.map(([id,text])=>b(text,()=>view(id),{cls:id===c.view?'active':'',off:busy()&&id!=='keys'&&id!==c.view,k:'v'+id})),gap(),b('↶ Undo',()=>step(undo,redo),{off:!undo.length||busy()}),b('↷ Redo',()=>step(redo,undo),{off:!redo.length||busy()}));
+  const auto=$('auto8'),holder=el('div'),next=el('div'),source=c.view==='source';holder.id='c13view';const body=V[c.view]();body.dataset.m=c.view;holder.append(body);if(source)body.append(slot('auto'));
+  next.append(tabs,holder,strip(),transport());
+  next.querySelectorAll('input,select').forEach((x,i)=>{x.dataset.k||(x.dataset.k=c.view+i)});
   if(busy())for(const x of holder.querySelectorAll('button,input,select'))x.disabled=true;
-  if(focus){const x=panel.querySelector('[data-k="'+focus+'"]');if(x){x.focus({preventScroll:true});if(from!=null&&x.setSelectionRange&&x.type!=='number')try{x.setSelectionRange(from,from)}catch(e){}}}
+  // If the control under the mouse, or an open menu, would disappear, the change waits until that is over.
+  const slots={mode,auto,vel:vel.root},used=hand13.node;if(used&&panel.contains(used)&&!patch13.keeps(panel,next,used,slots))return hand13.whenFree(draw);
+  if(!source&&auto.parentElement!==box)box.insertBefore(auto,panel);
+  patch13.children(panel,next,slots);vel.sync(busy());
   scope();queueFit()
  }
  // ---- joining the page
- for(const id of ['aTitle','aLow','aHigh','aStep','aHold','aTail','aGap','aLevels'])$(id).parentElement.classList.add('c13notes');
- for(const id of ['aEstimate','aActions','aStatus','aTest'])$(id).classList.add('c13notes');
+ for(const id of ['aTitle','aLow','aHigh','aStep','aHold','aTail','aGap'])$(id).parentElement.classList.add('c13notes');
+ for(const id of ['aEstimate','aActions','aStatus','aTest','aLevels'])$(id).classList.add('c13notes');
  for(const [m,text] of [['notes','Notes'],['chords','Chords']]){const x=btn(text,()=>{
    if(busy()||c.mode===m)return;if(m==='notes'&&locked()){wantNotes=true;return navigate8('capture')}
    edit(()=>{c.mode=m},{plain:true})});x.dataset.mode=m;mode.append(x)}
  box.append(panel,mode);
  // Capture while an instrument is loaded: only the chord sampler, because everything else there would clear it.
- window.openChords13=()=>{kept=true;c.mode='chords';groupChoice.capture=3;S.editorTab='capture';showTab('capture');commit()};
+ window.openChords13=()=>{wantNotes=false;kept=true;c.mode='chords';groupChoice.capture=3;S.editorTab='capture';showTab('capture');commit()};
  window.keptCapture13=()=>locked();
  const tab=document.querySelector('.sam-tab[data-tab=capture]'),openCapture=tab.onclick;tab.onclick=()=>{if(!locked())openCapture()};
  function sync(){
   const first=loads===null,again=S.stateLoads!==loads;
   if(first||again){loads=S.stateLoads;const old=c;c=K.load(S.chordCapture)||K.defaults();if(!first||S.chordCapture){undo=[];redo=[];follow=true}if(first||JSON.stringify(old)!==JSON.stringify(c))askPlan()}
   if(wantNotes&&locked()&&!document.querySelector('dialog.modal8[open]'))wantNotes=false;
-  if(locked()!==kept){kept=locked();if(kept){c.mode='chords';groupChoice.capture=3}else if(wantNotes&&activeTab==='capture'){wantNotes=false;c.mode='notes';groupChoice.capture=3;commit()}if(activeTab==='capture')showSubgroups('capture')}
+  const toNotes=wantNotes&&!locked()&&activeTab==='capture'; // the user chose Notes and then agreed to discard the instrument
+  if(locked()!==kept||toNotes){kept=locked();if(kept){c.mode='chords';groupChoice.capture=3}else if(toNotes){wantNotes=false;c.mode='notes';groupChoice.capture=3;commit()}if(activeTab==='capture')showSubgroups('capture')}
+  if(unsaved&&!busy())save();
   const r=run();if(wasBusy&&!busy()){note='';askPlan();if(!/complete$|^Preview finished$/.test(S.status||''))note=S.status||''}
   if(r.extended)longer=S.status;else if(!busy()&&longer){note=longer;longer=''} // stays in view after a short preview
   wasBusy=busy();if(!busy()&&/^(Confirm|Choose another prog|Could not|Preset folder|Progression already|Cannot|Select an|Apply a Live|Invalid|Use idle)/.test(S.status||'')&&S.status!==sync.said)note=S.status;sync.said=S.status;
   if(r.key!==lastKey){lastKey=r.key;if(r.mode!=='idle'){follow=true;if(c.view==='keys')page.keys=Math.floor(Math.max(0,r.key)/perCards)}}
   if(kept&&activeTab==='capture')tab.style.opacity='1';
-  refresh()
+  draw()
  }
- bus.addEventListener('snapshot',()=>setTimeout(sync,0));
- bus.addEventListener('chordPlan',p=>{if(typeof p.seq==='string')return checked(p);if(p.seq!==seq)return;plan=p;if(p.ok){good=p.keys;pick=Math.min(pick,Math.max(0,p.keys.length-1))}refresh()});
- bus.addEventListener('chordLearn',x=>{learn=x;if(x.notes.length)typed=[...x.notes];if(x.lost)note='Some MIDI was missed. Play the chord again.';if(shown())refresh()});
- bus.addEventListener('chordLibrary',x=>{library={favourites:x.favourites.filter(i=>typeof i==='string'),recents:x.recents.filter(i=>typeof i==='string'),user:x.user.map(u=>({id:'my-'+u.name,name:u.name,style:typeof u.data.style==='string'?u.data.style:'',bank:typeof u.data.bank==='string'?u.data.bank.slice(0,40):'',rows:K.load({v:1,rows:u.data.rows})?.rows,data:u.data})).filter(u=>u.rows).map(u=>({...u,layout:K.readLayout(u.data,u.rows)}))};if(shown())refresh()});
+ bus.addEventListener('chordPlan',p=>{if(typeof p.seq==='string')return checked(p);if(p.seq!==seq)return;plan=p;if(p.ok){good=p.keys;pick=Math.min(pick,Math.max(0,p.keys.length-1))}draw()});
+ bus.addEventListener('chordLearn',x=>{learn=x;if(x.notes.length)typed=[...x.notes];if(x.lost)note='Some MIDI was missed. Play the chord again.';if(shown())draw()});
+ bus.addEventListener('chordLibrary',x=>{library={favourites:x.favourites.filter(i=>typeof i==='string'),recents:x.recents.filter(i=>typeof i==='string'),user:x.user.map(u=>({id:'my-'+u.name,name:u.name,style:typeof u.data.style==='string'?u.data.style:'',bank:typeof u.data.bank==='string'?u.data.bank.slice(0,40):'',rows:K.load({v:1,rows:u.data.rows})?.rows,data:u.data})).filter(u=>u.rows).map(u=>({...u,layout:K.readLayout(u.data,u.rows)}))};if(shown())draw()});
  bus.addEventListener('trace',t=>{trace=t;scope()});
  const base=showSubgroups;showSubgroups=name=>{base(name);
   if(name==='capture'&&locked())for(const x of $('subTabs').children)if(x.textContent!=='Multi Sample')x.hidden=true;
-  if(name!=='capture'&&learn.on)tell('chordLearn',false);draw()};
- window.chords13={get state(){return c},get plan(){return plan},draw};
+  if(name!=='capture'){wantNotes=false;if(learn.on)tell('chordLearn',false)}window.route13?.page(name);draw()};
+ window.chords13={get state(){return c},get plan(){return plan},draw,sync};
  tell('chordLibrary')
 })();
 </script>
@@ -2175,11 +2331,25 @@ const CHORD13=(()=>{
 const bus=window.__JUCE__.backend;
 const post=(...args)=>bus.emitEvent('tg',args);
 let M={},peaks=[],recent=[],liveNotes=[],initialSnapshot=true;
+// Every change the page sends has a number, and each status update says which one the plug-in had seen. Until ours has been
+// seen, the update is older than the page, so our values stay on top. Otherwise a late update would undo the last click.
+// The plug-in ignores changes while notes are playing or being recorded. A page change made just then is sent again afterwards.
+let wantedTab=null;
+let sent=0,seenStamp=0,ours={},heldSnapshot=null;
+const mine=x=>{Object.assign(ours,x);return ++sent};
 bus.addEventListener('snapshot',raw=>{
- M=JSON.parse(raw);M.notes=liveNotes;
+ if(!initialSnapshot&&hand13.busy){heldSnapshot=raw;hand13.whenFree(takeHeld);return}
+ heldSnapshot=null;take(raw)
+});
+function takeHeld(){const raw=heldSnapshot;heldSnapshot=null;if(raw)take(raw)}
+function take(raw){
+ const next=JSON.parse(raw),stamp=next.pageStamp||0;if(stamp<seenStamp)return;seenStamp=stamp;
+ M=next;if(stamp<sent)Object.assign(M,ours);else ours={};M.notes=liveNotes;
  if(initialSnapshot){initialSnapshot=false;restoreEditorGroups(M.editorGroups,tabDefs.map(([id])=>id));const tab=M.editorTab==='library'?presetHome(M):tabDefs.some(([id])=>id===M.editorTab)?M.editorTab:'capture';showTab(tab,false);}
  apply(JSON.stringify(M));sync8();drawAll();
-});
+ window.setup13.sync();window.route13.sync();window.chords13.sync();
+ if(wantedTab!==null&&stamp>=sent&&!M.autoBusy){const tab=wantedTab;wantedTab=null;if(activeTab===tab&&M.editorTab!==tab)send('uitab',tab)}
+}
 bus.addEventListener('regionWave',data=>{regionData8=data;paint8()});
 bus.addEventListener('instrumentDone',next=>{if(next?.startsWith('open-')){regionKey8='';showTab(next.slice(5),false);}else if(next)switch8(next)});
 bus.addEventListener('trace',data=>{inputTrace=data;drawAll()});
@@ -2193,13 +2363,14 @@ bus.addEventListener('meter',([db,time,notes,h,v,on,off,pos,hits=[]])=>{
 bus.addEventListener('rolling',([seconds,p])=>{S.rollSeconds=seconds;S.rollPeaks=p;drawRoll();document.querySelectorAll('.rollSave').forEach(b=>b.disabled=!S.rollActive||seconds<.05);set('rollingTime',seconds.toFixed(1)+' s')});
 bus.addEventListener('wave',data=>{peaks=bins=data;drawAll()});
 const map={uiskin:'skin',embedAudio:'embedAudio',uipage:'editorGroups',waveheight:'waveformHeight',prems:'preMs',tailms:'tailMs',minms:'minMs',maxlen:'maxLength',inputgain:'inputGainDb',inputmonitor:'inputMonitoring',autorearm:'autoEnabled',capturefx:'captureFX',uiroot:'rootNote',uichannel:'midiChannel',uivolume:'monitorDb',uiscope:'scope',uioriginal:'original',uitab:'editorTab',fadein:'fadeIn',fadeout:'fadeOut',hold:'hold',threshold:'threshold',off:'off',prefix:'prefix',rollenable:'rollActive',rollnorm:'rollNorm',rolllength:'rollLimit',resamplemode:'resampleMode',sliceenable:'sliceOn',zoneenable:'zoneOn'};
-const cfg=x=>{if(x.synth&&!('soundName' in x)&&M.soundName)x={...x,soundName:'Modified',soundBank:''};Object.assign(M,x);post('cfg',x)};
+const cfg=x=>{if(x.synth&&!('soundName' in x)&&M.soundName)x={...x,soundName:'Modified',soundBank:''};Object.assign(M,x);post('cfg',x,mine(x))};
 const slice=(start,end)=>({start,end,a:start*M.rate/1000,pitch:0,pan:0,level:0,attack:0,release:20,choke:0,reverse:false});
 window.tgDispatch=(k,...args)=>{
  const [a,b,c]=args,p=M.synth;
  if(['localkeys','octwatch','octunwatch','uikeypulse','windowtop','uipreviewup'].includes(k))return;
+ if(k==='uitab')wantedTab=a;
  if(M.autoBusy&&!['autoControl','stop','panic'].includes(k))return;
- if(k==='clearBank'){peaks=[];Object.assign(M,b);post(k,a);return}
+ if(k==='clearBank'){peaks=[];Object.assign(M,b);post(k,a,mine(b));return}
  if(k==='cfg')return cfg(a);
  if(k==='sliceenable'&&!a)return navigate8('playback');
  if(k==='zoneenable'&&!a)return navigate8('playback');
@@ -2253,7 +2424,7 @@ function installLiveFocus9(win,doc,enabled,request){
   cancel();
   job=win.setTimeout(()=>{
    job=null;
-   if(!enabled()||doc.hidden||!doc.hasFocus()||composing||pointersDown.size||keysDown.size||
+   if(!enabled()||doc.hidden||!doc.hasFocus()||composing||pointersDown.size||keysDown.size||win.hand13?.busy||
       doc.querySelector('dialog[open]')||editing(doc.activeElement))return;
    request()
   },delay)
@@ -2261,12 +2432,16 @@ function installLiveFocus9(win,doc,enabled,request){
  const on=(name,fn)=>win.addEventListener(name,fn,true);
  on('pointerdown',e=>{cancel();pointersDown.add(e.pointerId)});
  on('pointercancel',e=>{pointersDown.delete(e.pointerId);cancel()});
+ // macOS can swallow the mouse-up, after a menu for example. A pointer that moves without a button is not down.
+ on('pointermove',e=>{if(!e.buttons)pointersDown.delete(e.pointerId)});
+ // A menu that closed without a change hands the keyboard back as well.
+ on('menuclosed13',e=>{e.target.blur?.();pointersDown.clear();schedule()});
  on('pointerup',e=>{
   pointersDown.delete(e.pointerId);
   if(e.button!==0||e.target?.tagName==='SELECT')return;
   schedule(e.target?.readOnly&&e.target?.type==='number'?600:40)
  });
- on('change',e=>{if(e.target?.tagName==='SELECT'){e.target.blur();schedule()}});
+ on('change',e=>{if(e.target?.tagName==='SELECT'){pointersDown.clear();e.target.blur();schedule()}});
  on('compositionstart',()=>{cancel();composing=true});
  on('compositionend',()=>{composing=false});
  on('keydown',e=>{cancel();keysDown.add(e.code||e.key)});
@@ -2287,90 +2462,144 @@ function liveSelect10(info,m){
  const matches=info.audio.map((s,i)=>i&&s===info.midi[m]?i:0).filter(Boolean);
  return matches.length===1?matches[0]:0
 }
+// Ableton Live routing. What the user chose (kept by setup13, by track name) and what is connected now are separate things.
+// The Remote Script gives a route back when Capture is left, a run ends or the Set changes. The choice then stays, and the
+// route is made again on returning to Capture or before the next note. Only a route that the script confirms counts as connected.
 function livePanel10(){
- const port=$('aPort'),panels=[],busy=()=>S.autoBusy||S.rollActive||S.rollJob||!['READY','IDLE'].includes(S.state);
- let hardware='',connected=false,manual=false;
- const report=text=>panels.forEach(x=>x.status.textContent=text);
- for(const [parent,multi] of [[$('auto8'),true],[$('resampleSrc')?.closest('.sam-controls'),false]]){
+ const port=$('aPort'),busy=()=>S.autoBusy||S.rollActive||S.rollJob||!['READY','IDLE'].includes(S.state),D=()=>setup13.data;
+ const passing=['Routing released','Choose a uniquely named source','Select a track','Route in use'];
+ const kinds={multi:{},track:{}},panels=[];
+ // wish: 'on' keep connected, 'ready' connect when needed, 'off' only when asked
+ let wish='ready',tries=0,drops=[],problem='',waiting=null,here=null,running=false,wasBusy=false,retry=null,seen=false,hardwareReturn=null,titleWas='',setupRead=false;
+ const label=(kind=D().last)=>kind==='multi'?D().instrument:D().track;
+ const live=(kind='multi')=>+kinds[kind].mode?.value===1;
+ const index=(kind=D().last)=>{const n=label(kind),list=liveInfo10?.[kind==='multi'?'midi':'audio']||[],i=n?list.indexOf(n,1):-1;return i>0?i:0};
+ const connected=(kind=D().last)=>{const q=liveInfo10;return !!q?.owned&&!pending10&&D().last===kind&&live(kind)&&(kind==='multi'?!!q.direct&&q.m>0&&q.midi[q.m]===D().instrument:!q.m&&q.a>0&&q.audio[q.a]===D().track)};
+ const offline=()=>seen?'Live disconnected • Check the TG Capture Remote Script':'Waiting for Live • Enable TG Capture in Live Control Surfaces';
+ function status(kind){
+  const n=label(kind);if(!liveInfo10)return ['bad',offline()];if(connected(kind))return ['on','Connected • '+n];
+  if(!n)return ['idle',/^Use one/.test(liveInfo10.message)?liveInfo10.message:kind==='multi'?'Choose an instrument':'Choose a track'];
+  if(!index(kind))return ['bad','Not connected • '+n+' is missing, or two tracks have that name'];
+  if(D().last===kind){if(pending10||retry!==null)return ['wait','Connecting to '+n+'…'];if(problem)return ['bad','Not connected • '+problem]}
+  return ['idle',kind==='multi'?'Ready • '+n+' connects when you play or sample':'Not connected • Press Apply to use '+n]
+ }
+ function show(){
+  const locked=busy()||!!pending10;
+  for(const x of panels){
+   const on=live(x.kind),[state,text]=status(x.kind),info=liveInfo10;
+   for(const c of [x.m,x.a,x.t])if(c)c.parentElement.hidden=!on||c===x.t||(x.multi&&c===x.a);
+   for(const c of [x.l,x.refresh,x.apply,x.restore,x.status])c.hidden=!on;
+   if(x.multi){for(const id of ['aPort','aType','aChannel'])$(id).parentElement.hidden=on;for(const id of ['aRefresh','aInput'])$(id).hidden=on}
+   x.status.textContent=text;x.status.dataset.state=state;
+   for(const [s,items,want] of [[x.m,info?.midi,D().instrument],[x.a,info?.audio,x.multi?D().instrument:D().track],[x.t,info?.taps,'']]){
+    if(!s||s===hand13.menu)continue;const list=(items||['']).map((v,i)=>[i,v]);if(s===x.m||s===x.a&&!x.multi)list[0][1]=x.multi?'Choose instrument…':'Choose return';
+    let at=want?(items||[]).indexOf(want,1):0;if(want&&at<1){at=-1;list.push([-1,want+' • not available'])}
+    const sig=JSON.stringify(list);if(s.dataset.sig!==sig){s.dataset.sig=sig;s.replaceChildren(...list.map(([v,name])=>new Option(name,v)))}s.value=at
+   }
+   x.monitor.checked=D().monitor;for(const c of [x.m,x.a,x.t,x.monitor,x.mode])if(c&&c!==hand13.menu)c.disabled=locked;x.apply.disabled=x.restore.disabled=locked;
+  }
+  // The Live port can only be chosen while it is really connected, so a run can never start on a dead route.
+  const direct=connected('multi')?'Live • '+D().instrument:'';
+  if((window.directLabel11||'')!==direct){window.directLabel11=direct;port.querySelector('option[value="@live11"]')?.remove();port.dataset.sig='';if(direct)port.add(new Option(direct,'@live11'))}
+  if(live())port.value=direct?'@live11':'';else setup13.showPort()
+ }
+ const changed=()=>{show();window.chords13?.draw()};
+ function settle(ok,why){const w=waiting;waiting=null;if(!w)return;ok?w.fn():w.fail?.(why)}
+ function give(why){problem=why;wish='ready';stopRetry();changed();settle(false,why)}
+ function stopRetry(){if(retry!==null)clearTimeout(retry);retry=null}
+ function release(){stopRetry();pending10=null;const had=liveInfo10?.owned;if(had)liveInfo10={...liveInfo10,owned:false,direct:false};if(had)post('liveRoute10',{op:'release'})}
+ function again(delay){if(++tries>5)return give(liveInfo10?.message==='Route in use'?'Another TG Capture is using the route':'Live did not answer. Press Apply to try again');stopRetry();retry=setTimeout(()=>{retry=null;tick()},delay);changed()}
+ // Connects the remembered choice when that is wanted, possible and not done yet.
+ function tick(){
+  if(wish!=='on'||pending10||retry!==null||here!=='capture'||!live(D().last)||connected()){if(connected())settle(true);return}
+  // What may still sort itself out ends the request but not the wish: Live can come back, and so can a track.
+  if(!liveInfo10)return settle(false,offline());if(!label())return;
+  if(busy())return settle(false,'Capture is busy');if(S.resampleMode)return give('Choose Selected audio input first');
+  const kind=D().last,i=index(kind);if(!i)return settle(false,status(kind)[1].replace('Not connected • ',''));
+  const a=kind==='multi'?liveSelect10(liveInfo10,i):i;if(!a)return give('No audio return for '+label());
+  const q=pending10={rev:liveInfo10.rev,a,m:kind==='multi'?i:0};problem='';
+  post('liveRoute10',{op:'apply',...q,t:0,monitor:kind==='multi'&&D().monitor});
+  setTimeout(()=>{if(pending10===q){pending10=null;again(0)}},2500);changed()
+ }
+ function connect(){wish='on';tries=0;drops=[];problem='';stopRetry();tick();changed()}
+ // The audio return of a Live route is the plug-in's own input.
+ function useHost(){const t=S.routingInfo?.type;if(t===0||busy())return;if(t>0)hardwareReturn=[t,S.routingInfo.channel];send('inputtype',0)}
+ for(const [parent,kind] of [[$('auto8'),'multi'],[$('resampleSrc')?.closest('.sam-controls'),'track']]){
   if(!parent)continue;
-  const row=el('div','route11');parent.prepend(row);
-  const select=(label,values=[])=>{
-   const l=el('label','',label+' '),s=el('select');l.append(s);row.append(l);
-   values.forEach((v,i)=>s.add(new Option(v,i)));return s
-  };
+  const multi=kind==='multi',row=el('div','route11');parent.prepend(row);
+  const select=(text,values=[])=>{const l=el('label','',text+' '),s=el('select');l.append(s);row.append(l);values.forEach((v,i)=>s.add(new Option(v,i)));return s};
   const mode=select('Source',[multi?'External Hardware':'Audio input',multi?'Ableton Instrument':'Ableton Track']);
   const m=multi?select('Instrument'):null,a=select('Audio return'),t=select('Tap');
   const l=el('label','','Temporary Monitor In '),monitor=el('input');monitor.type='checkbox';l.append(monitor);if(multi)row.append(l);
-  const status=el('span','routeStatus11');
-  const refresh=btn('Refresh',()=>{if(busy())return;post('liveRoute10',{op:'refresh'});report('Refreshing Live tracks…')});
-  const apply=btn('Apply',()=>route(),'active');const restore=btn('Restore',()=>{if(!busy())post('liveRoute10',{op:'release'})});row.append(refresh,apply,restore,status);
-  const x={mode,m,a,t,monitor,status,multi};panels.push(x);
-  const invalidate=()=>{if(port.value==='@live11')port.value='';window.directLabel11='';port.dataset.sig=''};
-  function show(){
-   const live=+mode.value===1;
-   for(const c of [m,a,t])if(c)c.parentElement.hidden=!live||c===t||(multi&&c===a);
-   for(const c of [l,refresh,apply,restore,status])c.hidden=!live;
-   if(multi){
-    for(const id of ['aPort','aType','aChannel'])$(id).parentElement.hidden=live;
-    for(const id of ['aRefresh','aInput'])$(id).hidden=live;
-   }
-   if(live&&!liveInfo10)status.textContent='Waiting for Live • Enable TG Capture in Live Control Surfaces'
-  }
-  x.show=show;
+  const text=el('span','routeStatus11');text.setAttribute('role','status');
+  const refresh=btn('Refresh',()=>{if(!busy())post('liveRoute10',{op:'refresh'})});
+  const choose=()=>{setup13.set({last:kind,auto:true});connect()};
+  const apply=btn('Apply',()=>{if(!busy()&&!pending10)choose()},'active'),restore=btn('Restore',()=>{if(busy())return;setup13.set({auto:false});wish='off';problem='';settle(false,'Route restored');release();changed()});
+  row.append(refresh,apply,restore,text);const x={kind,multi,mode,m,a,t,l,monitor,status:text,refresh,apply,restore};panels.push(x);kinds[kind]=x;
   mode.onchange=()=>{
-   if(busy()||pending10){mode.value=mode.value==='1'?'0':'1';return}
-   manual=true;
-   if(!+mode.value&&liveInfo10?.owned)post('liveRoute10',{op:'release'});
-   if(multi){
-    if(+mode.value){hardware=port.value;invalidate()}
-    else{invalidate();port.value=hardware;send('routingrefresh')}
+   if(busy()||pending10){mode.value=live(kind)?'0':'1';return}const on=live(kind);setup13.set(multi?{source:+on}:{trackOn:on});
+   if(on){if(label(kind))choose()}
+   else{
+    if(D().last===kind){wish='ready';settle(false,'Hardware selected');release()}
+    if(multi&&hardwareReturn){const [type,channel]=hardwareReturn;hardwareReturn=null;send('inputtype',type);send('inputchannel',channel)}
+    if(multi)send('routingrefresh')
    }
-   show()
+   changed()
   };
-  function route(){
-   if(busy()||pending10)return;
-   if(!liveInfo10?.one)return report('Waiting for the TG Capture Remote Script');
-   if(S.resampleMode)return report('Choose Selected audio input first');
-   if(!+a.value||multi&&!+m.value)return report('Choose a Live track and return');
-   invalidate();
-   const q=pending10={rev:liveInfo10.rev,a:+a.value,m:multi?+m.value:0};
-   post('liveRoute10',{op:'apply',...q,t:+t.value,monitor:multi&&monitor.checked});
-   panels.forEach(x=>{for(const c of [x.m,x.a,x.t,x.monitor,x.mode])if(c)c.disabled=true});report('Connecting…');
-   setTimeout(()=>{if(pending10===q){pending10=null;unlock();report('No reply • Refresh tracks and apply again')}},2500)
-  }
-  a.onchange=()=>{t.value=0;t.disabled=+a.value!==liveInfo10?.a;if(multi)invalidate();route()};
   if(multi){
-   m.onchange=()=>{invalidate();if(!liveInfo10)return;a.value=liveSelect10(liveInfo10,+m.value);a.onchange()};
-   monitor.onchange=()=>{if(+m.value)route()}
-  }
-  t.onchange=route;show()
+   m.onchange=()=>{const n=+m.value>0?liveInfo10?.midi[m.value]:'';if(n===undefined)return;titleWas=D().instrument;setup13.set({instrument:n});if(n)choose();else{release();changed()}};
+   monitor.onchange=()=>{setup13.set({monitor:monitor.checked});if(D().instrument)choose()}
+  }else a.onchange=()=>{const n=+a.value>0?liveInfo10?.audio[a.value]:'';if(n===undefined)return;setup13.set({track:n});if(n)choose();else{release();changed()}};
  }
- const unlock=()=>panels.forEach(x=>{for(const c of [x.m,x.a,x.t,x.monitor,x.mode])if(c)c.disabled=false});
- const guard=fn=>()=>{if(+panels[0].mode.value&&(!connected||port.value!=='@live11'||pending10))return report('Choose a Live instrument and apply the route');fn()};
- for(const b of [$('aTest'),$('aActions').firstElementChild])b.onclick=guard(b.onclick);
+ for(const [b,run] of [[$('aTest'),false],[$('aActions').firstElementChild,true]]){const go=b.onclick;b.onclick=()=>window.route13.start(go,{run})}
  bus.addEventListener('live10',info=>{
-  const first=!connected;connected=!!info?.one;liveInfo10=connected?info:null;
-  const q=pending10;pending10=null;unlock();
-  window.directLabel11='';
-  if(port.value==='@live11')port.value='';
-  port.querySelector('option[value="@live11"]')?.remove();port.dataset.sig='';
-  if(!connected){report('Live disconnected • Check the TG Capture Remote Script');return}
-  for(const x of panels){
-   if(first&&!manual&&!hardware&&!port.value)x.mode.value=1;
-   for(const [s,items,i] of [[x.m,info.midi,info.m],[x.a,info.audio,info.a],[x.t,info.taps,info.t]]){
-    if(!s)continue;s.replaceChildren(...items.map((v,j)=>new Option(v,j)));s.value=i;s.disabled=false
-   }
-   if(x.m&&x.m.options.length)x.m.options[0].text='Choose instrument…';
-   x.monitor.checked=info.autoMonitor!==false;x.show()
+  const q=pending10,had=connected(),first=!liveInfo10&&!!info?.one;pending10=null;liveInfo10=info?.one?info:null;
+  if(!liveInfo10){settle(false,offline());return changed()}
+  // Live answers and nothing was ever chosen: offer Live first, unless hardware is in use.
+  if(first&&!seen&&D().source===null&&!D().port&&!port.value)kinds.multi.mode.value='1';
+  if(first&&!seen&&D().trackOn===null&&!D().port&&kinds.track.mode)kinds.track.mode.value='1';seen=true;
+  if(first){tries=0;stopRetry()}
+  if(connected()){
+   stopRetry();tries=0;problem='';
+   if(q){useHost();if(D().last==='multi'&&['','Instrument',titleWas].includes(D().title)&&D().title!==D().instrument){$('aTitle').value=D().instrument;setup13.set({title:D().instrument})}}
+   changed();return settle(true)
   }
-  report(info.message);
-  if(q&&(info.rev<=q.rev||info.a!==q.a||info.m!==q.m||!info.message.includes('Audio • ')))return;
-  if(info.direct&&info.m&&+panels[0].mode.value){
-   window.directLabel11='Live • '+info.midi[info.m];port.add(new Option(window.directLabel11,'@live11'));port.value='@live11';
-   if(q&&(!$('aTitle').value||$('aTitle').value==='Instrument'||$('aTitle').value===$('aTitle').dataset.last))$('aTitle').value=$('aTitle').dataset.last=info.midi[info.m]
+  if(info.owned&&!q){changed();return tick()}
+  if(q&&info.rev>q.rev&&!passing.includes(info.message)&&index())return give(info.message);
+  if(q)return again(info.message==='Route in use'?1000:60);
+  if(info.message==='Routing changed externally'){if(wish==='on'){wish='ready';problem='The routing was changed in Live';settle(false,problem)}return changed()}
+  if(had&&running){running=false;wish='ready'} // a finished or cancelled run gives the route back
+  else if(had){const now=Date.now();drops=[...drops.filter(t=>now-t<20000),now];if(drops.length>3)return give('Live keeps releasing the route')}
+  changed();tick()
+ });
+ port.parentElement.parentElement.addEventListener('menuclosed13',()=>show());
+ window.route13={
+  live:()=>live(),connected:()=>connected('multi'),ready:()=>live()?!!D().instrument:!!port.value,
+  // Runs fn once notes will really reach the instrument.
+  start(fn,{run=false,fail}={}){
+   if(!live())return fn();if(busy()&&!S.autoBusy)return fail?.('Capture is busy');
+   const go=()=>{useHost();if(run)running=true;fn()};
+   if(S.autoBusy)return fn();if(connected('multi'))return go();
+   if(!D().instrument)return fail?.('Choose an instrument');waiting={fn:go,fail};setup13.set({last:'multi',auto:true});connect()
+  },
+  badge(){if(!live())return null;const [state,text]=status('multi'),x=el('span','routeStatus11',text);x.id='c13route';x.dataset.state=state;x.title=text;return x},
+  // Leaving Capture gives the route back. Coming back makes it again, unless the user had restored it.
+  page(name){
+   const was=here;here=name;if(was===name)return;
+   if(name!=='capture'){settle(false,'Capture was closed');stopRetry();pending10=null;if(wish==='on')wish='ready';if(liveInfo10?.owned)liveInfo10={...liveInfo10,owned:false,direct:false};return show()}
+   if(setupRead&&D().auto){problem='';connect()}
+  },
+  // A project was opened, or the editor was opened again.
+  recalled(){
+   if(D().source!==null)kinds.multi.mode.value=D().source;if(D().trackOn!==null&&kinds.track.mode)kinds.track.mode.value=+D().trackOn;titleWas=D().instrument;
+   if(liveInfo10?.owned&&!connected())release();setupRead=true;if(here==='capture'&&D().auto)connect();else changed()
+  },
+  sync(){
+   if(!setupRead){setupRead=true;if(here==='capture'&&D().auto)connect()}
+   const now=!!S.autoBusy;if(wasBusy&&!now&&running){running=false;if(wish==='on')wish='ready';if(liveInfo10?.owned)liveInfo10={...liveInfo10,owned:false,direct:false}}wasBusy=now;
+   show();tick()
   }
-  if(q&&info.owned!==false&&!busy())send('inputtype',0)
- })
+ }
 }
 livePanel10();
 drawAll();post('init');

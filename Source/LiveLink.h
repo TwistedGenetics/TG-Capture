@@ -12,6 +12,8 @@ void liveSend(var q){
  liveSocket->write("127.0.0.1",livePort,text.toRawUTF8(),int(text.getNumBytesAsUTF8()));
 }
 void release12(){
+ // Nothing may keep sounding on a track that gets its own MIDI input back.
+ if(owns12&&p.virtual12)for(int ch=1;ch<=16;++ch)p.virtual12->sendMessageNow(MidiMessage::allNotesOff(ch));
  liveSend(JSON::parse("{\"op\":\"release\"}"));
  owns12=false;p.directRevision=-1;
 }

@@ -326,6 +326,7 @@ struct Instrument : AudioProcessor, private Timer {
                 if(embed&&!all)return false;
                 meta->setProperty("history",var(Array<var>()));meta->setProperty("historyIndex",0);
                 meta->setProperty("favourites",var(Array<var>()));meta->setProperty("embedAudio",true);
+                meta->removeProperty("captureSetup"); // belongs to the project, not to the sound
                 meta->setProperty("instrumentType",embed?"portable":"linked");
             }
             if(embed&&!all){status="Incomplete embedding. Check missing samples and state size.";changed=true;}
@@ -362,6 +363,7 @@ struct Instrument : AudioProcessor, private Timer {
         if(preset){
             auto* obj=x.getDynamicObject();
             for(auto k:{"history","historyIndex","folder","favourites","skin","uiScale","prefix","inputMonitoring","rollActive","autoEnabled"})obj->setProperty(k,model[k]);
+            obj->removeProperty("captureSetup");if(model.hasProperty("captureSetup"))obj->setProperty("captureSetup",model["captureSetup"]); // the sampler setup stays
             if(!x.hasProperty("chordCapture")&&model.hasProperty("chordCapture"))obj->setProperty("chordCapture",model["chordCapture"]); // an older preset keeps the current progression
             if(x["instrumentType"].toString()=="portable"){
                 auto has=[&](unsigned slot){return std::any_of(samples.begin(),samples.end(),[slot](const auto& a){return a.slot==slot;});};
