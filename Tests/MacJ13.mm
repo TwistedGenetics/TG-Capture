@@ -96,10 +96,14 @@ static NSDictionary *classInfo(AudioUnit au){
  if(AudioUnitGetProperty(au,kAudioUnitProperty_ClassInfo,kAudioUnitScope_Global,0,&state,&size)||!state)return nil;
  return CFBridgingRelease(state);
 }
-// The plug-in's own state starts with its settings as JSON text, ended by a zero byte.
+// The settings inside the plug-in's own state: 'TGSP', version, length of the JSON, size of the audio, then the JSON (see
+// Source/ProjectState.h). Projects from before that format are JSON text ended by a zero byte.
 static NSDictionary *settings(NSData *data){
- const void *end=data.length?memchr(data.bytes,0,data.length):nullptr;if(!end)return nil;
- return [NSJSONSerialization JSONObjectWithData:[data subdataWithRange:NSMakeRange(0,NSUInteger(static_cast<const char*>(end)-static_cast<const char*>(data.bytes)))] options:0 error:nil];
+ const auto *bytes=static_cast<const unsigned char*>(data.bytes);NSRange json=NSMakeRange(0,0);
+ if(data.length>=20&&!memcmp(bytes,"TGSP",4))json=NSMakeRange(16,NSUInteger(bytes[8])|NSUInteger(bytes[9])<<8|NSUInteger(bytes[10])<<16|NSUInteger(bytes[11])<<24);
+ else if(data.length){const void *end=memchr(bytes,0,data.length);json.length=end?NSUInteger(static_cast<const unsigned char*>(end)-bytes):data.length;}
+ if(!json.length||json.location+json.length>data.length)return nil;
+ return [NSJSONSerialization JSONObjectWithData:[data subdataWithRange:json] options:0 error:nil];
 }
 static void recall(NSString *folder){
  for(NSString *name in @[@"take",@"slices",@"mapped"]){@autoreleasepool{
@@ -148,7 +152,9 @@ static void editor(NSString *script){
   NSString *cmd=request[@"cmd"];NSMutableDictionary *answer=[NSMutableDictionary dictionary];
   if([cmd isEqualToString:@"log"]){printf("%s\n",[request[@"text"] UTF8String]);fflush(stdout);if([request[@"text"] hasPrefix:@"FAIL"])++failures;}
   else if([cmd isEqualToString:@"shot"])photograph(web,[request[@"name"] stringByAppendingString:@".png"]);
-  else if([cmd isEqualToString:@"scale"]){const double k=[request[@"percent"] doubleValue]/100;const NSSize to=NSMakeSize(std::round(1220*k),std::round(872*k));[win setContentSize:to];[view setFrameSize:to];pump(.4);}
+  else if([cmd isEqualToString:@"scale"]){ // the page has asked the plug-in for a new size, and the window follows its view as in a host
+   pump(.4);const NSSize to=view.frame.size;[win setContentSize:to];pump(.4);answer[@"width"]=@(to.width);
+  }
   else if([cmd isEqualToString:@"play"])host.midi([request[@"on"] boolValue]?0x90:0x80,[request[@"note"] intValue],[request[@"on"] boolValue]?100:0);
   else if([cmd isEqualToString:@"peak"])answer[@"peak"]=@(host.takePeak());
   else if([cmd isEqualToString:@"info"]){

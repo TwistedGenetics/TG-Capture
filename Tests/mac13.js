@@ -30,6 +30,7 @@
   if(await check(synth,'the MIDI port list shows the test synth: '+[...port.options].map(o=>o.text).join(', '))){
    port.value=synth.value;port.dispatchEvent(new Event('change',{bubbles:true}));await view('rows');await info({clear:true});await click('▶ Chord');await until(async()=>(await info()).sounding===5,'five notes sounding');
    await check((await info()).notes.join()==='62,65,69,72,76','preview sends the exact chord, in order');await click('Stop');await until(async()=>!(await info()).sounding,'all notes released');await check(true,'stop releases every note');
+   await view('source');await click('▶ Chord');await until(()=>S.autoBusy,'a preview');await until(()=>!S.autoBusy,'it ends');await pause(400);await check(!['aPort','aChannel','aNorm','aTrim','aLoop'].some(x=>$(x).disabled),'the Source controls work again after a preview');const looped=$('aLoop').checked;$('aLoop').click();await check($('aLoop').checked!==looped,'Auto loop switches');$('aLoop').click();await view('rows');
    for(let i=0;i<4;i++){await type(cell(i,6),.5);await type(cell(i,7),.2)}await view('keys');await type(field('Gap s'),.1);await type(field('Passes'),1);await pause(300);await info({clear:true});
    await check(plan().ok&&plan().takes===12,'short bank: 12 takes');await click('Sample all');await until(()=>S.chordRun?.mode==='recording','recording');await until(()=>S.chordRun?.mode!=='recording'||S.zones.length===12,'bank',60000);
    for(let tries=0;S.chordRun?.mode==='paused'&&tries<6;tries++){await host('log',{text:'NOTE paused and retried: '+S.status});await click('Retry');await until(()=>S.chordRun?.mode!=='recording'||S.zones.length===12,'bank after retry',60000)}
@@ -40,20 +41,21 @@
    q('.sam-tab[data-tab=capture]').click();await pause(200);await dialog('Keep it & capture chords');await pause(500);await check(S.zones.length===12&&chords13.state.mode==='chords','the bank stays loaded in Capture');
    await info({clear:true});await click('Sample all');await dialog('Sample and replace');await until(()=>S.chordRun?.take>=1||S.chordRun?.mode==='paused','second run');await click('Cancel');await until(()=>!S.autoBusy,'cancelled');await pause(400);await check(S.zones.length===12&&(await info()).sounding===0,'cancel keeps the old bank and releases every note');
    // The standard Notes sampler through the same route.
-   await click('Notes','#c13mode');await dialog('Discard & continue');await pause(800);if(!visible(q('#aTest'))){await click('Notes','#c13mode');await pause(400)}
-   await check(visible(q('#aTest'))&&!S.zones.length,'back to the Notes sampler');for(const [k,v] of [['aLow',48],['aHigh',60],['aStep',12],['aHold',.5],['aTail',.2],['aGap',.1],['aLevels','60,120']]){const e=$(k);e.value=v;for(const t of ['input','change'])e.dispatchEvent(new Event(t,{bubbles:true}))}
-   $('aPort').value=synth.value;$('aPort').dispatchEvent(new Event('change',{bubbles:true}));await info({clear:true});await click('Start sampling','#aActions');await until(()=>S.zones.length===4&&!S.autoBusy,'Notes bank',30000);
+   await click('Notes','#c13mode');await dialog('Discard & continue');await pause(800);
+   await check(visible(q('#aTest'))&&!S.zones.length,'back to the Notes sampler');for(const [k,v] of [['aLow',48],['aHigh',60],['aStep',12],['aHold',.5],['aTail',.2],['aGap',.1],['aPort',synth.value]]){const e=$(k);e.value=v;for(const t of ['input','change'])e.dispatchEvent(new Event(t,{bubbles:true}))}
+   const box=all('.vel13').find(visible),number=async(i,v)=>{i.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));i.value=v;i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await pause(60)};box.querySelector('select').value=2;box.querySelector('select').onchange();await number(box.querySelectorAll('input')[1],120);await number(box.querySelectorAll('input')[0],60);await check([...box.querySelectorAll('input')].map(x=>x.value).join()==='60,120','two velocity layers typed into their dials');
+   await info({clear:true});await click('Start sampling','#aActions');await until(()=>S.zones.length===4&&!S.autoBusy,'Notes bank',30000);
    const n=await info();await check(S.zones.map(z=>z.root).join()==='48,48,60,60'&&n.notes.join()==='48,48,60,60'&&!n.sounding,'Notes sampler: 4 zones, notes '+n.notes.join());
   }
- }catch(e){await host('log',{text:'NOTE stopped early: '+e})}
+ }catch(e){await check(false,'stopped early: '+e)}
  // Appearance, whatever happened above. Every chord view, both skins, three window sizes.
  try{
   if(!S.autoBusy){if(S.zones.length||S.slices.length)openChords13();else{showTab('capture');if(chords13.state.mode!=='chords')await click('Chords','#c13mode')}}await pause(500);
   for(const skin of ['ion','alloy']){const s=$('skinSelect');s.value=skin;s.dispatchEvent(new Event('change',{bubbles:true}));await until(()=>S.skin===skin,'skin');
-   for(const percent of [100,75,125]){await host('scale',{percent});await until(()=>Math.abs(innerWidth-12.2*percent)<6,'window '+percent+'%',5000).catch(()=>{});await pause(400);const bad=[];
+   for(const percent of [100,75,125]){send('uiscale',percent);await pause(200);await host('scale',{percent});await until(()=>Math.abs(innerWidth-12.2*percent)<6,'window '+percent+'%, now '+innerWidth+' wide',5000).catch(()=>{});await pause(400);const bad=[];
     for(const v of ['rows','library','make','vary','learn','keys','source']){await view(v);await pause(300);bad.push(...problems().map(x=>v+': '+x));if(percent===100)await host('shot',{name:'j13-'+skin+'-'+v})}
     await check(!bad.length,'layout '+skin+' '+percent+'%'+(bad.length?': '+bad.slice(0,8).join(' | '):': 7 views'))}
-   await host('scale',{percent:100});await pause(400)}
- }catch(e){await host('log',{text:'NOTE appearance stopped early: '+e})}
+   send('uiscale',100);await pause(200);await host('scale',{percent:100});await pause(400)}
+ }catch(e){await check(false,'appearance stopped early: '+e)}
  await host('exit',{text:'J13 page checks finished, '+failed+' failed',code:failed?1:0})
 })()

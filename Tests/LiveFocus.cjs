@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const html=fs.readFileSync(__dirname+'/../Source/Alloy.html','utf8');
 const source=html.slice(html.indexOf('function installLiveFocus9'),html.indexOf('let liveInfo10'));
 const callbacks={},jobs=new Map();let id=0,requests=0,laptop=false,modal=false,focused=true;
-const win={addEventListener:(n,f)=>callbacks[n]=f,setTimeout:(f,d)=>{jobs.set(++id,{f,d});return id},clearTimeout:k=>jobs.delete(k)};
+const win={addEventListener:(n,f)=>callbacks[n]=f,hand13:{busy:false},setTimeout:(f,d)=>{jobs.set(++id,{f,d});return id},clearTimeout:k=>jobs.delete(k)};
 const doc={activeElement:null,hidden:false,hasFocus:()=>focused,querySelector:()=>modal};
 const run=()=>{for(const {f} of [...jobs.values()])f();jobs.clear()};
 const fire=(n,e={})=>callbacks[n]({target:doc.activeElement,pointerId:1,button:0,...e});
@@ -23,4 +23,9 @@ fire('compositionstart');click();fire('compositionend');assert.equal(requests,4)
 fire('keydown',{key:'a'});click();assert.equal(requests,4);fire('keyup',{key:'a'});
 fire('pointerdown');fire('pointercancel');run();assert.equal(requests,4);
 click();assert.equal(requests,5);
+// macOS swallows the mouse-up of a menu. Focus still goes back, with or without a choice, and never while a menu is open.
+doc.activeElement={tagName:'SELECT',blur(){doc.activeElement=null}};fire('pointerdown');fire('change');run();assert.equal(requests,6);
+doc.activeElement={tagName:'SELECT',blur(){doc.activeElement=null}};fire('pointerdown');fire('menuclosed13');run();assert.equal(requests,7);
+fire('pointerdown');fire('pointermove',{buttons:0});fire('pointerup',{pointerId:9});run();assert.equal(requests,8);
+win.hand13.busy=true;click();assert.equal(requests,8);win.hand13.busy=false;click();assert.equal(requests,9);
 console.log('Focus handoff gesture and editing checks passed');

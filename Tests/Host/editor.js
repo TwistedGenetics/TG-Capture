@@ -18,6 +18,18 @@
  const dialog=async text=>{const d=q('dialog.modal8[open]');await check(visible(d),'a dialog is open');const b=[...d.querySelectorAll('button')].find(b=>b.textContent===text);await check(visible(b),'dialog button '+text);b.click();await pause(100)};
  const names=()=>state().rows.map(CHORD13.chordName).join(' ');
 
+ // Velocity layers, typed the way a person does it: double-click the number, type, Enter.
+ const number=async(i,v,key='Enter')=>{i.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true}));await check(!i.readOnly&&document.activeElement===i,'a double-click opens the number');i.value=v;if(key)i.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true}));await pause(60)};
+ const layerBox=()=>all('.vel13').find(visible),layerMenu=()=>layerBox().querySelector('select'),dials=()=>[...layerBox().querySelectorAll('input')],shownLayers=()=>dials().map(x=>x.value).join();
+ const layers=async(...want)=>{layerMenu().value=want.length;layerMenu().onchange();await pause(60);for(const [i,v] of want.entries())if(+dials()[i].value!==v)await number(dials()[i],v);await check(shownLayers()===want.join(),'velocity layers '+want+': '+shownLayers())};
+ const set=async(id,v)=>{const e=$(id);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));await pause(30)};
+ // Real mouse and keyboard, through the window system.
+ const input=async(text,wait=120)=>{await host('input',{do:text});await pause(wait)};
+ const point=(e,dx=.5,dy=.5)=>{const r=e.getBoundingClientRect();return Math.round(r.left+r.width*dx)+' '+Math.round(r.top+r.height*dy)};
+ const mouse=async(e,wait)=>{await check(visible(e),'a visible target');await input('mousemove '+point(e)+' sleep .03 mousedown 1 sleep .03 mouseup 1',wait)};
+ // One click on a menu, then the keyboard. If the first click did not open it, the value stays.
+ const choose=async(e,steps=1)=>{const was=e.selectedIndex;await mouse(e,250);await input('key '+Array(Math.abs(steps)).fill(steps>0?'Down':'Up').join(' ')+' Return',250);return e.isConnected?e.selectedIndex-was:NaN};
+
  // Nothing may overlap, leave the window, be cut short or be too small to read, and nothing may need scrolling.
  async function layout(where){
   await settled();
@@ -89,7 +101,7 @@
   await type(field('Key mapping'),1);await settled();await check(plan().ok&&!state().rows.some(r=>Object.keys(r.keys).length),'leaving custom clears hand-picked keys');
   await click(q('.c13cards button:nth-child(2)'));await type(all('#c13view .c13row select').at(-1),49);await settled();await check(!plan().ok&&message().includes('black key'),'a black key is refused on white-key mapping');await click('Reset keys');await settled();await check(plan().ok,'reset keys');
   await type(field('Key mapping'),5);await settled();await check(plan().keys.length===3&&plan().keys[0].low===36,'root range');await layout('root range');await type(field('Key mapping'),6);await settled();await check(plan().keys.length===1&&plan().keys[0].high===60,'across keys');await layout('across keys');
-  await type(field('Key mapping'),0);await type(field('Velocities'),'80,32');await settled();await check(!plan().ok&&/velocit/.test(message()),'bad velocities are explained');await type(field('Velocities'),'100');await settled();await check(plan().takes===12,'one velocity');await type(field('Velocities'),'32,80,127');
+  await type(field('Key mapping'),0);await settled();await check(plan().takes===36,'three layers');await layers(100);await settled();await check(plan().takes===12&&state().set.levels==='100','one velocity');await layers(32,80,127);await settled();await check(plan().takes===36,'back to three');
   await type(field('Record up st'),12);await type(field('Play at pitch'),true);await settled();await check(plan().keys[0].notes[0]===74&&state().set.comp,'record an octave up');await type(field('Record up st'),0);await settled();await check(!state().set.comp&&plan().keys[0].notes[0]===62,'and back');
   await log('  octaves and keys');
 
@@ -178,7 +190,7 @@
 
   // ---- source and preview
   await click('▶ Chord');await check(state().view==='source'&&message().includes('Choose where'),'no port yet: goes to Source');await layout('source');await host('shot',{name:'10-source-ion'});
-  $('aPort').value='synth';$('aPort').dispatchEvent(new Event('change',{bubbles:true}));await view('rows');await info({clear:true});
+  await set('aPort','synth');await view('rows');await info({clear:true});
   await click('▶ Chord');await until(async()=>(await info()).sounding===5,'preview plays the chord');await click('Stop');await until(async()=>{const x=await info();return !x.sounding&&!x.phase},'stop');
   await info({clear:true});await type(all('#chord13 .c13row select').at(-1),.5);await type(q('#chord13 .c13row input[max="250"]'),240);await click('▶ Sequence');await until(()=>S.chordRun?.mode==='preview'&&S.chordRun.key>=2,'sequence moves on');await check(q('#c13keys .hit'),'the playing key is lit');
   await until(async()=>!(await info()).phase,'sequence ends',12000);const played=(await info()).notes;await check(played.length===51&&played.slice(0,5).join()==='62,65,69,72,76'&&played.slice(17,22).join()==='74,77,81,84,88'&&(await info()).zones===0,'whole sequence, all three passes');
@@ -207,13 +219,7 @@
   await host('silent',{on:true});await click('Sample all');await dialog('Sample and replace');await until(()=>S.chordRun?.mode==='paused','silence pauses');await settled();await check(message().startsWith('Silence'),'says it is silent');await click('Skip');await until(()=>S.chordRun?.mode==='paused'&&S.chordRun.take===1,'skip');await click('Cancel');await host('silent',{on:false});await until(async()=>!(await info()).phase,'stopped');
   await check((await info()).zones===12,'still the old bank');await click('Notes','#c13mode');await dialog('Cancel');await check(state().mode==='chords'&&(await info()).zones===12,'Notes would clear it, so it asks');
   await log('  replacing a bank');
-  // ---- Ableton: the same steps as LiveLink.h, with the Remote Script's answers supplied here
-  await view('source');const live=x=>window.__JUCE__.backend.emitByBackend('live10',JSON.stringify({one:true,rev:5,owned:false,direct:false,port:'virtual',audio:['Choose return','Pad','Keys'],midi:['Choose instrument','Pad','Keys'],taps:['Track output'],a:0,m:0,t:0,autoMonitor:true,message:'Choose a uniquely named source',...x}));
-  live();await pause(200);const route=[...q('#c13view .route11').querySelectorAll('select')];await check(route.length===4,'Live controls are here');route[0].value='1';route[0].onchange();await layout('Ableton source');await check(!visible($('aPort')),'hardware controls step aside');
-  route[1].value='2';route[1].onchange();await check(route[1].disabled&&q('#c13view .routeStatus11').textContent.startsWith('Connecting'),'asks Live for the route');await host('live',{rev:6});live({rev:6,owned:true,direct:true,a:2,m:2,message:'Audio \u2022 Keys / TG Capture J12'});await pause(200);await check($('aPort').value==='@live11','Live instrument selected');await layout('Ableton connected');await host('shot',{name:'16-ableton-source-ion'});
-  await info({clear:true});await view('rows');await click('▶ Chord');await until(async()=>(await info()).sounding===4,'preview through Live');await check((await info()).port==='virtual','on the Live port');await click('Stop');await until(async()=>!(await info()).phase,'stopped');
-  await info({clear:true});await click('Sample all');await dialog('Sample and replace');await until(()=>S.chordRun?.take>=1,'recording from Live');await host('live',{rev:7});await until(async()=>!(await info()).phase,'Live route lost');await settled();await check((await info()).zones===12&&message().includes('Live route lost')&&!(await info()).sounding,'losing the Live route keeps the old bank');
-  route[0].value='0';await view('source');const back=q('#c13view .route11 select');back.value='0';back.onchange();$('aPort').value='synth';await view('keys');await log('  Ableton route');await settled();await host('save',{name:'a'});await host('reopen',{checks});
+  await settled();await host('save',{name:'a'});await host('reopen',{checks});
  },async()=>{
   // ---- the editor was closed and opened again
   await until(()=>q('#bootStatus').textContent==='Engine ready'&&S.stateLoads===0,'engine');await settled();
@@ -243,10 +249,171 @@
   // ---- everything else still works as before
   await click('Notes','#c13mode');await dialog('Discard & continue');await until(async()=>(await info()).zones===0,'discard still discards');await settled();
   await check(state().mode==='notes'&&visible(q('#aLow'))&&visible(q('#wave'))&&!visible(q('#chord13')),'back to Notes');
-  $('aPort').value='synth';$('aLow').value=48;$('aHigh').value=49;$('aStep').value=1;$('aHold').value=.2;$('aTail').value=.1;$('aGap').value=0;$('aLevels').value='100';await info({clear:true});[...$('aActions').children][0].click();await until(async()=>(await info()).zones===2,'the Notes sampler still samples');
+  for(const [k,v] of [['aPort','synth'],['aLow',48],['aHigh',49],['aStep',1],['aHold',.2],['aTail',.1],['aGap',0]])await set(k,v);await layers(100);await info({clear:true});[...$('aActions').children][0].click();await until(async()=>(await info()).zones===2,'the Notes sampler still samples');
   await check((await info()).notes.join()==='48,49','two notes');await until(()=>activeTab==='map','Multisample');await settled();
   for(const t of ['playback','env','filter','slice','map','mod','fx','edit']){showTab(t);await pause(250);await check(!window.editorErrors.length&&q('#studio').dataset.chords==='no'&&visible(q('#wave')),'tab '+t)}
   await host('shot',{name:'30-multisample-ion'});await check(!window.editorErrors.length,'no page errors');
+  await log('  everything else');await host('reopen',{checks,fresh:true})
+ },async()=>{
+  // ---- velocity layers in Notes, with a real mouse and keyboard
+  await until(()=>q('#bootStatus').textContent==='Engine ready','engine');groupChoice.capture=3;showTab('capture');await settled();
+  const estimate=()=>$('aEstimate').textContent,setup=async()=>(await info()).setup,nudges=async n=>{for(let i=0;i<n;i++){await host('nudge');await pause(60)}},twice=async(e,wait=150)=>input('mousemove '+point(e)+' click --repeat 2 --delay 60 1',wait);
+  await until(()=>shownLayers()==='32,80,127'&&estimate().startsWith('15 takes'),'three layers to begin with: '+estimate());
+  await check(await choose(layerMenu(),-1)===-1&&shownLayers()==='64,127'&&estimate().startsWith('10 takes'),'one click opens the layers menu: '+shownLayers()+' '+estimate());
+  await check(await choose(layerMenu(),-1)===-1&&shownLayers()==='100'&&estimate().startsWith('5 takes'),'and again for one layer');
+  await until(async()=>(await setup())?.layers.count===1,'saved');await choose(layerMenu(),2);await until(()=>shownLayers()==='32,80,127','three again');
+  await twice(dials()[1]);await until(()=>!dials()[1].readOnly&&document.activeElement===dials()[1],'a double-click opens the number');
+  const editing=dials()[1];await input('type 9');await nudges(4);await check(dials()[1]===editing&&editing.value==='9'&&document.activeElement===editing,'status updates leave the number alone');await input('type 0');
+  const trim=$('aTrim').checked;await mouse($('aTrim'));await check($('aTrim').checked===!trim&&shownLayers()==='32,90,127','the next control works with its first click, and the value is kept: '+shownLayers());await mouse($('aTrim'));
+  await twice(dials()[0]);await input('key ctrl+a');await input('type 40');await check(await choose($('aNorm'))===1&&shownLayers()==='40,90,127','a menu opens on the first click after typing: '+shownLayers());await choose($('aNorm'),-1);
+  await twice(dials()[0]);await input('key ctrl+a');await input('type 126');await input('key Return');await until(()=>shownLayers()==='89,90,127','a layer stops below the next: '+shownLayers());
+  await twice(dials()[0]);await input('key ctrl+a');await input('type 5');await input('key Escape');await until(()=>shownLayers()==='89,90,127','Escape cancels');
+  await twice(layerBox().querySelector('.polar-knob'));await until(()=>!dials()[0].readOnly&&dials()[0].value==='89','a double-click on the dial opens the number too, and never resets it');await input('key ctrl+a');await input('type 30');await input('key Return');
+  {const knob=layerBox().querySelectorAll('.polar-knob')[1],node=dials()[1];await input('mousemove '+point(knob)+' mousedown 1');const seen=[];for(let i=1;i<=8;i++){await input('mousemove_relative -- 0 2',30);await host('nudge');await pause(40);seen.push(+dials()[1].value)}
+   await check(dials()[1]===node&&seen.at(-1)<seen[0]&&seen.every((v,i)=>!i||v<=seen[i-1]),'dragging is smooth during status updates: '+seen);await input('mouseup 1');await until(async()=>(await setup()).layers[3][1]===+node.value,'and is saved when released')}
+  await layers(30,85,120);await layers(55,110);await layers(77);for(const [n,want] of [[3,'30,85,120'],[1,'77'],[2,'55,110'],[3,'30,85,120']]){layerMenu().value=n;layerMenu().onchange();await check(shownLayers()===want,n+' layers come back as they were: '+shownLayers())}
+  for(const t of ['env','mod','capture']){await mouse(q('.sam-tab[data-tab='+t+']'));await settled()}await check(activeTab==='capture'&&shownLayers()==='30,85,120','page changes keep them');
+  for(const [k,v] of [['aLow',48],['aHigh',50],['aStep',2],['aHold',.2],['aTail',.1],['aGap',0],['aPort','synth'],['aTitle','Layers']])await set(k,v);
+  const record=async(want,name)=>{await layers(...want);await info({clear:true});await click(button('Start sampling','#aActions'));await until(async()=>(await info()).zones===want.length*2,name,30000);await check((await info()).levels.join()===[...want,...want].join(),name+': '+(await info()).levels)};
+  const toNotes=async()=>{await until(()=>activeTab==='map','Multisample');q('.sam-tab[data-tab=capture]').click();await pause(80);await dialog('Discard & continue');await until(async()=>!(await info()).zones,'empty');groupChoice.capture=3;showSubgroups('capture');await settled()};
+  await record([77],'one layer');await toNotes();await until(()=>shownLayers()==='77','still there after a run');await record([55,110],'two layers');await toNotes();await record([30,85,120],'three layers');await toNotes();
+  await host('shot',{name:'31-notes-velocity-ion'});await log('  velocity layers in Notes');
+
+  // ---- velocity layers in Chords: separate values, the same controls
+  await mouse(q('#c13mode [data-mode=chords]'),300);await view('keys');await settled();await until(()=>shownLayers()==='32,80,127'&&plan().takes===36,'chords have their own layers');
+  await choose(layerMenu(),-1);await settled();await until(()=>shownLayers()==='64,127'&&plan().takes===24,'two layers, one click, new estimate: '+plan().takes);
+  await twice(dials()[0]);await input('key ctrl+a');await input('type 50');const gapField=field('Gap s');await mouse(gapField);await check(state().set.levels==='50,127'&&document.activeElement===field('Gap s'),'the value is kept and the next field has the keyboard');
+  await twice(dials()[0]);await input('key ctrl+a');await input('type 5');await nudges(3);await input('type 5');await choose(field('Passes'));await settled();await check(state().set.levels==='55,127'&&state().set.passes===4&&plan().keys.length===16,'a menu works with its first click after typing: '+state().set.levels+' '+state().set.passes);
+  {const knob=layerBox().querySelector('.polar-knob'),node=dials()[0],undos=JSON.stringify(state());await input('mousemove '+point(knob)+' mousedown 1');for(let i=0;i<6;i++){await input('mousemove_relative -- 0 -2',30);await host('nudge');await pause(30)}await check(dials()[0]===node&&+node.value>55,'dial drag: '+[dials()[0]===node,node.value,dials()[0].value,node.dialDragging,node.isConnected]);await input('mouseup 1');await settled();await check(state().set.levels.startsWith(node.value+','),'saved');await click('Undo');await settled();await check(JSON.stringify(state())===undos&&dials()[0].value==='55','one undo for the whole drag: '+shownLayers())}
+  await layout('chord velocity');await layers(90);await settled();await check(plan().takes===16,'one layer');await layers(55,127);await click(q('#c13mode [data-mode=notes]'));await settled();await until(()=>shownLayers()==='30,85,120','Notes keeps its own');await click(q('#c13mode [data-mode=chords]'));await settled();await until(()=>shownLayers()==='55,127','and so do chords');
+  await input('mousemove 5 5',700);await host('shot',{name:'32-chord-velocity-ion'});await log('  velocity layers in Chords');
+
+  // ---- every click counts
+  await view('rows');await settled();const root=i=>cell(i,1);
+  for(let i=0;i<4;i++){const was=state().rows[i].root;await check(await choose(root(i))===1&&state().rows[i].root===(was+1),'root menu '+i+' opens on the first click')}
+  for(let k=0;k<3;k++)for(const [i,col] of [[0,2],[1,2],[2,3],[3,3],[0,1]]){const e=cell(i,col),was=e.selectedIndex;await mouse(e,70);await input('key Down Return',30);await until(()=>cell(i,col).selectedIndex===was+1,'rapid menus, round '+k+' '+i+','+col,1500)}
+  await twice(cell(0,6),60);await input('key ctrl+a',30);await input('type 2.5',30);await check(await choose(root(1),-1)===-1&&state().rows[0].hold===2.5,'typing, then straight to another menu');
+  {const n=state().rows.length;await click('Duplicate');const e=button('Duplicate');await input('mousemove '+point(e)+' click --repeat 6 --delay 70 1',300);await check(state().rows.length===n+7,'seven clicks, seven chords: '+state().rows.length);for(let i=0;i<7;i++)await click('Undo');await settled()}
+  {const e=root(0),was=e.selectedIndex;await mouse(e,300);await check(hand13.menu===e,'the menu is known to be open');await nudges(5);await info();await check(root(0)===e&&hand13.menu===e,'status updates do not touch an open menu');await input('key Down Return',250);await check(root(0).selectedIndex===was+1,'and it still works')}
+  {const e=button('▶ Chord');await input('mousemove '+point(e)+' mousedown 1');for(const f of [()=>host('nudge'),()=>state().rows.length])await f();await pause(200);await check(button('▶ Chord')===e,'a pressed button is not replaced');await input('mousemove 5 5 mouseup 1');await check(!hand13.busy,'dragging off a button lets go')}
+  while(!button('Undo').disabled)await click('Undo');await log('  clicks and menus');
+
+  // ---- a lost mouse-up, a cancelled pointer, another window
+  const down=(e,t='pointerdown',x={})=>e.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:7,button:0,buttons:1,clientX:9,clientY:9,...x})),b7=()=>button('Duplicate');
+  for(const [name,end] of [['cancelled pointer',()=>down(b7(),'pointercancel')],['missed mouse-up',()=>down(document.body,'pointermove',{buttons:0,clientX:50})],['window switch',()=>dispatchEvent(new Event('blur'))],['next click',()=>{down(b7());down(b7(),'pointerup')}]]){down(b7());await check(hand13.busy,'pressed');end();await check(!hand13.busy,'recovers from '+name)}
+  {const e=root(0);down(e);await check(hand13.menu===e,'menu');await pause(300);down(document.body,'pointermove',{buttons:0});await check(hand13.menu===e,'a repeated position is not a movement');down(document.body,'pointermove',{buttons:0,clientX:80});await check(!hand13.busy,'recovers from a menu that closed by itself')}
+  {let asked=0;const send0=window.__JUCE__.backend.emitEvent;window.__JUCE__.backend.emitEvent=function(k,a){if(a?.[0]==='liveFocus9')asked++;return send0.call(this,k,a)};
+   const wantsFocus=async(f,n,text)=>{await pause(300);asked=0;await f();await pause(800);await check(!!asked===n,text+': '+asked)};
+   if(laptopEnabled){$('laptopKeys').click();await pause(100)}await wantsFocus(()=>choose(root(0)),true,'Live gets its keyboard back after a menu');await wantsFocus(async()=>{await mouse(root(0),300);await input('key Escape');await input('mousemove 300 5')},true,'also when nothing was chosen');
+   await wantsFocus(()=>mouse(root(0),300),false,'not while a menu is open');await input('key Escape');await input('mousemove 310 5');await wantsFocus(()=>twice(cell(0,6)),false,'not while a number is being typed');await input('key Escape');
+   window.__JUCE__.backend.emitEvent=send0;$('laptopKeys').click();await pause(200)}
+  await check(laptopEnabled,'laptop keys on');while(!button('Undo').disabled)await click('Undo');await log('  recovery and keyboard focus');
+
+  // ---- every menu on every page, in both skins and three sizes, opens on the first click and survives status updates
+  let menus=0;const sweep=async where=>{for(const e of all('select').filter(e=>visible(e)&&!e.disabled)){const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(hit!==e||e.options.length<2)continue;const v=e.value;
+    await mouse(e,110);await until(()=>hand13.menu===e,where+': '+(e.id||e.dataset.k)+' opens on the first click, found '+(document.elementFromPoint(...point(e).split(' '))?.id)+' busy '+hand13.busy,1500);await pause(80);await host('nudge');await pause(60);await check(e.isConnected&&hand13.menu===e,where+': '+(e.id||e.dataset.k)+' stays open');await input('key Escape',40);await input('mousemove '+(3+menus%2)+' 3',40);await until(()=>!hand13.busy&&e.value===v,where+': '+(e.id||e.dataset.k)+' closes',1500);menus++}};
+  for(const skin of ['ion','alloy'])for(const percent of [100,75,150]){
+   const s=$('skinSelect');s.value=skin;s.onchange();await until(()=>S.skin===skin,'skin '+skin);await host('scale',{percent});await until(()=>Math.abs(innerWidth-12.2*percent)<3,'window '+percent);
+   for(const t of percent===100?['playback','env','filter','slice','map','mod','fx','edit']:['playback','filter','mod'])if(!locked8(t,S)){showTab(t);await pause(200);await sweep(skin+' '+percent+' '+t)}
+   showTab('capture');for(const v of ['rows','library','make','keys','source']){await view(v);await settled();if(percent===100||v==='rows'||v==='keys')await sweep(skin+' '+percent+' '+v)}await view('rows');
+   await click(q('#c13mode [data-mode=notes]'));await settled();await sweep(skin+' '+percent+' notes');await layers(40,80,120);await check([...layerBox().querySelectorAll('.polar-knob')].every(k=>k.getBoundingClientRect().width>20),'dials');if(skin==='alloy'&&percent===100)await host('shot',{name:'33-notes-velocity-alloy'});
+   await click(q('#c13mode [data-mode=chords]'));await settled()}
+  await host('scale',{percent:100});$('skinSelect').value='ion';$('skinSelect').onchange();await until(()=>S.skin==='ion','ion');await until(()=>Math.abs(innerWidth-1220)<3,'window 100');await log('  '+menus+' menus in both skins and three sizes');
+
+  // ---- shared controls come back after everything that disables them
+  const sharedOnes=()=>all('#auto8 input,#auto8 select,#auto8 button'),off=()=>sharedOnes().filter(x=>x.disabled&&!x.closest('.route11')).map(x=>x.id||x.dataset.k||x.textContent).join(),free=async text=>{
+   await until(async()=>!(await info()).phase&&!S.autoBusy,text);await settled();await check(!off(),text+' leaves nothing disabled: '+off())};
+  const flip=async text=>{for(let i=0;i<2;i++){const e=$('aLoop'),lamp=e.parentElement.querySelector('b'),was=e.checked,shine=getComputedStyle(lamp).backgroundColor;await mouse(lamp);await check(e.checked===!was,text+': Auto loop changes with one click');
+    await check(getComputedStyle(lamp,':before').content.includes(e.checked?'ON':'OFF')&&getComputedStyle(lamp).backgroundColor!==shine,text+': and shows it: '+getComputedStyle(lamp,':before').content);await until(async()=>(await setup()).loop===e.checked,text+': saved')}
+   const t=$('aTrim'),was=t.checked;await mouse(t);await check(t.checked===!was,text+': Trim');await mouse(t);await check(await choose($('aNorm'))===1,text+': Normalise');await choose($('aNorm'),-1)};
+  await set('aPort','synth');await view('rows');for(let i=0;i<4;i++){await type(cell(i,6),.3);await type(cell(i,7),.1)}await view('keys');await layers(100);await type(field('Passes'),1);await type(field('Gap s'),.1);await view('source');await settled();await flip('before');
+  await click('▶ Sequence');await until(()=>S.chordRun?.mode==='preview','preview');await settled();await check($('aLoop').disabled&&$('aPort').disabled&&$('aNorm').disabled,'locked while chords play');const lamp=$('aLoop').checked;await mouse($('aLoop').parentElement.querySelector('b'));await check($('aLoop').checked===lamp,'and a click does nothing');
+  await click('Stop');await free('a stopped preview');await flip('after a preview');await layout('source after a preview');
+  await click('▶ Chord');await free('a finished preview');
+  await click('Sample all');await until(()=>S.chordRun?.take>=1,'recording');await view('source').catch(()=>{});await click('Cancel');await free('a cancelled run');await flip('after a cancelled run');
+  await click('Sample all');await until(()=>S.chordRun?.take>=1,'recording');await host('unplug');await until(()=>S.chordRun?.mode==='paused','unplugged');await settled();await check($('aLoop').disabled,'still locked while paused');await click('Cancel');await free('a lost MIDI output');await host('plug');await flip('after a lost MIDI output');
+  await host('silent',{on:true});await click('Sample all');await until(()=>S.chordRun?.mode==='paused','silence');await click('Cancel');await host('silent',{on:false});await free('a failed take');
+  await host('unplug');await click('▶ Chord');await settled();await free('a preview that cannot start');await host('plug');
+  await click(q('#c13mode [data-mode=notes]'));await settled();await check(!off(),'nothing disabled in Notes: '+off());await flip('in Notes');
+  await click($('aTest'));await free('a test note');await click(button('Start sampling','#aActions'));await until(async()=>(await info()).phase,'notes run');await click(button('Cancel','#aActions'));await free('a cancelled Notes run');
+  // Auto loop on: kept across pages, a new editor and a project, and given to every zone.
+  if(!$('aLoop').checked)await mouse($('aLoop').parentElement.querySelector('b'));await input('mousemove 5 5',700);await host('shot',{name:'36-auto-loop-ion'});for(const t of ['env','fx','capture']){await mouse(q('.sam-tab[data-tab='+t+']'));await settled()}await check($('aLoop').checked,'kept across pages');
+  for(const [k,v] of [['aLow',48],['aHigh',50],['aStep',2]])await set(k,v);await layers(30,85,120);await click(button('Start sampling','#aActions'));await until(async()=>(await info()).zones===6,'looped notes',30000);await until(()=>S.zones.length===6,'zones');await check(S.zones.every(z=>z.localLoop===1&&z.braceA===.35&&z.braceB>.35),'every note and layer loops');await toNotes();
+  await click(q('#c13mode [data-mode=chords]'));await view('keys');await layers(40,110);await settled();await click('Sample all');await until(async()=>(await info()).zones===8,'looped chords',60000);await until(()=>S.zones.length===8,'zones');await check(S.zones.every(z=>z.localLoop===1&&z.braceA===.35),'every chord and layer loops');await toNotes();
+  await check(!off()&&$('aLoop').checked,'free after finished runs: '+off());await view('source');await settled();await flip('after finished runs');await click(q('#c13mode [data-mode=chords]'));await settled();while(!button('Undo').disabled)await click('Undo');await log('  shared controls and Auto loop');
+
+  // ---- page changes with late status updates
+  let latest='';window.__JUCE__.backend.addEventListener('snapshot',x=>{latest=x});const late=x=>window.__JUCE__.backend.emitByBackend('snapshot',JSON.stringify(x));
+  await click(q('#c13mode [data-mode=notes]'));await settled();await layers(100);for(const [k,v] of [['aLow',48],['aHigh',48]])await set(k,v);
+  for(let i=0;i<6;i++){
+   await click(button('Start sampling','#aActions'));await until(()=>activeTab==='map','Multisample '+i,30000);await until(async()=>(await info()).zones===1,'one zone');await settled();
+   let old=latest;q('.sam-tab[data-tab=capture]').click();await pause(60);[...q('dialog.modal8[open]').querySelectorAll('button')].find(b=>b.textContent.startsWith('Keep it')).click();late(old);late(old);await pause(30*i);late(old);await settled();await check(activeTab==='capture'&&visible(q('#chord13'))&&S.zones.length===1,'a late update does not leave Capture, round '+i);
+   await until(async()=>(await info()).capture,'the plug-in agrees');old=latest;await click('Notes','#c13mode');[...q('dialog.modal8[open]').querySelectorAll('button')].find(b=>b.textContent.startsWith('Discard')).click();late(old);late(old);await pause(20*i);late(old);await settled();
+   await check(activeTab==='capture'&&state().mode==='notes'&&visible($('aLow'))&&visible(q('#wave'))&&!visible(q('#chord13'))&&!S.zones.length,'Notes opens the Notes sampler, round '+i);await until(async()=>!(await info()).zones,'discarded')
+  }
+  for(let i=0;i<40;i++){showTab(['playback','capture','mod','capture','fx'][i%5]);await pause(i%7*9)}showTab('capture');await settled();await check(activeTab==='capture'&&(await info()).capture&&visible($('aLow')),'rapid page changes end where the user is');
+  await log('  page changes with late updates');await host('save',{name:'v'});await host('reopen',{checks});
+ },async()=>{
+  // ---- closing the editor right after an edit, and project recall
+  await until(()=>q('#bootStatus').textContent==='Engine ready','engine');await settled();groupChoice.capture=3;showSubgroups('capture');await settled();
+  await until(()=>shownLayers()==='100'&&$('aLoop').checked&&$('aLow').value==='48'&&$('aTitle').value==='Layers'&&$('aPort').value==='synth','the Notes sampler reopens as it was: '+shownLayers()+' '+$('aTitle').value+' '+$('aPort').value);
+  await layers(20,60,100);await set('aHold',3.5);await click('Chords','#c13mode');await view('keys');await layers(11,22,33);await host('save',{name:'w'});await layers(99);$('aLoop').click();await pause(80);await check(!$('aLoop').checked,'switched off');await host('load',{name:'w'});await until(()=>S.stateLoads===1,'recall');await settled();await view('keys');await until(()=>shownLayers()==='11,22,33','chord layers come back: '+shownLayers());
+  await click('Notes','#c13mode');await settled();await until(()=>shownLayers()==='20,60,100'&&$('aHold').value==='3.5'&&$('aLoop').checked,'Notes layers and Auto loop come back');layerMenu().value=2;layerMenu().onchange();await until(()=>shownLayers()==='55,110','with the values of the other counts');layerMenu().value=3;layerMenu().onchange();
+  await host('unplug');await click($('aRefresh'));await until(()=>$('aPort').options[0].text.includes('synth'),'the missing port is named');await check($('aPort').value===''&&/not connected/.test($('aPort').options[0].text),'and is not selected');await host('plug');await click($('aRefresh'));await until(()=>$('aPort').value==='synth','it returns by itself');
+  await host('loadOld');await until(()=>S.stateLoads===2,'older project');await settled();await until(()=>shownLayers()==='20,60,100','an older project keeps the sampler setup');await log('  editor closed and project recalled');await host('reopen',{checks,fresh:true})
+ },async()=>{
+  // ---- Ableton Live: the real Remote Script and socket, with a pretend Set
+  await until(()=>q('#bootStatus').textContent==='Engine ready','engine');groupChoice.capture=3;showTab('capture');await settled();
+  const line=()=>[...all('.routeStatus11')].find(visible)?.textContent||'',lives=async()=>(await info()).live,live=x=>host('live',{do:x}),row=()=>[...all('.route11')].find(visible),sel=n=>row().querySelectorAll('select')[n],pick=async(n,text)=>{const e=sel(n),o=[...e.options].find(o=>o.text.startsWith(text));await check(o&&!e.disabled,'can choose '+text+': '+[...e.options].map(o=>o.text));e.value=o.value;e.onchange();await pause(40)};
+  const routed=async name=>{const t=(await lives())?.tracks?.[name];return !!t&&t[0]==='TG Capture J12'&&t[1]==='1-TG Capture'},on=name=>until(async()=>line()==='Connected \u2022 '+name&&await routed(name),'connected to '+name+' ('+line()+')'),free=name=>until(async()=>{const t=(await lives()).tracks[name];return t.join()==='All Ins,Main,1'},'Live has its own routing back on '+name);
+  const quiet=async text=>{const x=await info();await check(!x.sounding,text+': no stuck notes')},tone=async()=>{await info({clear:true});await click($('aTest'));await until(async()=>(await info()).notes.length===1,'a test note plays');await until(async()=>!(await info()).phase,'and ends');await check((await info()).port==='virtual','through Live')};
+  await host('liveStart');await until(()=>sel(0).value==='1','Live is offered first');await check(line()==='Choose an instrument','nothing is chosen: '+line());
+  await pick(1,'Keys');await check(line().startsWith('Connecting to Keys'),'says it is connecting');await on('Keys');await check($('aPort').value==='@live11'&&$('aTitle').value==='Keys'&&(await info()).input===0&&(await lives()).tracks.Keys[2]===0,'ready to play');await host('shot',{name:'34-live-connected-ion'});await tone();
+  // leaving and returning
+  for(let i=0;i<4;i++){const t=['playback','mod','fx','env'][i];showTab(t);await pause([400,900,150,30][i]);if(i<2){await free('Keys');await check($('aPort').value!=='@live11','not shown as connected')}showTab('capture');await on('Keys');await check(sel(1).selectedOptions[0].text==='Keys','still selected')}
+  await tone();await quiet('after page changes');await info({clear:true});showTab('playback');await free('Keys');await check(/all notes off/i.test((await info()).other),'notes are switched off before the track is given back: '+(await info()).other);showTab('capture');await on('Keys');
+  // a page change while a note is still playing, at every moment of it, reaches the plug-in as soon as the note is over
+  for(const wait of [0,20,60,150,300,460,500,520,540,560,600]){$('aTest').click();await pause(wait);showTab('fx');await until(async()=>!(await info()).phase&&!(await info()).capture,'the plug-in follows after '+wait+' ms');await check(activeTab==='fx','still there');await free('Keys');showTab('capture');await on('Keys')}
+  // a test note at once, while the route is still being made
+  showTab('mod');await free('Keys');showTab('capture');await tone();await on('Keys');
+  // a run gives the route back, the next one makes it again
+  for(const [k,v] of [['aLow',48],['aHigh',48],['aHold',.2],['aTail',.1],['aGap',0]])await set(k,v);await layers(100);
+  await click(button('Start sampling','#aActions'));await until(async()=>(await info()).zones===1,'sampled from Live',30000);await free('Keys');await settled();
+  q('.sam-tab[data-tab=capture]').click();await pause(80);await dialog('Keep it & capture chords');await on2('Keys');
+  async function on2(name){await until(async()=>q('#c13route')?.textContent==='Connected \u2022 '+name&&await routed(name),'chords connected to '+name+' ('+q('#c13route')?.textContent+')')}
+  await layout('chords through Live');for(let i=0;i<4;i++){await type(cell(i,6),.3);await type(cell(i,7),.1)}await view('keys');await type(field('Passes'),1);await layers(100);await type(field('Gap s'),.1);await settled();
+  await info({clear:true});await click('▶ Chord');await until(async()=>(await info()).sounding===5,'a chord through Live');await click('Stop');await until(async()=>!(await info()).phase,'stopped');await quiet('stopped');await on2('Keys');
+  await click('Sample all');await dialog('Sample and replace');await until(()=>S.chordRun?.take>=2,'recording');await click('Cancel');await until(async()=>!(await info()).phase,'cancelled');await free('Keys');await until(()=>q('#c13route').textContent.startsWith('Ready \u2022 Keys'),'says it will reconnect: '+q('#c13route').textContent);await quiet('cancelled');await check((await info()).zones===1,'the old bank stays');await host('shot',{name:'35-live-ready-ion'});
+  await info({clear:true});await click('▶ Chord');await until(async()=>(await info()).sounding===5,'the next preview reconnects by itself');await click('Stop');await until(async()=>!(await info()).phase,'stopped');
+  await click('Sample all');await dialog('Sample and replace');await until(async()=>(await info()).zones===4,'and so does sampling',40000);await until(()=>activeTab==='map','Multisample');await free('Keys');await settled();
+  q('.sam-tab[data-tab=capture]').click();await pause(80);await dialog('Discard & continue');groupChoice.capture=3;showSubgroups('capture');await click('Notes','#c13mode');await on('Keys');await log('  Live: leaving, returning, previews and runs');
+
+  // Live is busy for longer than the script waits
+  await live({op:'freeze',seconds:5.5});await pause(6500);await on('Keys');await tone();
+  // the Set changes
+  await live({op:'add',name:'New'});await until(()=>[...sel(1).options].some(o=>o.text==='New'),'new tracks appear');await on('Keys');await check(sel(1).selectedOptions[0].text==='Keys','the choice is found by name');
+  await live({op:'rename',name:'Keys',to:'Pianos'});await until(()=>/^Not connected .* Keys is missing/.test(line()),'a missing track is reported: '+line());await check($('aPort').value===''&&sel(1).selectedOptions[0].text.includes('not available'),'and is not shown as connected');await info({clear:true});await click($('aTest'));await pause(500);await check(!(await info()).notes.length&&!(await info()).phase,'nothing is played into the void');
+  await live({op:'rename',name:'Pianos',to:'Keys'});await on('Keys');
+  await live({op:'output',name:'Keys',to:'Ext. Out'});await until(()=>/changed in Live/.test(line()),'a change by hand is respected: '+line());await pause(1200);await check(!(await routed('Keys')),'and not fought');await click(button('Apply',null)||[...row().querySelectorAll('button')].find(b=>b.textContent==='Apply'));await until(()=>/both track outputs on Main/.test(line()),'explains why it cannot: '+line());await live({op:'output',name:'Keys',to:'Main'});await pause(100);await click([...row().querySelectorAll('button')].find(b=>b.textContent==='Apply'));await on('Keys');
+  await live({op:'restart'});await until(()=>!line().startsWith('Connected'),'Live restarts');await on('Keys');await tone();
+  await live({op:'owner'});await until(async()=>!(await routed('Keys')),'another TG Capture takes the route');await on('Keys');
+  // Restore means: leave it alone
+  const press=t=>click([...row().querySelectorAll('button')].find(b=>b.textContent===t));await press('Restore');await free('Keys');showTab('mod');await pause(200);showTab('capture');await pause(1500);await check(!(await routed('Keys'))&&line().startsWith('Ready'),'Restore stays: '+line());await tone();await on('Keys');
+  await log('  Live: busy, renamed, restarted, changed and restored');
+
+  // hardware keeps working on its own
+  await pick(0,'External');await free('Keys');await set('aPort','synth');await info({clear:true});await click($('aTest'));await until(async()=>(await info()).notes.length===1,'hardware test note');await until(async()=>!(await info()).phase,'ended');await check((await info()).port==='synth'&&!(await info()).sounding,'on the hardware port');
+  showTab('mod');await pause(200);showTab('capture');await pause(1000);await check(!(await routed('Keys'))&&$('aPort').value==='synth','hardware stays selected and Live is left alone');
+  await layers(100);await click(button('Start sampling','#aActions'));await until(async()=>(await info()).zones===1,'hardware sampling');await until(()=>activeTab==='map','Multisample');await settled();q('.sam-tab[data-tab=capture]').click();await pause(80);await dialog('Discard & continue');groupChoice.capture=3;showSubgroups('capture');await settled();await check($('aPort').value==='synth','hardware is remembered');
+  await pick(0,'Ableton');await on('Keys');await pick(1,'Pad');await on('Pad');await free('Keys');await check($('aTitle').value==='Pad','the name follows: '+$('aTitle').value);await tone();await quiet('changed instrument');await log('  hardware and Live side by side');
+  await host('save',{name:'live'});await host('reopen',{checks})
+ },async()=>{
+  await until(()=>q('#bootStatus').textContent==='Engine ready','engine');groupChoice.capture=3;showSubgroups('capture');
+  const line=()=>[...all('.routeStatus11')].find(visible)?.textContent||'',tracks=async()=>(await info()).live.tracks,connected=name=>until(async()=>line()==='Connected \u2022 '+name&&(await tracks())[name][0]==='TG Capture J12','connected to '+name+' ('+line()+')');
+  await connected('Pad');await check($('aPort').value==='@live11','a reopened editor connects again');await info({clear:true});await click($('aTest'));await until(async()=>(await info()).notes.length===1,'and plays');await until(async()=>!(await info()).phase,'ended');
+  const s=[...all('.route11')].find(visible).querySelectorAll('select')[1];s.value=[...s.options].findIndex(o=>o.text==='Keys');s.onchange();await connected('Keys');await host('load',{name:'live'});await until(()=>S.stateLoads===1,'project');await connected('Pad');await check((await tracks()).Keys.join()==='All Ins,Main,1','project recall chooses its own instrument, and the other track is free');
+  await host('live',{do:{op:'quit'}});await until(()=>/disconnected|Waiting/.test(line()),'Live has gone: '+line());await check($('aPort').value==='','nothing pretends to be connected');await info({clear:true});await click($('aTest'));await pause(400);await check(!(await info()).phase&&!(await info()).notes.length,'and nothing plays');
+  await host('liveStart');await connected('Pad');await check(!window.editorErrors.length,'no page errors');await log('  Live: editor reopened, project recalled, Live restarted');
   await host('exit',{text:'Editor passed '+checks+' checks in the real plug-in window',code:0})
  }];
  try{await parts[window.testPart]()}catch(e){await fail(e.message+' '+(e.stack||'').slice(0,300))}

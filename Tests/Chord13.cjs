@@ -38,6 +38,11 @@ const find=q=>K.search(K.seeds,q).map(x=>x.name);eq(find({text:'m11'}),['Forgott
 // The request for the plug-in: exact notes, bass as a pitch, hand-picked keys in pass order, one chord for the range mappings.
 {const q=K.request({...mist,rows:[{...mist.rows[0],bass:7},...mist.rows.slice(1)]},{port:'p'});eq(q.port,'p');eq(q.chord.rows[0].notes,[55,62,65,69,72,76]);eq(q.chord.rows[0].bass,55);eq(q.levels,[32,80,127]);ok(!('overrides' in q.chord));eq(q.chord.passes,3)}
 {const c={...mist,rows:mist.rows.map((r,i)=>i===1?{...r,keys:{0:50,2:90}}:r),set:{...mist.set}};eq(K.request(c).chord.overrides,[-1,50,-1,-1,-1,-1,-1,-1,-1,90,-1,-1]);c.set.mapping=4;ok(K.request(c).chord.overrides.length===12);c.set.mapping=5;c.sel=2;const q=K.request(c).chord;ok(q.rows.length===1&&q.rows[0].name==='Fmaj7'&&q.passes===1&&!q.overrides)}
+// velocity layers: each count keeps its own values, and old projects only have the text
+{const l=K.layers();eq(l,{1:[100],2:[64,127],3:[32,80,127],count:3});eq(K.layers(null,'20,90'),{...l,2:[20,90],count:2});eq(K.layers({count:1,1:[77],2:[5,6]},'77'),{1:[77],2:[5,6],3:[32,80,127],count:1});
+ for(const bad of ['','80,32','0','1,2,3,4','x','128','1.5'])eq(K.layers(null,bad),l);for(const bad of [[90,20],[1,2],'no',[0,5,9],[1,2,128],[1,1,2]])eq(K.layers({count:3,3:bad})[3],[32,80,127]);eq(K.layers({count:9}).count,3);
+ K.layers()[3][0]=1;eq(K.layers()[3][0],32);eq([K.fitLayer([32,80,127],0,200),K.fitLayer([32,80,127],1,1),K.fitLayer([32,80,127],1,127),K.fitLayer([32,80,127],2,0),K.fitLayer([50],0,0),K.fitLayer([50],0,500)],[79,33,126,81,1,127]);
+ const old=K.load({...K.save(K.defaults()),set:{levels:'40,100'}});eq(old.set.levels,'40,100');eq(old.set.layers.count,2);eq(K.load(K.save(old)).set.layers,old.set.layers)}
 eq(K.levels('32, 80,127'),[32,80,127]);eq(K.levels('32,,x,1.5'),[32,0,0,0]);
 // Saved state: exact round trip, notes always win, and damage never breaks the editor.
 const rich={...mist,mode:'chords',view:'keys',sel:2,rows:[...mist.rows,learned,K.row(50,'m9',{inv:2,wide:true,bass:9,hold:.3,strum:20,lock:true,keys:{0:70,7:71}})]};

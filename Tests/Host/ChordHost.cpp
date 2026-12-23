@@ -403,10 +403,46 @@ static void requests(){
   r.p->engine.on(48,.1f);CHECK(std::abs(r.p->engine.voices[0].speed-.5)<1e-12);}
 }
 
+// Auto Loop: every zone and velocity layer gets it, in Notes and in Chords, and it holds until the key is released.
+static void autoLoop(){
+ for(bool chords:{false,true})for(bool loop:{true,false})for(bool trim:{false,true})for(int layers=1;layers<=3;++layers){
+  Rig r;Array<var> levels;for(int i=0;i<layers;++i)levels.add(layers==1?100:32+i*47);
+  if(chords){auto a=request();put(a,"loop",loop);put(a,"trim",trim);put(a,"levels",levels);r.p->startChordBank(a,false);}
+  else{auto a=JSON::parse(R"({"title":"Loop","port":"synth","channel":1,"low":48,"high":60,"step":6,"hold":0.2,"tail":0.1,"gap":0,"norm":0})");put(a,"loop",loop);put(a,"trim",trim);put(a,"levels",levels);r.p->startBank(a,false);}
+  CHECK(r.finish());auto zones=r.p->model["zones"];CHECK(zones.size()==(chords?4:3)*layers);
+  for(int i=0;i<zones.size();++i){auto z=zones[i];
+   CHECK(int(z["localLoop"])==int(loop)&&double(z["braceA"])==.35&&std::abs(double(z["braceB"])-2/3.)<1e-9);
+   CHECK(double(z["trimA"])>=0&&double(z["trimB"])<=1&&double(z["trimA"])<double(z["trimB"]));
+   const int note=z["root"],velocity=(int(z["vlo"])+int(z["vhi"]))/2;
+   const auto level=[&](const MidiMessage* m,int blocks){float peak=0;for(int n=0;n<blocks;++n){AudioBuffer<float> b(2,480);b.clear();MidiBuffer q;if(!n&&m)q.addEvent(*m,0);const ScopedLock lock(r.p->getCallbackLock());r.p->processBlock(b,q);peak=b.getMagnitude(0,480);}return peak;};
+   const auto on=MidiMessage::noteOn(1,note,uint8(velocity)),off=MidiMessage::noteOff(1,note);
+   const float start=level(&on,10);CHECK(start>.0001f);
+   const float later=level(nullptr,200); // two seconds into a sample of 0.3 s
+   if(loop){
+    CHECK(later>.0001f);int playing=0;const auto& s=r.p->engine.zones[size_t(int(z["slot"]))];const double a=z["trimA"],w=double(z["trimB"])-a;
+    for(auto& v:r.p->engine.voices)if(v.note>=0){++playing;CHECK(v.region.zone==int(z["slot"]));CHECK(v.pos>=(a+w*.35)*s.size()-600&&v.pos<=(a+w*2/3.)*s.size()+2);}
+    CHECK(playing==1);
+   }else CHECK(later<.0001f);
+   level(&off,300);CHECK(level(nullptr,1)<.0001f);for(auto& v:r.p->engine.voices)CHECK(v.note<0);
+  }
+  // The choice is in the saved project as well.
+  MemoryBlock saved;r.p->getStateInformation(saved);const auto keep=world;Rig q;q.p->setStateInformation(saved.getData(),int(saved.getSize()));CHECK(q.p->engine.nr==zones.size());for(int i=0;i<q.p->engine.nr;++i)CHECK(q.p->engine.regions[size_t(i)].loop==int(loop));world=keep;
+ }
+}
+
+// The sampler setup belongs to the project. Instruments and presets neither carry it nor change it.
+static void samplerSetup(){
+ Rig r;r.p->model.getDynamicObject()->setProperty("captureSetup",JSON::parse(R"({"v":1,"low":40})"));
+ MemoryBlock project,preset;CHECK(r.p->saveState(project,true,false)&&r.p->saveState(preset,true,true));const auto keep=world;
+ {Rig q;q.p->setStateInformation(project.getData(),int(project.getSize()));CHECK(int(q.p->model["captureSetup"]["low"])==40);}
+ {Rig q;CHECK(q.p->readState(static_cast<const uint8*>(preset.getData()),preset.getSize(),true));CHECK(!q.p->model.hasProperty("captureSetup"));
+  q.p->model.getDynamicObject()->setProperty("captureSetup",JSON::parse(R"({"v":1,"low":50})"));CHECK(q.p->readState(static_cast<const uint8*>(preset.getData()),preset.getSize(),true));CHECK(int(q.p->model["captureSetup"]["low"])==50);}
+ world=keep;
+}
 int main(int argc,char** argv){ // name one section to run it alone
  ScopedJuceInitialiser_GUI gui;
  auto run=[&](const char* what,auto f){if(argc>1&&String(argv[1])!=what)return;const int n=checks;f();std::cout<<what<<": "<<checks-n<<"\n"<<std::flush;};
  run("hardware",[]{complete("synth");});run("Live virtual port",[]{complete("virtual");});run("Live IAC port",[]{complete("iac");});
- run("requests",requests);run("editor",editor);run("library",library);run("audio",audio);run("threads",threads);run("timing",timing);run("disk",disk);run("unplugged",unplugged);run("interrupted",interrupted);
+ run("requests",requests);run("editor",editor);run("library",library);run("audio",audio);run("loop",autoLoop);run("setup",samplerSetup);run("threads",threads);run("timing",timing);run("disk",disk);run("unplugged",unplugged);run("interrupted",interrupted);
  std::cout<<"Chord capture passed "<<checks<<" checks in the real plug-in code\n";
 }
