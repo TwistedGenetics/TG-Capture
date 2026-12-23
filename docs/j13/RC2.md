@@ -1,6 +1,6 @@
 # J13 0.2.20 RC2 · corrections for review
 
-Source only. No Mac build has been made. Base: RC1 (`0a9d515`, source `badf9ac`). The library, planner, sampler engine, Live script, workflows and `main` are unchanged.
+Reviewed at `9b49008`. The authorised final corrections below came after that review. Base: RC1 (`0a9d515`, source `badf9ac`). The library, planner, sampler engine, Live script, workflows and `main` are unchanged.
 
 ## What was wrong, and what changed
 
@@ -27,12 +27,14 @@ Source only. No Mac build has been made. Base: RC1 (`0a9d515`, source `badf9ac`)
 - **Hardware** port, channel and Notes settings are saved with the project. A missing port is shown by name as not connected. The audio device is remembered while the editor is open, but a project never opens an audio device by itself.
 - Saving or opening an instrument or preset does not change the sampler setup. Older projects without a saved setup keep the current one.
 
-## For the reviewer to decide
+## Final corrections after review
 
-1. Opening a project whose editor shows Capture reconnects the saved Live instrument without a click, which changes that track's routing until Capture is left. This follows the request, but RC1 never did it.
-2. Auto Loop is ignored when Playback is set to One-shot. That is J12d behaviour and is unchanged.
-3. Clicking Playback, then Capture, asks "Switch to Capture?" even with nothing loaded. Also J12d behaviour, unchanged.
-4. The version stays 0.2.20 and the candidate is called RC2.
+Jamie's decisions, all in `Source/Alloy.html`. No native code, library or Live script changed after `9b49008`.
+
+1. **Automatic Live reconnection is approved** on return to Capture, on reopening the editor and before sampling. New: a routing change made by hand in Live now also stays after leaving Capture, returning or reopening. It connects again on Play, sample or Apply. If Live could not put something back ("Check original ... manually"), the status says so and nothing more is changed until the user acts.
+2. **One-shot** still ignores loops, as in J12d. Where a loop is set, "Loop playback requires Gate mode" appears beside Auto Loop, in the zone editor and in Playback's loop settings. The loop settings are kept.
+3. **"Switch to ...?"** appears only when a take, instrument, slices, edits, undo history or running work would be lost. This applies to Capture, Playback, Slice and Multisample.
+4. **The header shows J13 RC2** in ION and ALLOY. The version stays 0.2.20.
 
 ## Tests
 
@@ -40,18 +42,18 @@ All on Linux, with the real plug-in code and the real editor page.
 
 | Test | Result |
 |---|---|
-| `EditorHost`: the real editor in a browser window | 3,407 checks |
+| `EditorHost`: the real editor in a browser window | 3,496 checks |
 | of which: every menu on every page, both skins, 75, 100 and 150%, one real mouse click each, with a status update while it is open | 454 menus |
 | of which: velocity in Notes and Chords, typing then clicking elsewhere, dragging during status updates, 1, 2 and 3 layer sampling | pass |
 | of which: shared controls after preview, stop, finished run, cancel, silent take, lost MIDI output and failed start | pass |
 | of which: late status updates after every page choice, 6 rounds, and 40 rapid page changes | pass |
 | of which: real Live script with a pretend Set: leaving, returning, reopening, recall, runs, cancel, busy Live, renamed track, changed by hand, restarted Live, second plug-in, Restore, hardware switching, no stuck notes | pass |
-| `ChordHost`, with a new section for Auto Loop | 3,372,981 checks |
-| of which Auto Loop: Notes and Chords, on and off, Trim on and off, 1 to 3 layers. Every zone has its loop and braces, holds for 2 s from a 0.3 s sample, stays between the braces, stops after note-off, and survives project recall | 6,708 checks |
+| `ChordHost`, with a new section for Auto Loop | 3,373,017 checks |
+| of which Auto Loop: Notes and Chords, on and off, Trim on and off, 1 to 3 layers. Every zone has its loop and braces, holds for 2 s from a 0.3 s sample, stays between the braces, stops after note-off, and survives project recall | 6,744 checks |
 | `NotesTrace` against J12d: Notes MIDI, recording and saving | identical, 351 lines |
-| `RecallHost` against J12d, projects opened both ways | identical, 498 lines, twice |
+| `RecallHost` against J12d, projects opened both ways | identical, 498 lines, twice. The RC2 projects include the new saved settings |
 | Engine unit tests, page logic, library, clock, Live script | pass |
-| `mac13.js`, the page half of the Mac test, run on Linux | 22 passed, 0 failed |
+| `mac13.js`, the page half of the Mac test, run on Linux | 37 passed, 0 failed, 1 skipped (native Mac menus) |
 
 **Proof that the tests catch the faults.** The same script was run on RC1's page: typing a value and then clicking a menu failed, and after one preview Auto Loop, Trim, Normalise, MIDI OUT, Channel and Test note were all disabled. With RC2 both pass. The page-change test fails when its fix is taken out.
 
@@ -59,7 +61,6 @@ All on Linux, with the real plug-in code and the real editor page.
 
 ## Limits
 
-- Not tested on a Mac, in Live or with hardware. The menu tests use WebKitGTK and its native menus. macOS menus differ in detail, so this needs one check by hand.
+- Not tested in Live or with hardware. For the Mac results see `release/0.2.20-RC2/TEST-RESULTS.md`. The Linux menu tests use WebKitGTK and its native menus. macOS menus differ in detail, so this needs one check by hand.
 - The Live tests run the real Remote Script over its real socket, but the Set is a pretend one.
 - A number that is still being typed when the plug-in window is closed is not saved.
-- MacJ13.mm was only syntax-checked against stand-in Apple headers.
