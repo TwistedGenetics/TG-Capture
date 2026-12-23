@@ -48,6 +48,36 @@
    const n=await info();await check(S.zones.map(z=>z.root).join()==='48,48,60,60'&&n.notes.join()==='48,48,60,60'&&!n.sounding,'Notes sampler: 4 zones, notes '+n.notes.join());
   }
  }catch(e){await check(false,'stopped early: '+e)}
+ // The RC2 decisions, and the Live route through the real script.
+
+ try{
+  const jump=async t=>{q('.sam-tab[data-tab='+t+']').click();await pause(300)},box=()=>q('dialog.modal8[open]');
+  await check(q('.build13').textContent==='J13 RC2'&&visible(q('.build13')),'the header shows J13 RC2');
+  if(S.instrumentMode==='map'&&S.zones.length){await jump('capture');await check(!!box(),'leaving a loaded instrument still asks');await dialog('Discard & continue');await until(()=>!S.zones.length,'cleared')}
+  await jump('playback');await check(!box()&&activeTab==='playback','nothing loaded: Playback opens without a question');await jump('capture');await check(!box()&&activeTab==='capture','and so does Capture');
+  groupChoice.capture=3;showSubgroups('capture');if(chords13.state.mode!=='notes')await click('Notes','#c13mode');await pause(300);
+  if(!$('aLoop').checked)$('aLoop').click();send('synth','triggerMode','one');await until(()=>visible(q('.gateNote13[data-loop=auto]')),'One-shot explains itself');await check($('aLoop').checked,'One-shot: Auto loop stays on, with "'+q('.gateNote13[data-loop=auto]').textContent+'"');send('synth','triggerMode','gate');await until(()=>!visible(q('.gateNote13[data-loop=auto]')),'gone in Gate');
+
+  // Native menus: one real click opens one, and the next real click works.
+  const real=async e=>{const r=e.getBoundingClientRect();return host('mouse',{x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight})};
+  const was=$('aTrim').checked,probe=await real($('aTrim'));
+  if(probe.menus===undefined)await host('log',{text:'SKIP native menus: this host has no Mac mouse'});
+  else if(await check($('aTrim').checked!==was,'a real click reaches a checkbox')){
+   await real($('aTrim'));for(const e of [$('aNorm'),$('aLow'),$('aPort'),q('.vel13 select'),$('skinSelect')]){const n=(await real(e)).menus;await check(n===1,'one click opens the menu '+(e.id||'velocity layers')+': '+n)}
+   const t=$('aTrim').checked;await real($('aTrim'));await check($('aTrim').checked!==t,'the first click after a menu works');await real($('aTrim'));await check(!hand13.busy,'nothing is held any more')
+  }
+
+  const line=()=>all('.routeStatus11').find(visible)?.textContent||'',row=()=>all('.route11').find(visible),sel=n=>row().querySelectorAll('select')[n],track=async n=>(await info()).live?.tracks?.[n]?.join(),on=async n=>until(async()=>line()==='Connected • '+n&&(await track(n))==='TG Capture J12,1-TG Capture,0','connected to '+n+' ('+line()+')'),free=async n=>until(async()=>(await track(n))==='All Ins,Main,1',n+' has its own routing back');
+  const tone=async text=>{await info({clear:true});$('aTest').click();await until(async()=>(await info()).notes.length===1,text);await until(async()=>!(await info()).sounding&&!S.autoBusy,'and stops');await check(true,text)};
+  await host('liveStart');if(sel(0).value!=='1'){sel(0).value='1';sel(0).onchange()}await until(()=>[...sel(1).options].some(o=>o.text==='Keys'),'the Live tracks');sel(1).value=[...sel(1).options].findIndex(o=>o.text==='Keys');sel(1).onchange();await on('Keys');await check($('aPort').value==='@live11','Live instrument connected');await tone('a test note reaches the Live port');
+  for(const t of ['mod','env']){await jump(t);await free('Keys');await jump('capture');await on('Keys')}await check(true,'leaving Capture restores the track, returning connects again');await tone('and it plays');
+  for(const [k,v] of [['aLow',48],['aHigh',48],['aHold',.5],['aTail',.2],['aGap',.1]]){$(k).value=v;$(k).dispatchEvent(new Event('change',{bubbles:true}))}const layers=setup13.levels().length;
+  await info({clear:true});await click('Start sampling','#aActions');await until(()=>S.zones.length===layers&&!S.autoBusy,'sampling through Live',30000);await check(S.zones.every(z=>z.localLoop===1),'sampled through Live: '+layers+' layers, all looped');await free('Keys');await check(!(await info()).sounding,'routing restored after the run, no stuck notes');
+  await pause(400);await jump('capture');if(box())await dialog('Discard & continue');groupChoice.capture=3;showSubgroups('capture');await on('Keys');
+  await host('live',{do:{op:'input',name:'Keys',to:'All Ins'}});await until(()=>/changed in Live/.test(line()),'a change by hand is noticed');await jump('mod');await jump('capture');await pause(1500);await check((await track('Keys')).startsWith('All Ins'),'and kept after leaving and returning: '+line());await tone('the next note connects again');
+  await host('live',{do:{op:'rename',name:'Keys',to:'Pianos'}});await until(()=>/^Not connected/.test(line()),'a missing track is reported');await info({clear:true});$('aTest').click();await pause(700);await check(!(await info()).notes.length,'nothing is sent to a missing track: '+line());
+  sel(0).value='0';sel(0).onchange();const hard=[...$('aPort').options].find(o=>/J13 Test Synth|^synth$/i.test(o.text));$('aPort').value=hard.value;$('aPort').dispatchEvent(new Event('change',{bubbles:true}));await tone('hardware still works on its own');await host('live',{do:{op:'quit'}});await pause(300);
+ }catch(e){await check(false,'Live and RC2 checks stopped early: '+e)}
  // Appearance, whatever happened above. Every chord view, both skins, three window sizes.
  try{
   if(!S.autoBusy){if(S.zones.length||S.slices.length)openChords13();else{showTab('capture');if(chords13.state.mode!=='chords')await click('Chords','#c13mode')}}await pause(500);

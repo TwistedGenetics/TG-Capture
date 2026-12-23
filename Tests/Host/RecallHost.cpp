@@ -8,7 +8,7 @@ static File base;
 static int64 hash(const void* d,size_t n){return int64(tg::archive::hash(static_cast<const uint8_t*>(d),n));}
 static void describe(Rig& r,const String& title){
  auto& p=*r.p;auto clean=[&](String s){for(int at;(at=s.indexOf("tg-host-"))>=0;)s=s.replaceSection(at,40,"RIG");return s.replace(base.getFullPathName(),"BASE");}; // temporary folders have random names
- auto m=p.model.clone();m.getDynamicObject()->removeProperty("chordCapture"); // the only thing J12d does not know
+ auto m=p.model.clone();for(auto* key:{"chordCapture","captureSetup"})m.getDynamicObject()->removeProperty(key); // the only things J12d does not know
  std::cout<<"== "<<title<<"\n"<<clean(p.status)<<"\n"<<clean(JSON::toString(m,true))<<"\n";
  auto sample=[&](const char* name,const tg::Sample& s){if(s.size())std::cout<<name<<" "<<s.size()<<" "<<s.rate<<" "<<s.gain<<" "<<hash(s.left.data(),4*s.left.size())<<" "<<hash(s.right.data(),4*s.right.size())<<"\n";};
  sample("main",p.engine.wave);sample("original",p.originalMain);for(int i=0;i<384;++i)sample(("zone "+String(i)).toRawUTF8(),p.engine.zones[size_t(i)]);
@@ -32,7 +32,7 @@ static File tone(const char* name,double f,int n){
 }
 static void save(Rig& r,const String& name){
  for(bool embed:{true,false}){
-  r.p->set("embedAudio",embed);MemoryBlock s;r.p->getStateInformation(s);base.getChildFile(name+(embed?" embedded":" linked")+".state").replaceWithData(s.getData(),s.getSize());
+  r.p->set("captureSetup",JSON::parse(R"({"v":1,"instrument":"Keys","low":40,"loop":true,"layers":{"count":2,"2":[50,110]}})"));r.p->set("embedAudio",embed);MemoryBlock s;r.p->getStateInformation(s);base.getChildFile(name+(embed?" embedded":" linked")+".state").replaceWithData(s.getData(),s.getSize());
   if(!r.p->instrumentFile(base.getChildFile(name+(embed?" embedded":" linked")+".tgcap"),true,!embed))std::cout<<"could not save "<<name<<"\n";
  }
 }

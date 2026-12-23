@@ -22,4 +22,11 @@ events=[];c.navigate8('playback',true);assert.equal(c.S.file,'Break.wav');assert
 c.S.instrumentMode='capture';events=[];c.sendSlice8();assert.equal(events.length,0);modal[2][1]()
 assert.equal(c.S.instrumentMode,'slice');assert.equal(c.S.start,10);assert.equal(c.S.end,490)
 c.S.instrumentMode='capture';events=[];c.sendSlice8();modal[1][1]();assert.equal(events[0][1].start,0);assert.equal(events[0][1].end,500)
+// Nothing loaded: no question and nothing is cleared. Anything that could be lost still asks.
+const empty={instrumentMode:'playback',state:'IDLE',ready:false,file:'',zones:[],slices:[],edits:[],undoCount:0,redoCount:0,processedReady:false};
+for(const mode of ['map','slice','playback','capture'])for(const target of ['map','slice','playback','capture']){
+ Object.assign(c.S,empty,{instrumentMode:mode});modal=null;events=[];assert(!c.locked8(target,c.S));c.navigate8(target);assert.equal(modal,null);assert(!events.some(e=>e[0]==='clearBank'));assert.deepEqual(events.at(-1),['tab',target]);assert.equal(c.S.instrumentMode,target)
+ if(mode!==target)for(const some of [{ready:true,state:'READY'},{file:'a.wav'},{zones:[{}]},{slices:[{}]},{edits:['fade']},{undoCount:1},{redoCount:1},{processedReady:true}]){
+  Object.assign(c.S,empty,{instrumentMode:mode},some);modal=null;events=[];if(mode==='capture'&&!some.ready)continue;c.navigate8(target);assert(modal,JSON.stringify(some));assert.equal(events.length,0)}
+}
 console.log('Exclusive modes and Capture to Slice passed')

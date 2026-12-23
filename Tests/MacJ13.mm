@@ -1,6 +1,7 @@
-// Runs the installed J13 AU on a disposable Mac. Usage: macJ13 fixture-folder mac13.js
+// Runs the installed J13 AU on a disposable Mac. Usage: macJ13 fixture-folder mac13.js fake_live.py J12Live
 //  1. Opens projects saved by J12d, plays them with MIDI and checks that they stop.
 //  2. Runs mac13.js in the real editor. A CoreMIDI destination and the AU's own input stand in for a hardware synth.
+//     fake_live.py runs the real Live script with a pretend Set. Its MIDI is read from the AU's own virtual port.
 // This is not a test with real hardware or in Live.
 #import <AudioToolbox/AudioToolbox.h>
 #import <AudioUnit/AudioUnit.h>
@@ -15,6 +16,7 @@
 #include <cstring>
 #include <mutex>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 static void pump(double seconds){
  NSDate *until=[NSDate dateWithTimeIntervalSinceNow:seconds];
@@ -131,6 +133,31 @@ static NSString *ask(WKWebView *web,NSString *code){
  for(int i=0;i<500&&!done;++i)pump(.01);
  return answer;
 }
+// Real mouse events for native menus. A menu that opens is counted and closed again.
+static int menus=0;static std::atomic<double> busySince{0};
+static void watchMenus(){
+ [[NSNotificationCenter defaultCenter] addObserverForName:NSMenuDidBeginTrackingNotification object:nil queue:nil usingBlock:^(NSNotification *n){
+  ++menus;NSMenu *menu=n.object;[menu performSelector:@selector(cancelTracking) withObject:nil afterDelay:.3 inModes:@[NSEventTrackingRunLoopMode,NSDefaultRunLoopMode]];}];
+ std::thread([]{for(;;){std::this_thread::sleep_for(std::chrono::seconds(1));const double t=busySince;if(t>0&&CFAbsoluteTimeGetCurrent()-t>25){printf("FAIL a native menu did not close, so the remaining checks did not run\n");fflush(stdout);_exit(1);}}}).detach();
+}
+static void mouse(NSWindow *win,WKWebView *web,double x,double y){ // x and y from 0 to 1
+ const NSRect box=web.bounds;const NSPoint inside=NSMakePoint(box.size.width*x,web.isFlipped?box.size.height*y:box.size.height*(1-y));const NSPoint at=[web convertPoint:inside toView:nil];
+ busySince=CFAbsoluteTimeGetCurrent();
+ for(NSEventType kind:{NSEventTypeMouseMoved,NSEventTypeLeftMouseDown,NSEventTypeLeftMouseUp}){
+  [win sendEvent:[NSEvent mouseEventWithType:kind location:at modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:win.windowNumber context:nil eventNumber:0 clickCount:kind==NSEventTypeMouseMoved?0:1 pressure:kind==NSEventTypeLeftMouseDown?1:0]];pump(.03);
+ }
+ pump(.8);busySince=0;
+}
+// The virtual port that the AU opens for a Live instrument.
+static MIDIPortRef liveInput=0;static MIDIEndpointRef heard=0;
+static void listen(){
+ for(ItemCount i=0;i<MIDIGetNumberOfSources();++i){
+  const MIDIEndpointRef source=MIDIGetSource(i);CFStringRef name=nullptr;if(MIDIObjectGetStringProperty(source,kMIDIPropertyName,&name)||!name)continue;
+  if([(__bridge NSString*)name isEqualToString:@"TG Capture J12"]&&source!=heard&&!MIDIPortConnectSource(liveInput,source,nullptr))heard=source;CFRelease(name);
+ }
+}
+static NSString *livePython=nil,*liveScript=nil,*liveFolder=nil;static NSTask *liveTask=nil;
+static NSDictionary *liveState(){NSData *data=[NSData dataWithContentsOfFile:[liveFolder stringByAppendingPathComponent:@"live.json"]];return data?[NSJSONSerialization JSONObjectWithData:data options:0 error:nil]:nil;}
 static void editor(NSString *script){
  Host host;if(!host.open()){say(false,@"the AU did not open");return;}
  UInt32 size=0;if(AudioUnitGetPropertyInfo(host.au,kAudioUnitProperty_CocoaUI,kAudioUnitScope_Global,0,&size,nullptr)||size<sizeof(AudioUnitCocoaViewInfo)){say(false,@"no editor");return;}
@@ -145,7 +172,7 @@ static void editor(NSString *script){
  host.start();pump(.5);WKWebView *web=findBrowser(view);for(int i=0;i<50&&!web;++i){pump(.1);web=findBrowser(view);}
  if(!web||!waitForSnapshot(web)){say(false,@"the editor did not start");return;}
  [web evaluateJavaScript:[script stringByAppendingString:@"\n;0"] completionHandler:nil];
- NSString *last=@"";bool finished=false;NSDate *deadline=[NSDate dateWithTimeIntervalSinceNow:240];
+ NSString *last=@"";bool finished=false;NSDate *deadline=[NSDate dateWithTimeIntervalSinceNow:480];
  while(!finished&&[deadline timeIntervalSinceNow]>0){@autoreleasepool{
   NSString *text=ask(web,@"JSON.stringify(window.hostAsk||null)");if(!text||[text isEqualToString:last]||[text isEqualToString:@"null"]){pump(.03);continue;}
   last=text;NSDictionary *request=[NSJSONSerialization JSONObjectWithData:[text dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil];
@@ -155,9 +182,15 @@ static void editor(NSString *script){
   else if([cmd isEqualToString:@"scale"]){ // the page has asked the plug-in for a new size, and the window follows its view as in a host
    pump(.4);const NSSize to=view.frame.size;[win setContentSize:to];pump(.4);answer[@"width"]=@(to.width);
   }
+  else if([cmd isEqualToString:@"mouse"]){const int before=menus;mouse(win,web,[request[@"x"] doubleValue],[request[@"y"] doubleValue]);answer[@"menus"]=@(menus-before);}
+  else if([cmd isEqualToString:@"liveStart"]){
+   liveTask=[NSTask new];liveTask.executableURL=[NSURL fileURLWithPath:@"/usr/bin/env"];liveTask.arguments=@[@"python3",@"-B",livePython,liveScript,liveFolder];NSError *error=nil;answer[@"started"]=@([liveTask launchAndReturnError:&error]);if(error)printf("NOTE the pretend Live did not start: %s\n",error.localizedDescription.UTF8String);
+  }
+  else if([cmd isEqualToString:@"live"])[[NSJSONSerialization dataWithJSONObject:request[@"do"] options:0 error:nil] writeToFile:[liveFolder stringByAppendingPathComponent:@"live.cmd"] atomically:YES];
   else if([cmd isEqualToString:@"play"])host.midi([request[@"on"] boolValue]?0x90:0x80,[request[@"note"] intValue],[request[@"on"] boolValue]?100:0);
   else if([cmd isEqualToString:@"peak"])answer[@"peak"]=@(host.takePeak());
   else if([cmd isEqualToString:@"info"]){
+   listen();if(NSDictionary *live=liveState())answer[@"live"]=live;
    pump(.05);NSMutableArray *notes=[NSMutableArray array];std::lock_guard<std::mutex> guard(synth.lock);for(int n:synth.notes)[notes addObject:@(n)];
    answer[@"notes"]=notes;answer[@"sounding"]=@(synth.sounding());if([request[@"clear"] boolValue])synth.notes.clear();
   }
@@ -169,16 +202,19 @@ static void editor(NSString *script){
  host.stop();[win setContentView:nil];[win close];pump(.5);
 }
 int main(int argc,const char **argv){@autoreleasepool{
- if(argc<3)return 2;
+ if(argc<5)return 2;
+ livePython=[NSString stringWithUTF8String:argv[3]];liveScript=[NSString stringWithUTF8String:argv[4]];liveFolder=NSTemporaryDirectory();watchMenus();
  (void)checkView;
  [NSApplication sharedApplication];[NSApp finishLaunching];
  recall([NSString stringWithUTF8String:argv[1]]);
  MIDIClientRef client=0;MIDIEndpointRef endpoint=0;
  const OSStatus midi=MIDIClientCreate(CFSTR("TG Capture J13 test"),nullptr,nullptr,&client);
  if(midi||MIDIDestinationCreate(client,CFSTR("J13 Test Synth"),midiIn,nullptr,&endpoint))say(false,@"CoreMIDI test synth could not be created");
+ if(MIDIInputPortCreate(client,CFSTR("Live side"),midiIn,nullptr,&liveInput))say(false,@"CoreMIDI input could not be created");
  pump(.5);
  NSString *script=[NSString stringWithContentsOfFile:[NSString stringWithUTF8String:argv[2]] encoding:NSUTF8StringEncoding error:nil];
  if(script)editor(script);else say(false,@"mac13.js is missing");
+ if(liveTask.running)[liveTask terminate];
  if(endpoint)MIDIEndpointDispose(endpoint);if(client)MIDIClientDispose(client);
  printf("J13 Mac checks finished, %d failed\n",failures);return failures?1:0;
 }}

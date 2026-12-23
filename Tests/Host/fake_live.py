@@ -18,7 +18,7 @@ handle = TG_Capture.Routes.handle
 def ascii_only(self, q, addr):  # the Linux browser bridge only carries ASCII (see EditorHost.cpp)
     answer = handle(self, q, addr)
     return dict(answer, message=answer['message'].replace('\u2022', '-'))
-TG_Capture.Routes.handle = ascii_only
+if sys.platform == 'linux': TG_Capture.Routes.handle = ascii_only
 
 route = lambda name: N(display_name=name)
 MAIN, ALL, TG, BUS, VIRTUAL, IAC = map(route, ['Main', 'All Ins', '1-TG Capture', 'Capture-TG Capture', 'TG Capture J12', 'IAC Driver (TG Capture)'])
@@ -35,6 +35,7 @@ command, state = os.path.join(folder, 'live.cmd'), os.path.join(folder, 'live.js
 surface = TG_Capture.create_instance(song)
 frozen = 0
 
+def named_input(name, kind): return next(r for r in find(name).available_input_routing_types if r.display_name == kind)
 def find(name): return next(t for t in song.tracks if t.name == name)
 
 while True:
@@ -46,6 +47,7 @@ while True:
         if op == 'add': song.tracks.append(track(q['name']))
         if op == 'remove': song.tracks.remove(find(q['name']))
         if op == 'output': find(q['name']).output_routing_type = MAIN if q['to'] == 'Main' else route(q['to'])
+        if op == 'input': find(q['name']).input_routing_type = named_input(q['name'], q['to'])
         if op == 'freeze': frozen = time.monotonic() + q['seconds']  # Live's main thread is busy, for example while loading
         if op == 'owner': surface.routes12.restore(); surface.routes12.owner = ('127.0.0.1', 1); surface.routes12.last = time.monotonic()
         if op == 'restart': surface.disconnect(); surface = TG_Capture.create_instance(song)

@@ -425,6 +425,14 @@ static void autoLoop(){
    }else CHECK(later<.0001f);
    level(&off,300);CHECK(level(nullptr,1)<.0001f);for(auto& v:r.p->engine.voices)CHECK(v.note<0);
   }
+  // One-shot ignores loops, as in J12d, but keeps them: back in Gate they are heard again without recording anew.
+  if(loop&&trim)for(const char* trigger:{"one","gate"}){
+   r.p->model["synth"].getDynamicObject()->setProperty("triggerMode",trigger);{const ScopedLock lock(r.p->getCallbackLock());r.p->configure();}
+   auto z=r.p->model["zones"][0];CHECK(int(z["localLoop"])==1);AudioBuffer<float> b(2,480);
+   const auto play=[&](const MidiMessage* m,int blocks){for(int n=0;n<blocks;++n){b.clear();MidiBuffer q;if(!n&&m)q.addEvent(*m,0);const ScopedLock lock(r.p->getCallbackLock());r.p->processBlock(b,q);}return b.getMagnitude(0,480);};
+   const auto on=MidiMessage::noteOn(1,int(z["root"]),uint8((int(z["vlo"])+int(z["vhi"]))/2)),off=MidiMessage::noteOff(1,int(z["root"]));
+   play(&on,10);const float later=play(nullptr,200);CHECK(String(trigger)=="one"?later<.0001f:later>.0001f);play(&off,300);CHECK(play(nullptr,1)<.0001f);
+  }
   // The choice is in the saved project as well.
   MemoryBlock saved;r.p->getStateInformation(saved);const auto keep=world;Rig q;q.p->setStateInformation(saved.getData(),int(saved.getSize()));CHECK(q.p->engine.nr==zones.size());for(int i=0;i<q.p->engine.nr;++i)CHECK(q.p->engine.regions[size_t(i)].loop==int(loop));world=keep;
  }

@@ -123,8 +123,8 @@ static bool checkView(NSView *root,int cycle){
  pump(.6);
  if(!evaluate(web,@"activeTab==='map'&&!S.ready&&!S.file&&!S.duration&&!S.slices.length&&!bins.length&&document.getElementById('regWave8').hidden?'PASS empty map':'FAIL stale slice audio'"))return false;
  photograph(web,@"empty-after-discard.png");
- // Leave the instrument the way a user does. The Notes sampler and its hardware and Live controls are then all there, as in J12d.
- if(!evaluate(web,@"(()=>{navigate8('capture');const b=[...document.querySelectorAll('dialog.modal8[open]:not(#liveRoutes10) button')].find(x=>x.textContent==='Discard & continue');if(!b||!b.offsetWidth)return 'FAIL no visible Discard';b.click();return 'PASS leave the instrument'})()"))return false;
+ // Nothing is loaded any more, so Capture opens without a question. The Notes sampler and its hardware and Live controls are all there, as in J12d.
+ if(!evaluate(web,@"(()=>{navigate8('capture');return activeTab==='capture'&&!document.querySelector('dialog.modal8[open]:not(#liveRoutes10)')?'PASS Capture opens without a question':'FAIL unnecessary question'})()"))return false;
  if(!evaluate(web,@"(()=>{groupChoice.capture=3;showTab('capture',false);return 'PASS Multi Sample page'})()"))return false;
  pump(.8);
  if(!evaluate(web,@"(()=>{const b=document.querySelector('#c13mode [data-mode=notes]');if(!b.offsetWidth)return 'FAIL no Notes switch';b.click();return 'PASS choose Notes'})()"))return false;

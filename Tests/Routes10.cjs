@@ -27,6 +27,8 @@ function make(saved={}){
  // Released without a reason that we know: again. Changed by hand in Live: not.
  let n=x.applies().length;x.tell({owned:false,direct:false,message:'Routing released'});assert.equal(x.applies().length,n+1);x.accept();
  x.tell({owned:false,direct:false,message:'Routing changed externally'});assert.equal(x.applies().length,n+1);assert(!x.live.connected());
+ // It also stays after leaving Capture and returning, and after opening the editor again.
+ x.live.page('mod');x.live.page('capture');x.live.sync();x.run();assert.equal(x.applies().length,n+1);assert(!x.data.auto);assert(/changed in Live/.test(x.live.badge().title));
  // The next note reconnects first, and plays only then.
  x.$('aTest').onclick();assert.equal(x.go.test,1);x.accept();assert.equal(x.go.test,2);
  // After a run the route is given back and stays so until it is needed.
@@ -38,6 +40,9 @@ function make(saved={}){
  x.gone();assert.equal(x.port(),'');assert(!x.live.connected());x.live.start(()=>assert.fail(),{fail:t=>why=t});assert(/disconnected/.test(why));x.first();x.run();x.accept();assert(x.live.connected())}
 // No endless attempts: a lost answer is retried a few times, then reported.
 {const x=make({source:1,instrument:'Keys'});x.live.recalled();x.live.page('capture');x.first();assert.equal(x.applies().length,1);for(let i=0;i<20;i++)x.run();assert.equal(x.applies().length,6);assert.equal(x.live.badge().dataset.state,'bad');assert(/did not answer/.test(x.live.badge().title))}
+// Live could not put a track back: say so, and touch nothing until the user acts.
+{const x=make({source:1,instrument:'Keys'});x.live.recalled();x.live.page('capture');x.first();x.accept();x.live.page('mod');x.tell({owned:false,direct:false,message:'Check original output manually'});x.live.page('capture');x.live.sync();x.run();
+ assert.equal(x.applies().length,1);assert.equal(x.live.badge().dataset.state,'bad');assert(/Check original output manually/.test(x.live.badge().title));x.$('aTest').onclick();assert.equal(x.go.test,0);x.accept();assert.equal(x.go.test,1);assert(x.live.connected())}
 // A refusal is reported, not repeated.
 {const x=make({source:1,instrument:'Keys'});x.live.recalled();x.live.page('capture');x.first();x.tell({message:'Start with both track outputs on Main'});x.run();x.live.sync();assert.equal(x.applies().length,1);assert.equal(x.live.badge().dataset.state,'bad')}
 // Restore is remembered, hardware stays hardware, and its audio return comes back.
