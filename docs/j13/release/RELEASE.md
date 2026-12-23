@@ -1,6 +1,6 @@
 # TG Capture J13 · 0.2.20 · release candidate
 
-Status: **RC1 built, not released.** The build, its test results, known faults, install and rollback steps and the acceptance checklist are in `0.2.20-RC1`.
+Status: **RC1 built, not released.** The build, its test results, known faults, install and rollback steps and the acceptance checklist are in `0.2.20-RC1`. **RC2 is source only and waits for review.** It fixes the known faults of RC1 and the faults Jamie reported. See `../RC2.md`.
 
 ## What is new since J12d 0.2.19
 
@@ -33,6 +33,14 @@ Each step needs Jamie's approval.
 - [ ] Cancel a run with an instrument loaded: the old instrument still plays
 - [ ] MIDI Learn from a real keyboard with a sustain pedal
 - [ ] Humanise sounds the same in the preview and in the recorded take
+
+Added for RC2:
+
+- [ ] Every menu opens on the first click, also straight after typing a value and after working in Live
+- [ ] A menu left without choosing gives the computer keyboard back to Live
+- [ ] Live instrument: leave Capture, return, and play a test note. Then sample, cancel and sample again
+- [ ] Reopen the Set with Capture showing: the instrument reconnects, and saving the Set does not keep the temporary routing by surprise
+- [ ] Auto Loop on, sample two velocity layers, hold and release a key
 
 ## Going back to J12d
 

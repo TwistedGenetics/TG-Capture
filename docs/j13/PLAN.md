@@ -191,6 +191,10 @@ All three leave locked chords alone. Darken and Mutate also leave learned chords
 
 Also fixed: in Root range and Across keys, selecting another chord did not refresh the key map, so the screen could describe a different chord from the one that would be sampled.
 
+## Corrections after RC1
+
+See `RC2.md`.
+
 ## Risks
 
 1. **Not yet proven on a Mac.** The Linux tests use the real sampler code with fake MIDI and audio. CoreMIDI, Live, hardware, AU validation and the editor are unverified.
@@ -229,7 +233,7 @@ node Tests/Library13.cjs
 python3 J12Live/test12.py
 ```
 
-Plug-in tests on Linux, with JUCE 8.0.10 checked out and its usual GTK, WebKitGTK and ALSA packages installed. Five programs each compile JUCE, so allow about 20 minutes. `EditorHost` also needs Xvfb and ImageMagick.
+Plug-in tests on Linux, with JUCE 8.0.10 checked out and its usual GTK, WebKitGTK and ALSA packages installed. Five programs each compile JUCE, so allow about 20 minutes. `EditorHost` also needs Xvfb, ImageMagick and xdotool, and takes about 12 minutes to run. It starts the real Live script by itself (`Tests/Host/fake_live.py`).
 
 ```
 cmake -S Tests/Host -B "$tmp/host" -DJUCE_DIR=/path/to/JUCE -DCMAKE_BUILD_TYPE=Release && cmake --build "$tmp/host"
