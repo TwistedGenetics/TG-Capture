@@ -328,6 +328,8 @@ html[data-skin=ion] .presetRoot{--accent:#67e9ff;--bg:#18222e;--hilite:#164155;-
 #studio{padding:8px;gap:6px;box-sizing:border-box}
 #studio .head{display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:54px;flex-wrap:nowrap;border-radius:6px}
 #studio .head .brand{margin-right:auto;flex:1}
+.build13{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 9px;border-radius:6px;background:#f7ae4b;color:#1c1408;font-size:15px;font-weight:800;letter-spacing:.5px;line-height:1.2;white-space:nowrap;text-shadow:none}
+.gateNote13{display:inline-block;padding:4px 9px;border-radius:6px;background:#f7ae4b;color:#1c1408;font-size:13px;font-weight:700}.gateNote13[hidden]{display:none!important}
 #studio .head label{display:flex;align-items:center;gap:5px;white-space:nowrap}
 #studio #samTabs{padding:4px!important;border-radius:6px;gap:5px}
 #studio #samTabs .sam-tab{height:35px;letter-spacing:.2px;font-size:13px;border-radius:4px}
@@ -478,8 +480,8 @@ html[data-skin=alloy] #chord13 #c13keys button.used{background:linear-gradient(#
 window.editorErrors=[];
 window.editorError=function(msg){window.editorErrors.push(String(msg));const b=document.getElementById('errorBanner');if(b){b.hidden=false;b.textContent='Editor error • '+msg}};
 window.addEventListener('error',e=>window.editorError(e.message+' at '+e.lineno));
-</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J13 • AU</span></div>
-<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE</h1><small>TWISTED GENETICS &nbsp; / &nbsp; J13 • AU</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
+</script><div class="window"><div id="errorBanner" hidden></div><div class="titlebar"><div class="dots"><i></i><i></i><i></i></div><span>TG CAPTURE — Floating editor</span><span class="tag">J13 RC2 • AU</span></div>
+<div class="head"><div class="brand"><div class="mark">TG</div><div><h1>CAPTURE <b class="build13" title="TG Capture 0.2.20, build J13 RC2">J13 RC2</b></h1><small>TWISTED GENETICS</small></div></div><div class="transport"><button class="amber" id="arm">◇ ARM</button><button class="red" id="rec">● REC</button><button id="stop">■ STOP</button><button id="auto" class="active">AUTO</button></div><div><div class="ready" id="recstate"><i></i> IDLE</div><div class="time" id="length">00:00.000</div></div></div>
 <div class="routepanel"><label>Audio source<select id="audioType"><option value="-1">Choose input…</option></select></label><label>Input<select id="audioChannel"><option value="-1">Choose channel</option></select></label><button id="refreshRouting" title="Refresh Live audio inputs">↻</button><span id="routingStatus">Choose input audio routing</span></div><div class="inputextras"><label>Input gain <input id="inputGain" type="number" min="-36" max="18" step="0.5" value="0"> dB</label><button id="inputMonitor">MONITOR OFF</button><button id="captureFX" title="Enable capture sound engine">CAPTURE FX OFF</button><span id="engineMode">DRY PLAYBACK</span><button id="panic">ALL NOTES OFF</button><button id="prepareProcessed">PREPARE PROCESSED WAV</button><button id="processedExport" disabled>DRAG PROCESSED</button><button id="pinWindow" class="active" title="Cycle: PIN ON (floating), PIN ALT (normal always-on-top), PIN OFF (unpinned)">PIN ON</button><label>UI scale <select id="uiScale"><option>75</option><option>90</option><option selected>100</option><option>110</option><option>125</option><option>150</option></select>%</label><label>Skin <select id="skinSelect" aria-label="Interface skin"><option value="alloy">ALLOY</option><option value="ion" selected>ION</option></select></label><span id="bootStatus">Starting engine…</span></div><div id="workspace" class="editor-workspace"><div class="main"><div class="panel"><div class="panel-head"><div><div class="file">No recording yet</div><div class="meta">Arm or record to capture audio</div></div><div class="group"><button onclick="send('uiimport')" title="Import or drop a WAV on the waveform">Import WAV…</button><button id="fit">Fit</button><button id="zoom">Zoom selection</button><button id="all">Select all</button></div></div>
 <div class="wavearea"><canvas id="wave" aria-label="Waveform: drag to select; two-finger scroll to zoom; horizontal scroll to pan"></canvas></div><div id="waveResize" class="wave-resize" role="separator" aria-label="Waveform display height" aria-orientation="horizontal" aria-valuemin="150" aria-valuemax="600" aria-valuenow="250" tabindex="0" title="Drag up or down to resize waveform; double-click to reset">↕ Resize waveform</div><div id="waveDropRail" class="wave-drop-rail">DROP WAV</div><div class="wavefoot"><span>START <b id="startRead">0.000 s</b></span><span>END <b id="endRead">0.000 s</b></span><span>SELECTION <b id="durationRead">0.000 s</b></span></div>
 <div class="editbar" id="editControls"><div class="group"><button id="normalize">NORMALISE</button><button id="snap">Zero snap</button></div><div class="param">Fade in <input id="fadein" type="number" value="5" min="0" max="5000">ms</div><div class="param">Fade out <input id="fadeout" type="number" value="12" min="0" max="5000">ms</div><div class="peakinfo">PEAK <span id="before">—</span> → <strong id="after">— dBFS</strong></div><button id="original">Original A/B</button></div></div>
@@ -535,7 +537,7 @@ function normalizeSkin(value){return value==='alloy'?'alloy':'ion';}
 function applySkin(value){
  const skin=normalizeSkin(value),root=document.documentElement;
  const changed=root.dataset.skin!==skin;root.dataset.skin=skin;
- const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION · J13':'TWISTED GENETICS  /   J13 • AU';
+ const select=$('skinSelect');if(select&&select.value!==skin)select.value=skin;const brand=document.querySelector('.brand small');if(brand)brand.textContent=skin==='ion'?'TWISTED GENETICS / ION':'TWISTED GENETICS / ALLOY';
  if(changed&&typeof drawAll==='function')requestAnimationFrame(drawAll);
 }
 const ionCanvasColours={
@@ -1151,9 +1153,12 @@ function save8(linked,next=''){
  modal8(linked?'Save Linked Instrument':'Save Instrument',linked?'Keep the original files accessible for recall.':(mb>256?'Large instrument. ':'')+'Estimated uncompressed audio '+mb.toFixed(1)+' MiB. Duplicate audio is stored once.',[['Cancel'],['Choose location…',()=>send('instrument',linked?'linked':'portable',next)]])
 }
 function locked8(target,s){
+ if(!loaded8(s))return false;
  const mode=s.instrumentMode||(s.zoneOn?'map':s.sliceOn?'slice':s.ready?'capture':'');
  return ['capture','playback','map','slice'].includes(target)&&!!mode&&mode!==target&&(mode!=='capture'||!!s.ready)
 }
+// Whether changing mode would clear anything: audio, an instrument, slices, unsaved edits, or work that is still under way.
+function loaded8(s){return !!(s.ready||s.file||s.zones?.length||s.slices?.length||s.edits?.length||s.processedReady||s.undoCount||s.redoCount||s.autoBusy||s.rollJob||s.rollActive||!['IDLE',undefined].includes(s.state))}
 function switch8(target){
  const patch={instrumentMode:target,zoneOn:false,sliceOn:false,zones:[],slices:[],zoneSelected:0,sliceSelected:0};
  Object.assign(patch,{ready:false,state:'IDLE',file:'',path:'',duration:0,start:0,end:0,viewA:0,viewB:1,rate:0,edits:[],processedReady:false,undoCount:0,redoCount:0,historyIndex:0,scope:'selection',editorTab:target});
@@ -1180,7 +1185,7 @@ function sendSlice8(){
 }
 function autoPanel8(page){
  const g=block(page,'Multi Sample');g.id='auto8';
- g.innerHTML='<label>Bank <input id="aTitle" value="Instrument"></label><label>MIDI OUT <select id="aPort"></select></label><label>Channel <input id="aChannel" type="number" min="1" max="16" value="1"></label><button id="aTest">Test note</button><button id="aRefresh">Refresh ports</button><label>Audio return <select id="aType"></select></label><select id="aInput"></select><span hidden id="aReturn"></span><label>Low <select id="aLow"></select></label><label>High <select id="aHigh"></select></label><label>Step (st) <input id="aStep" value="6" type="number" min="1" max="127"></label><label>Hold (s) <input id="aHold" value="2" step=".1" min=".1" max="45" type="number"></label><label>Tail (s) <input id="aTail" value="1" step=".1" min="0" max="10" type="number"></label><label>Gap (s) <input id="aGap" value=".3" step=".1" min="0" max="30" type="number"></label><span id="aLevels"></span><label>Normalise <select id="aNorm"><option>Off</option><option>Individual</option><option>Group</option></select></label><label><input type="checkbox" id="aTrim" checked>Trim</label><label class="sw13" title="Loops every recorded note and layer while a key is held"><input type="checkbox" id="aLoop" role="switch">Auto loop <b></b></label><b id="aEstimate"></b><div id="aActions"></div><output id="aStatus"></output>';
+ g.innerHTML='<label>Bank <input id="aTitle" value="Instrument"></label><label>MIDI OUT <select id="aPort"></select></label><label>Channel <input id="aChannel" type="number" min="1" max="16" value="1"></label><button id="aTest">Test note</button><button id="aRefresh">Refresh ports</button><label>Audio return <select id="aType"></select></label><select id="aInput"></select><span hidden id="aReturn"></span><label>Low <select id="aLow"></select></label><label>High <select id="aHigh"></select></label><label>Step (st) <input id="aStep" value="6" type="number" min="1" max="127"></label><label>Hold (s) <input id="aHold" value="2" step=".1" min=".1" max="45" type="number"></label><label>Tail (s) <input id="aTail" value="1" step=".1" min="0" max="10" type="number"></label><label>Gap (s) <input id="aGap" value=".3" step=".1" min="0" max="30" type="number"></label><span id="aLevels"></span><label>Normalise <select id="aNorm"><option>Off</option><option>Individual</option><option>Group</option></select></label><label><input type="checkbox" id="aTrim" checked>Trim</label><label class="sw13" title="Loops every recorded note and layer while a key is held"><input type="checkbox" id="aLoop" role="switch">Auto loop <b></b></label><span class="gateNote13" data-loop="auto" role="status" hidden>Loop playback requires Gate mode</span><b id="aEstimate"></b><div id="aActions"></div><output id="aStatus"></output>';
  for(const id of ['aLow','aHigh'])for(let i=0;i<128;i++)$(id).add(new Option(note8(i),i));
  $('aLow').value=36;$('aHigh').value=60;
  const read=()=>({title:$('aTitle').value,port:$('aPort').value,channel:+$('aChannel').value,low:+$('aLow').value,high:+$('aHigh').value,step:+$('aStep').value,hold:+$('aHold').value,tail:+$('aTail').value,gap:+$('aGap').value,levels:window.setup13?.levels()||[32,80,127],norm:$('aNorm').selectedIndex,trim:$('aTrim').checked,loop:$('aLoop').checked});
@@ -1201,7 +1206,12 @@ function sync8(){
  if(S.autoBusy){set('bootStatus',S.status);return}
  if(S.status&&/failed|missing|incomplete|too large|cannot|switch to|saved/i.test(S.status))set('bootStatus',S.status);
  if(S.instrumentMode==='map'&&S.editorTab==='map'&&activeTab==='capture'&&S.zones?.length){keyFocus=S.zones[0].root;keyBase=Math.min(96,12*Math.floor(keyFocus/12));shiftKeys(0);showTab('map',false)}
- regionSync8()
+ regionSync8();gateNotes13()
+}
+// One-shot plays to the end and ignores loops. The loop settings are kept, and this says why they are not heard.
+function gateNotes13(){
+ const one=(S.triggerMode||S.synth?.triggerMode)==='one';
+ for(const n of document.querySelectorAll('.gateNote13')){const k=n.dataset.loop,on=k==='auto'?$('aLoop').checked:k==='zone'?n.dataset.on==='yes':['loop','pingpong'].includes(S.direction||S.synth?.direction);n.hidden=!(one&&on)}
 }
 let regionKey8='',regionData8=[],regionView8=null;
 function regionPanel8(page,name){
@@ -1233,7 +1243,8 @@ function regionSync8(){
   const [a,b]=field(activeTab+'R8'+k,t,'number',Math.max(l,val),l,h,step);g.append(a);b.onchange=()=>patch({[k]:Math.max(l,Math.min(h,+b.value))/(k==='sustain'?100:1),localLoop:z.localLoop??0})
  }
  const loop=el('select');['Loop off','Forward loop','Ping-pong'].forEach((t,i)=>loop.add(new Option(t,i)));loop.value=z.localLoop??0;loop.onchange=()=>patch({localLoop:+loop.value,reverse:false});
- g.append(loop,btn('Reverse',()=>patch({reverse:!z.reverse,localLoop:0}),z.reverse?'active':''),btn('Normalise',()=>patch({localNorm:!z.localNorm}),z.localNorm?'active':''),btn('Reset braces',()=>patch({trimA:0,trimB:1,braceA:0,braceB:1})));
+ const note=el('span','gateNote13','Loop playback requires Gate mode');note.dataset.loop='zone';note.dataset.on=z.localLoop?'yes':'no';note.hidden=true;
+ g.append(loop,note,btn('Reverse',()=>patch({reverse:!z.reverse,localLoop:0}),z.reverse?'active':''),btn('Normalise',()=>patch({localNorm:!z.localNorm}),z.localNorm?'active':''),btn('Reset braces',()=>patch({trimA:0,trimB:1,braceA:0,braceB:1})));
  let preview=btn('Hold to audition',()=>{});preview.onpointerdown=e=>{preview.setPointerCapture(e.pointerId);send('regionListen',m?z.slot:-1,idx)};preview.onlostpointercapture=()=>send('regionStop');g.append(preview);
  send('regionPeaks',m?z.slot:-1,idx);
  paint8()
@@ -1371,7 +1382,7 @@ function samBuild(){
    g=block(page,'Sample-accurate selection');for(const [key,label] of [['start','Start frame'],['end','End frame (exclusive)']]){const [wrap,input]=field('exact_'+key,label,'number',0,0,30000000,1);g.append(wrap);input.onchange=()=>{if(S.rate)send('precisemarker',key,Number(input.value)*1000/S.rate)};for(const delta of [-1,1])g.append(btn((delta<0?'−1 ':'+1 ')+key,()=>{if(S.rate)send('precisemarker',key,(Math.round(S[key]*S.rate/1000)+delta)*1000/S.rate)}));}
    g.append(btn('Stereo zero snap',()=>send('snap')),btn('Zoom to selection',()=>send('zoomsel')),btn('Fit waveform',()=>send('fitview')));
    g=block(page,'Sample analysis');g.append(btn('Analyse',()=>send('analyse')),el('output','sam-result','No analysis yet'),btn('Use root',()=>send('applyroot')),btn('Use BPM',()=>send('applybpm')));
-  }else if(id==='playback'){group(page,'Playback',['voiceMode','polyphony','unison','detune','vel','triggerMode'],'Voice');group(page,'Playback',['tempo','transpose','fine','pan','level'],'Pitch & level');const lp=group(page,'Loop settings');const audition=btn('Hold to loop',()=>{});audition.onpointerdown=e=>{e.preventDefault();const source='ui-ptr-'+e.pointerId,n=S.rootNote??60;audition.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{note:n,source});send('uinote',n,127,source)};audition.onpointerup=audition.onpointercancel=audition.onlostpointercapture=e=>releasePointer(e.pointerId);lp.append(audition,btn('Audition loop',()=>send('loopaudition')),btn('Stop audition',()=>send('audstop')));lp.append(el('span','sam-note','Select Gate and a loop direction. Hold a key or Hold to loop. Play runs once. Play through exits the loop at note-off and plays the remaining tail to E. Release in loop keeps looping during the amplitude release. Set Direction to Forward loop or Ping-pong loop.'));group(page,'Engine');page.append(el('p','sam-note','Choose interpolation for live playback. Vintage processing applies to prepared WAVs.'))}
+  }else if(id==='playback'){group(page,'Playback',['voiceMode','polyphony','unison','detune','vel','triggerMode'],'Voice');group(page,'Playback',['tempo','transpose','fine','pan','level'],'Pitch & level');const lp=group(page,'Loop settings');{const note=el('span','gateNote13','Loop playback requires Gate mode');note.dataset.loop='take';note.hidden=true;lp.append(note)}const audition=btn('Hold to loop',()=>{});audition.onpointerdown=e=>{e.preventDefault();const source='ui-ptr-'+e.pointerId,n=S.rootNote??60;audition.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{note:n,source});send('uinote',n,127,source)};audition.onpointerup=audition.onpointercancel=audition.onlostpointercapture=e=>releasePointer(e.pointerId);lp.append(audition,btn('Audition loop',()=>send('loopaudition')),btn('Stop audition',()=>send('audstop')));lp.append(el('span','sam-note','Select Gate and a loop direction. Hold a key or Hold to loop. Play runs once. Play through exits the loop at note-off and plays the remaining tail to E. Release in loop keeps looping during the amplitude release. Set Direction to Forward loop or Ping-pong loop.'));group(page,'Engine');page.append(el('p','sam-note','Choose interpolation for live playback. Vintage processing applies to prepared WAVs.'))}
   else if(id==='filter'){group(page,'Filter 1');group(page,'Filter 2');group(page,'Filter routing');const g=block(page,'Quick filter presets');for(const n of ['Jungle band-pass','Reese movement','Dark roller','Vowel bass','Metallic comb','Warehouse acid'])g.append(btn(n,()=>send('presetload','factory',n)))}
   else if(id==='env'){
    for(const name of ['Amplitude envelope','Filter envelope','Pitch envelope','Aux envelope']){
@@ -2014,7 +2025,7 @@ window.setup13=(()=>{
  }
  g.addEventListener('change',e=>{
   const t=e.target;if(t===port){if(port.value==='@live11')return;d.port=port.value;d.portName=port.value?port.selectedOptions[0].text:''}
-  else if(t.id==='aTitle')d.title=t.value||'Instrument';else if(t.id==='aNorm')d.norm=t.selectedIndex;else if(t.id==='aTrim')d.trim=t.checked;else if(t.id==='aLoop')d.loop=t.checked;
+  else if(t.id==='aTitle')d.title=t.value||'Instrument';else if(t.id==='aNorm')d.norm=t.selectedIndex;else if(t.id==='aTrim')d.trim=t.checked;else if(t.id==='aLoop'){d.loop=t.checked;gateNotes13()}
   else{const f=Object.entries(fields).find(([,[id]])=>id===t.id);if(!f)return;const [k,[,lo,hi,int]]=f,n=Number(t.value);if(t.value===''||!Number.isFinite(n)){t.value=d[k];return}d[k]=Math.max(lo,Math.min(hi,int?Math.round(n):n));if(n!==d[k])t.value=d[k]}
   g.oninput();save()
  });
@@ -2470,7 +2481,7 @@ function livePanel10(){
  const passing=['Routing released','Choose a uniquely named source','Select a track','Route in use'];
  const kinds={multi:{},track:{}},panels=[];
  // wish: 'on' keep connected, 'ready' connect when needed, 'off' only when asked
- let wish='ready',tries=0,drops=[],problem='',waiting=null,here=null,running=false,wasBusy=false,retry=null,seen=false,hardwareReturn=null,titleWas='',setupRead=false;
+ let wish='ready',tries=0,drops=[],problem='',waiting=null,here=null,running=false,wasBusy=false,retry=null,seen=false,hardwareReturn=null,titleWas='',setupRead=false,warned='';
  const label=(kind=D().last)=>kind==='multi'?D().instrument:D().track;
  const live=(kind='multi')=>+kinds[kind].mode?.value===1;
  const index=(kind=D().last)=>{const n=label(kind),list=liveInfo10?.[kind==='multi'?'midi':'audio']||[],i=n?list.indexOf(n,1):-1;return i>0?i:0};
@@ -2560,14 +2571,18 @@ function livePanel10(){
   if(first&&!seen&&D().trackOn===null&&!D().port&&kinds.track.mode)kinds.track.mode.value='1';seen=true;
   if(first){tries=0;stopRetry()}
   if(connected()){
-   stopRetry();tries=0;problem='';
+   stopRetry();tries=0;problem=warned='';
    if(q){useHost();if(D().last==='multi'&&['','Instrument',titleWas].includes(D().title)&&D().title!==D().instrument){$('aTitle').value=D().instrument;setup13.set({title:D().instrument})}}
    changed();return settle(true)
   }
   if(info.owned&&!q){changed();return tick()}
   if(q&&info.rev>q.rev&&!passing.includes(info.message)&&index())return give(info.message);
   if(q)return again(info.message==='Route in use'?1000:60);
-  if(info.message==='Routing changed externally'){if(wish==='on'){wish='ready';problem='The routing was changed in Live';settle(false,problem)}return changed()}
+  // A change made by hand in Live stays, also after leaving Capture and returning. Playing, sampling or Apply connects again.
+  // The same when Live could not put something back: the user has to look first.
+  const byHand=info.message==='Routing changed externally',unfinished=/^Check original /.test(info.message);
+  if((byHand&&wish==='on')||(unfinished&&info.message!==warned)){warned=unfinished?info.message:'';wish='ready';stopRetry();problem=unfinished?info.message+' in Live':'The routing was changed in Live';setup13.set({auto:false});settle(false,problem);return changed()}
+  if(byHand)return changed();if(!unfinished)warned='';
   if(had&&running){running=false;wish='ready'} // a finished or cancelled run gives the route back
   else if(had){const now=Date.now();drops=[...drops.filter(t=>now-t<20000),now];if(drops.length>3)return give('Live keeps releasing the route')}
   changed();tick()
